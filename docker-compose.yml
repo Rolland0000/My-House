@@ -13,7 +13,7 @@ services:
     depends_on:
       - db
   db:
-    image: postgres:16.16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
+    image: postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     container_name: mh-db
     restart: unless-stopped
     environment:
