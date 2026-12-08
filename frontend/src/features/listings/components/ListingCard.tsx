@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { ImageOff } from "lucide-react";
 import { Card } from "../../../shared/components";
 import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
-import { typeLabels } from "../labels";
+import { useListingLabels } from "../labels";
 import type { ListingSummary } from "../api";
 import { ListingPrice } from "./ListingPrice";
 
@@ -11,6 +11,7 @@ interface ListingCardProps {
 }
 
 function ListingCard({ listing }: ListingCardProps) {
+  const labels = useListingLabels();
   const location = [listing.city, listing.neighborhood].filter(Boolean).join(" · ");
 
   const coverPhotoUrl =
@@ -42,11 +43,11 @@ function ListingCard({ listing }: ListingCardProps) {
             </div>
           )}
           <span className="absolute top-0 left-0 border-r border-b border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-900">
-            {typeLabels[listing.type]}
+            {labels.type(listing.type)}
           </span>
           {listing.status === "unavailable" && (
             <span className="absolute top-2 right-2 bg-error-soft px-2 py-0.5 text-xs font-semibold text-error-text">
-              Unavailable
+              {labels.availability("unavailable")}
             </span>
           )}
           <ListingPrice

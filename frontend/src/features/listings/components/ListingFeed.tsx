@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   DimensionRule,
@@ -8,7 +9,6 @@ import {
   Select,
   Skeleton,
 } from "../../../shared/components";
-import { ApiError } from "../../../shared/api/client";
 import { cn } from "../../../shared/utils/cn";
 import {
   TEXT_FILTER_DEBOUNCE_MS,
@@ -17,23 +17,21 @@ import {
 import { usePagination } from "../../../shared/hooks/usePagination";
 import { useListings } from "../hooks/useListings";
 import { hasActiveFilters, toFeedFilters } from "../feedFilters";
-import { AVAILABILITY_BADGE, typeLabels } from "../labels";
+import { LISTING_STATUSES, LISTING_TYPES, useListingLabels } from "../labels";
 import { ListingCard } from "./ListingCard";
 import type { ListingStatus, ListingType } from "../api";
 
-const GENERIC_ERROR_MESSAGE = "Please try again in a moment.";
-
-const typeOptions = [
-  { value: "", label: "All types" },
-  ...Object.entries(typeLabels).map(([value, label]) => ({ value, label })),
-];
-
-const statusOptions = [
-  { value: "", label: "All statuses" },
-  ...Object.entries(AVAILABILITY_BADGE).map(([value, { label }]) => ({ value, label })),
-];
-
 function ListingFeed() {
+  const { t } = useTranslation("listings");
+  const labels = useListingLabels();
+  const typeOptions = [
+    { value: "", label: t("feed.allTypes") },
+    ...LISTING_TYPES.map((value) => ({ value, label: labels.type(value) })),
+  ];
+  const statusOptions = [
+    { value: "", label: t("feed.allStatuses") },
+    ...LISTING_STATUSES.map((value) => ({ value, label: labels.availability(value) })),
+  ];
   const [cityInput, setCityInput] = useState("");
   const [neighborhoodInput, setNeighborhoodInput] = useState("");
   const [type, setType] = useState<ListingType | "">("");
@@ -59,7 +57,7 @@ function ListingFeed() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-7 py-8">
       <div>
-        <h1 className="text-2xl font-bold text-ink-900">Listings</h1>
+        <h1 className="text-2xl font-bold text-ink-900">{t("feed.title")}</h1>
         <DimensionRule width={120} className="mt-3.5" />
       </div>
 
@@ -67,43 +65,46 @@ function ListingFeed() {
         <Input
           value={cityInput}
           onChange={(event) => setCityInput(event.target.value)}
-          placeholder="City"
-          aria-label="Filter by city"
+          placeholder={t("feed.cityPlaceholder")}
+          aria-label={t("feed.cityLabel")}
           className="max-w-xs"
         />
         <Input
           value={neighborhoodInput}
           onChange={(event) => setNeighborhoodInput(event.target.value)}
-          placeholder="Neighborhood"
-          aria-label="Filter by neighborhood"
+          placeholder={t("feed.neighborhoodPlaceholder")}
+          aria-label={t("feed.neighborhoodLabel")}
           className="max-w-xs"
         />
         <Select
           value={type}
           onChange={(event) => setType(event.target.value as ListingType | "")}
           options={typeOptions}
-          aria-label="Filter by property type"
+          aria-label={t("feed.typeLabel")}
           className="max-w-xs"
         />
         <Select
           value={status}
           onChange={(event) => setStatus(event.target.value as ListingStatus | "")}
           options={statusOptions}
-          aria-label="Filter by status"
+          aria-label={t("feed.statusLabel")}
           className="max-w-xs"
         />
         <span className="flex-1" />
         {data && (
           <span className="text-sm font-medium text-ink-500">
-            {data.pagination.total} propert{data.pagination.total === 1 ? "y" : "ies"} · page{" "}
-            {data.pagination.page} of {data.pagination.total_pages}
+            {t("feed.summary", {
+              count: data.pagination.total,
+              page: data.pagination.page,
+              totalPages: data.pagination.total_pages,
+            })}
           </span>
         )}
       </div>
 
       {error && (
-        <Alert variant="error" title="Unable to load listings">
-          {error instanceof ApiError ? GENERIC_ERROR_MESSAGE : GENERIC_ERROR_MESSAGE}
+        <Alert variant="error" title={t("feed.loadErrorTitle")}>
+          {t("feed.retryLater")}
         </Alert>
       )}
 
@@ -126,18 +127,12 @@ function ListingFeed() {
         </div>
       ) : data ? (
         <EmptyState
-          title={
-            filtersActive
-              ? "No properties match these filters"
-              : "No properties available right now"
-          }
-          description={
-            filtersActive ? "Try fewer filters or check the spelling." : "Check back again soon."
-          }
+          title={filtersActive ? t("feed.emptyFilteredTitle") : t("feed.emptyTitle")}
+          description={filtersActive ? t("feed.emptyFilteredText") : t("feed.emptyText")}
           secondaryAction={
             filtersActive
               ? {
-                  label: "Clear filters",
+                  label: t("feed.clearFilters"),
                   onClick: () => {
                     setCityInput("");
                     setNeighborhoodInput("");

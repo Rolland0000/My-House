@@ -1,12 +1,11 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Alert, Button, FormField, Input } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
+import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../../shared/api/constants";
 import { useRegister } from "../hooks/useRegister";
-
-const REQUIRED_MESSAGE = "This field is required.";
-const GENERIC_ERROR_MESSAGE = "An error occurred. Please try again.";
 
 interface RegistrationFormProps {
   email: string;
@@ -15,9 +14,10 @@ interface RegistrationFormProps {
   onAccountExists: () => void;
 }
 
+/** Fields left empty; the message is looked up when rendering, so it follows the language. */
 interface FieldErrors {
-  lastName?: string;
-  phone?: string;
+  lastName?: true;
+  phone?: true;
 }
 
 function RegistrationForm({
@@ -26,6 +26,7 @@ function RegistrationForm({
   onRegistered,
   onAccountExists,
 }: RegistrationFormProps) {
+  const { t } = useTranslation(["auth", "common"]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -38,8 +39,8 @@ function RegistrationForm({
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const errors: FieldErrors = {};
-    if (!lastName.trim()) errors.lastName = REQUIRED_MESSAGE;
-    if (!phone.trim()) errors.phone = REQUIRED_MESSAGE;
+    if (!lastName.trim()) errors.lastName = true;
+    if (!phone.trim()) errors.phone = true;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -57,11 +58,11 @@ function RegistrationForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[22px] font-bold text-ink-900">Create your account</h1>
-        <p className="text-sm text-text-muted">Last step before you get started.</p>
+        <h1 className="text-[22px] font-bold text-ink-900">{t("register.title")}</h1>
+        <p className="text-sm text-text-muted">{t("register.intro")}</p>
       </div>
 
-      <FormField label="First name">
+      <FormField label={t("register.firstName")}>
         <Input
           value={firstName}
           maxLength={MAX_NAME_LENGTH}
@@ -70,7 +71,11 @@ function RegistrationForm({
         />
       </FormField>
 
-      <FormField label="Last name" required error={fieldErrors.lastName}>
+      <FormField
+        label={t("register.lastName")}
+        required
+        error={fieldErrors.lastName && t("common:validation.required")}
+      >
         <Input
           value={lastName}
           maxLength={MAX_NAME_LENGTH}
@@ -80,11 +85,15 @@ function RegistrationForm({
         />
       </FormField>
 
-      <FormField label="Email">
+      <FormField label={t("register.email")}>
         <Input value={email} readOnly />
       </FormField>
 
-      <FormField label="Phone" required error={fieldErrors.phone}>
+      <FormField
+        label={t("register.phone")}
+        required
+        error={fieldErrors.phone && t("common:validation.required")}
+      >
         <Input
           type="tel"
           placeholder="+225 07 00 00 00 00"
@@ -98,18 +107,26 @@ function RegistrationForm({
 
       {alreadyExists && (
         <Alert variant="warning">
-          This account already exists.{" "}
-          <button type="button" onClick={onAccountExists} className="font-semibold underline">
-            Sign in
-          </button>
-          .
+          <Trans
+            t={t}
+            i18nKey="register.alreadyExists"
+            components={{
+              signIn: (
+                <button
+                  type="button"
+                  onClick={onAccountExists}
+                  className="font-semibold underline"
+                />
+              ),
+            }}
+          />
         </Alert>
       )}
 
-      {error && !alreadyExists && <Alert variant="error">{GENERIC_ERROR_MESSAGE}</Alert>}
+      {error && !alreadyExists && <Alert variant="error">{apiErrorMessage(error)}</Alert>}
 
       <Button type="submit" isLoading={register.isPending}>
-        Finish
+        {t("register.submit")}
       </Button>
     </form>
   );

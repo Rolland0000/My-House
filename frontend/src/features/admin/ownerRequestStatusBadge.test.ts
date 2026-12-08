@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ownerRequestStatusBadge } from "./ownerRequestStatusBadge";
+import { OWNER_REQUEST_STATUS_TONE } from "./ownerRequestStatusBadge";
 
-describe("ownerRequestStatusBadge", () => {
-  it("maps each status to its tone and label", () => {
-    expect(ownerRequestStatusBadge("pending")).toEqual({ tone: "warning", label: "Pending" });
-    expect(ownerRequestStatusBadge("approved")).toEqual({ tone: "success", label: "Approved" });
-    expect(ownerRequestStatusBadge("rejected")).toEqual({ tone: "error", label: "Rejected" });
+describe("OWNER_REQUEST_STATUS_TONE", () => {
+  it("maps each status to its tone", () => {
+    expect(OWNER_REQUEST_STATUS_TONE).toEqual({
+      pending: "warning",
+      approved: "success",
+      rejected: "error",
+    });
   });
 });

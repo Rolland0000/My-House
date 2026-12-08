@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { Alert, Spinner } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { RETURN_TO_PARAM, safeReturnTo } from "../../../shared/utils/returnTo";
-import { ACCOUNT_SUSPENDED_MESSAGE } from "../constants";
 import { useAuth } from "../hooks/useAuth";
 import { isSuspendedSignOut } from "../suspendedSignOut";
 import { OtpRequestForm } from "./OtpRequestForm";
@@ -64,6 +64,7 @@ function markInterrupted(pending: boolean): void {
 }
 
 function AuthFlow() {
+  const { t } = useTranslation("auth");
   const { status } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,14 +101,9 @@ function AuthFlow() {
           <AuthStepIndicator screen={screen} />
           <div className="flex flex-col gap-5">
             {isSuspendedSignOut(location.state) && (
-              <Alert variant="error">{ACCOUNT_SUSPENDED_MESSAGE}</Alert>
+              <Alert variant="error">{t("accountSuspended")}</Alert>
             )}
-            {wasInterrupted && (
-              <Alert variant="info">
-                Your registration was interrupted and no account was created. Request a new code to
-                continue.
-              </Alert>
-            )}
+            {wasInterrupted && <Alert variant="info">{t("request.interrupted")}</Alert>}
             <OtpRequestForm
               initialEmail={email}
               onRequested={(requestedEmail) => {

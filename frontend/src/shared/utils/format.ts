@@ -1,15 +1,56 @@
-const priceFormatter = new Intl.NumberFormat("fr-FR");
+import { INTL_LOCALE, type AppLanguage } from "../i18n/language";
 
 export const PRICE_CURRENCY = "XAF";
 
-/** Amount only, grouped per the fr-FR locale (e.g. "150 000"). */
-export function formatPrice(price: number): string {
-  return priceFormatter.format(price);
+const BYTES_PER_MB = 1024 * 1024;
+
+const priceFormatters = new Map<AppLanguage, Intl.NumberFormat>();
+const megabyteFormatters = new Map<AppLanguage, Intl.NumberFormat>();
+const dateFormatters = new Map<AppLanguage, Intl.DateTimeFormat>();
+
+function cachedFormatter<T>(cache: Map<AppLanguage, T>, language: AppLanguage, create: () => T): T {
+  let formatter = cache.get(language);
+  if (!formatter) {
+    formatter = create();
+    cache.set(language, formatter);
+  }
+  return formatter;
 }
 
-/** Every listing price is a monthly rent in XAF; split so views can style each part. */
-export function formatMonthlyRent(price: number): { amount: string; unit: string } {
-  return { amount: formatPrice(price), unit: `${PRICE_CURRENCY} / month` };
+/** Amount only, grouped per the language ("150 000" in French, "150,000" in English); the currency stays XAF. */
+export function formatPrice(price: number, language: AppLanguage): string {
+  return cachedFormatter(
+    priceFormatters,
+    language,
+    () => new Intl.NumberFormat(INTL_LOCALE[language])
+  ).format(price);
+}
+
+/** A file size in megabytes with one decimal, e.g. "1,2" / "1.2"; the caller adds the unit. */
+export function formatMegabytes(bytes: number, language: AppLanguage): string {
+  return cachedFormatter(
+    megabyteFormatters,
+    language,
+    () =>
+      new Intl.NumberFormat(INTL_LOCALE[language], {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })
+  ).format(bytes / BYTES_PER_MB);
+}
+
+/** Whole megabytes, for size limits written in copy (5 MB, 3 MB). */
+export function toWholeMegabytes(bytes: number): number {
+  return Math.round(bytes / BYTES_PER_MB);
+}
+
+/** A calendar date from an ISO timestamp, e.g. "8 déc. 2026" / "8 Dec 2026". */
+export function formatDate(isoTimestamp: string, language: AppLanguage): string {
+  return cachedFormatter(
+    dateFormatters,
+    language,
+    () => new Intl.DateTimeFormat(INTL_LOCALE[language], { dateStyle: "medium" })
+  ).format(new Date(isoTimestamp));
 }
 
 export function formatCountdown(totalSeconds: number): string {

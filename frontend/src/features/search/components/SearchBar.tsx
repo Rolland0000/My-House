@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
 import { Button, Input } from "../../../shared/components";
 import { useUrlDraft } from "../../../shared/hooks/useUrlDraft";
@@ -10,6 +11,7 @@ interface SearchBarProps {
 }
 
 function SearchBar({ value, onSubmit }: SearchBarProps) {
+  const { t } = useTranslation("search");
   const [draft, setDraft] = useUrlDraft(value);
 
   return (
@@ -27,13 +29,13 @@ function SearchBar({ value, onSubmit }: SearchBarProps) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           maxLength={MAX_KEYWORD_CHARS}
-          placeholder="Title, city, neighborhood, owner…"
-          aria-label="Search keywords"
+          placeholder={t("bar.placeholder")}
+          aria-label={t("bar.label")}
           leftIcon={<Search className="size-4" aria-hidden="true" />}
         />
       </div>
       <Button type="submit" size="sm" className="flex-none px-5">
-        Search
+        {t("bar.submit")}
       </Button>
     </form>
   );

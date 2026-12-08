@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { UserRound } from "lucide-react";
 import { Alert, Button, FileDropzone, useToast } from "../../../shared/components";
-import { ACCEPTED_IMAGE_TYPES } from "../../../shared/api/constants";
+import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_SIZE_BYTES } from "../../../shared/api/constants";
+import { toWholeMegabytes } from "../../../shared/utils/format";
 import { isDisplayableMediaUrl } from "../../../shared/utils/mediaUrl";
-import { preCheck, serverMessage } from "../avatarValidation";
+import { preCheck, serverProblem, type AvatarProblem } from "../avatarValidation";
 import { useUploadAvatar } from "../hooks/useUploadAvatar";
 
 interface AvatarUploadProps {
@@ -12,9 +14,11 @@ interface AvatarUploadProps {
 }
 
 function AvatarUpload({ avatarUrl, initials }: AvatarUploadProps) {
+  const { t } = useTranslation(["profile", "common"]);
+  const maxMegabytes = toWholeMegabytes(MAX_IMAGE_SIZE_BYTES);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [problem, setProblem] = useState<AvatarProblem | null>(null);
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   const { showToast } = useToast();
   const upload = useUploadAvatar();
@@ -34,9 +38,9 @@ function AvatarUpload({ avatarUrl, initials }: AvatarUploadProps) {
     const selected = files[0];
     if (!selected) return;
 
-    const problem = preCheck(selected);
-    setErrorMessage(problem);
-    if (problem) {
+    const localProblem = preCheck(selected);
+    setProblem(localProblem);
+    if (localProblem) {
       clearSelection();
       return;
     }
@@ -50,9 +54,9 @@ function AvatarUpload({ avatarUrl, initials }: AvatarUploadProps) {
     upload.mutate(file, {
       onSuccess: () => {
         clearSelection();
-        showToast("Profile picture updated.", { variant: "success" });
+        showToast(t("avatar.updated"), { variant: "success" });
       },
-      onError: (error) => setErrorMessage(serverMessage(error)),
+      onError: (error) => setProblem(serverProblem(error)),
     });
   }
 
@@ -66,7 +70,7 @@ function AvatarUpload({ avatarUrl, initials }: AvatarUploadProps) {
           {displayedUrl ? (
             <img
               src={displayedUrl}
-              alt="Profile picture"
+              alt={t("avatar.alt")}
               className="size-full object-cover"
               onError={() => {
                 // A failed local blob preview must not mark the server's
@@ -88,30 +92,32 @@ function AvatarUpload({ avatarUrl, initials }: AvatarUploadProps) {
           )}
         </div>
         <div>
-          <h2 className="text-base font-semibold text-text">Profile picture</h2>
-          <p className="text-sm text-text-muted">JPEG, PNG, or WebP — 5 MB maximum.</p>
+          <h2 className="text-base font-semibold text-text">{t("avatar.title")}</h2>
+          <p className="text-sm text-text-muted">{t("avatar.hint", { max: maxMegabytes })}</p>
         </div>
       </div>
 
       {file ? (
         <div className="flex gap-2">
           <Button onClick={handleUpload} isLoading={upload.isPending}>
-            Upload photo
+            {t("avatar.upload")}
           </Button>
           <Button variant="secondary" onClick={clearSelection} disabled={upload.isPending}>
-            Cancel
+            {t("common:actions.cancel")}
           </Button>
         </div>
       ) : (
         <FileDropzone
           accept={ACCEPTED_IMAGE_TYPES.join(",")}
           onFilesSelected={handleFilesSelected}
-          hasError={Boolean(errorMessage)}
-          label="Drag an image here, or click to choose one"
+          hasError={Boolean(problem)}
+          label={t("avatar.dropzone")}
         />
       )}
 
-      {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
+      {problem && (
+        <Alert variant="error">{t(`avatar.errors.${problem}`, { max: maxMegabytes })}</Alert>
+      )}
     </section>
   );
 }

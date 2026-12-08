@@ -1,0 +1,86 @@
+{
+  "status": {
+    "no-request": {
+      "badge": "No request",
+      "title": "Become an owner",
+      "description": "Submit an owner request to start listing properties on MyHouse."
+    },
+    "pending": {
+      "badge": "Pending",
+      "title": "Your request is pending",
+      "description": "Our team is reviewing your information. You'll be notified by email once a decision is made."
+    },
+    "approved": {
+      "badge": "Approved",
+      "title": "Your request was approved",
+      "description": "You now have owner access."
+    },
+    "rejected": {
+      "badge": "Rejected",
+      "title": "Your request was rejected",
+      "description": "You can review the note below and submit a new request."
+    },
+    "withdrawn": {
+      "badge": "Withdrawn",
+      "title": "Your owner access was withdrawn by an administrator",
+      "description": "You can submit a new request to become an owner again."
+    }
+  },
+  "statusPage": {
+    "unavailable": "Status unavailable. Please try again.",
+    "noRequestTitle": "No request on file",
+    "noRequestText": "Submit an owner request from your profile to see its status here.",
+    "goToProfile": "Go to profile",
+    "adminNote": "<label>Admin note:</label> {{note}}",
+    "submittedOn": "Submitted on {{date}}.",
+    "submitNew": "Submit a new request",
+    "backToProfile": "Back to profile"
+  },
+  "form": {
+    "title": "Become an owner",
+    "intro": "One form, one submission — your request is reviewed once sent and can't be edited afterwards.",
+    "phone": "Phone",
+    "phoneHint": "Signed-in users can see these numbers on your listings.",
+    "phoneRequired": "Phone is required.",
+    "secondaryPhone": "Secondary phone",
+    "secondaryPhoneHint": "Optional — only sent if filled in. Signed-in users can see these numbers on your listings.",
+    "fullName": "Full name",
+    "fullNameRequired": "Full name is required.",
+    "idType": "ID type",
+    "idTypePlaceholder": "Select a type",
+    "idTypeRequired": "ID type is required.",
+    "idTypes": {
+      "national_id": "National ID card",
+      "passport": "Passport",
+      "driving_license": "Driving license"
+    },
+    "idNumber": "ID number",
+    "idNumberRequired": "ID number is required.",
+    "document": "ID document",
+    "twoPhotos": "Two photos",
+    "onePdf": "One PDF",
+    "front": "Front",
+    "back": "Back",
+    "photoDropzone": "Take a photo or choose a file ({{side}})",
+    "pdfDropzone": "Choose a PDF file",
+    "fileSize": "{{name}} ({{size}} MB)",
+    "remove": "Remove",
+    "photosRequired": "Both the front and back photos are required.",
+    "pdfRequired": "A PDF file is required.",
+    "submit": "Submit request",
+    "documentErrors": {
+      "imageFormat": "Unsupported format. Choose a JPEG, PNG, or WebP image.",
+      "imageSize": "Image too large. Maximum size is {{max}} MB.",
+      "pdfFormat": "Unsupported format. Choose a PDF file.",
+      "pdfSize": "PDF too large. Maximum size is {{max}} MB."
+    },
+    "submitErrors": {
+      "alreadyPending": "You already have a pending request.",
+      "invalidDocument": "Choose exactly two photos (front and back) or one PDF.",
+      "tooLarge": "A document exceeds the maximum allowed size.",
+      "invalidFile": "Unsupported document format.",
+      "badRequest": "Some fields are missing or invalid.",
+      "generic": "Submission failed. Please try again."
+    }
+  }
+}

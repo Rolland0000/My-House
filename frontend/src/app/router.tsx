@@ -93,7 +93,7 @@ function withSuspense(Component: ComponentType) {
     <Suspense
       fallback={
         <div className="flex justify-center py-16">
-          <Spinner size="lg" label="Loading…" />
+          <Spinner size="lg" />
         </div>
       }
     >

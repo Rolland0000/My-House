@@ -1,6 +1,11 @@
 import { Link } from "react-router";
+import { Trans, useTranslation } from "react-i18next";
 import { Alert, Badge, Spinner } from "../../../shared/components";
-import { ownerRequestStatusView, useOwnerRequestStatus } from "../../owner-request";
+import {
+  ownerRequestStatusView,
+  useOwnerRequestStatus,
+  useOwnerRequestStatusText,
+} from "../../owner-request";
 import type { Profile } from "../api";
 
 interface OwnerRequestStatusBlockProps {
@@ -12,12 +17,14 @@ interface OwnerRequestStatusBlockProps {
  * (admin is blocked server-side), so there's nothing to show or act on.
  */
 function OwnerRequestStatusBlock({ role }: OwnerRequestStatusBlockProps) {
+  const { t } = useTranslation(["profile", "ownerRequest"]);
+  const statusText = useOwnerRequestStatusText();
   const { data, isPending, error } = useOwnerRequestStatus();
 
   if (isPending) {
     return (
       <div className="flex justify-center border-b border-border pb-6">
-        <Spinner size="sm" label="Loading request status…" />
+        <Spinner size="sm" label={t("ownerRequest.loading")} />
       </div>
     );
   }
@@ -25,7 +32,7 @@ function OwnerRequestStatusBlock({ role }: OwnerRequestStatusBlockProps) {
   if (error) {
     return (
       <div className="border-b border-border pb-6">
-        <Alert variant="error">Owner request status unavailable. Please try again.</Alert>
+        <Alert variant="error">{t("ownerRequest.unavailable")}</Alert>
       </div>
     );
   }
@@ -34,20 +41,26 @@ function OwnerRequestStatusBlock({ role }: OwnerRequestStatusBlockProps) {
   if ((role === "owner" || role === "admin") && data === null) return null;
 
   const view = ownerRequestStatusView(data, role);
+  const text = statusText(view.state);
 
   return (
     <div className="flex flex-col gap-2 border-b border-border pb-6">
-      <Badge tone={view.badgeTone}>{view.badgeLabel}</Badge>
-      <h2 className="text-base font-semibold text-ink-900">{view.title}</h2>
-      <p className="text-sm text-text-muted">{view.description}</p>
+      <Badge tone={view.badgeTone}>{text.badge}</Badge>
+      <h2 className="text-base font-semibold text-ink-900">{text.title}</h2>
+      <p className="text-sm text-text-muted">{text.description}</p>
       {view.adminNote && (
         <p className="text-sm text-text-muted">
-          <span className="font-semibold">Admin note:</span> {view.adminNote}
+          <Trans
+            t={t}
+            i18nKey="ownerRequest:statusPage.adminNote"
+            values={{ note: view.adminNote }}
+            components={{ label: <span className="font-semibold" /> }}
+          />
         </p>
       )}
       {view.showCta && (
         <Link to="/owner-request" className="text-sm font-semibold text-primary underline">
-          {view.state === "no-request" ? "Become an owner" : "Submit a new request"}
+          {view.state === "no-request" ? text.title : t("ownerRequest.submitNew")}
         </Link>
       )}
     </div>

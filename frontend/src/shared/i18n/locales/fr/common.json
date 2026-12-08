@@ -1,0 +1,126 @@
+{
+  "brand": {
+    "admin": "ADMIN"
+  },
+  "loading": "Chargement…",
+  "actions": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "back": "Retour"
+  },
+  "language": {
+    "switcherLabel": "Langue : {{language}}. Changer de langue",
+    "menuLabel": "Choisir une langue",
+    "short": {
+      "en": "EN",
+      "fr": "FR"
+    },
+    "name": {
+      "en": "English",
+      "fr": "Français"
+    }
+  },
+  "nav": {
+    "home": "Accueil",
+    "listings": "Annonces",
+    "search": "Recherche",
+    "about": "À propos",
+    "contact": "Contact",
+    "myProperties": "Mes biens",
+    "logIn": "Se connecter",
+    "postProperty": "Publier un bien",
+    "addProperty": "Ajouter un bien",
+    "becomeOwner": "Devenir propriétaire",
+    "ownerRequestPending": "Demande propriétaire en cours",
+    "verifiedOwner": "Propriétaire vérifié",
+    "adminDashboard": "Tableau de bord admin",
+    "myProfile": "Mon profil",
+    "signOut": "Se déconnecter",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "userMenu": "Menu du compte",
+    "admin": {
+      "ownerRequests": "Demandes propriétaires",
+      "users": "Utilisateurs",
+      "properties": "Biens"
+    }
+  },
+  "footer": {
+    "tagline": "La mise en relation directe entre propriétaires et locataires, en France et en Afrique francophone.",
+    "explore": "Explorer",
+    "company": "Société",
+    "owners": "Propriétaires",
+    "legal": "Informations légales",
+    "becomeVerifiedOwner": "Devenir propriétaire vérifié",
+    "legalNotice": "Mentions légales",
+    "termsOfUse": "Conditions d'utilisation",
+    "reportListing": "Signaler une annonce",
+    "copyright": "© {{year}} My House. Tous les prix sont en {{currency}}."
+  },
+  "price": {
+    "perMonth": "{{currency}} / mois"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
+  "toast": {
+    "close": "Fermer la notification"
+  },
+  "dropzone": {
+    "label": "Glissez-déposez un fichier ici, ou cliquez pour le sélectionner"
+  },
+  "filterChip": {
+    "remove": "Retirer le filtre : {{label}}",
+    "ownerListings": "Annonces de {{name}}",
+    "ownerListingsUnnamed": "Annonces de ce propriétaire"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Veuillez réessayer.",
+    "ACCOUNT_SUSPENDED": "Ce compte a été suspendu.",
+    "ADMIN_ACCOUNT_PROTECTED": "Un compte administrateur ne peut pas être modifié de cette façon.",
+    "ADMIN_LOGIN_LOCKED": "Trop de tentatives échouées. Veuillez réessayer plus tard.",
+    "BAD_REQUEST": "Certains champs sont manquants ou invalides.",
+    "CONTACT_RATE_LIMITED": "Vous avez atteint la limite pour le moment. Veuillez réessayer plus tard.",
+    "COVER_PHOTO_REQUIRED": "Choisissez une autre photo de couverture avant de supprimer celle-ci.",
+    "DATABASE_ERROR": "Une erreur est survenue de notre côté. Veuillez réessayer.",
+    "EMAIL_ALREADY_EXISTS": "Un compte existe déjà avec cette adresse e-mail.",
+    "FORBIDDEN": "Vous n'avez pas accès à cette action.",
+    "INTERNAL_SERVER_ERROR": "Une erreur est survenue de notre côté. Veuillez réessayer.",
+    "INVALID_CREDENTIALS": "Adresse e-mail ou mot de passe incorrect.",
+    "INVALID_DOCUMENT": "L'un des documents n'est pas valide.",
+    "INVALID_FILE": "Format de fichier non pris en charge.",
+    "INVALID_PATH_PARAM": "Ce lien n'est pas valide.",
+    "INVALID_QUERY_PARAM": "Certains filtres ne sont pas valides.",
+    "LISTING_NOT_FOUND": "Cette annonce n'existe plus.",
+    "MEDIA_NOT_FOUND": "Cette photo n'existe plus.",
+    "MEDIA_ORDER_CONFLICT": "Vos photos ont été modifiées ailleurs. Elles ont été rechargées.",
+    "MEDIA_QUOTA_EXCEEDED": "Cette annonce a atteint le nombre maximal de photos.",
+    "NOT_AN_OWNER": "Ce compte n'est pas propriétaire.",
+    "OTP_INVALID": "Ce code est incorrect ou a expiré.",
+    "OTP_RATE_LIMITED": "Trop de demandes de code. Veuillez réessayer plus tard.",
+    "OWNER_REQUEST_ALREADY_PENDING": "Vous avez déjà une demande en cours d'examen.",
+    "OWNER_REQUEST_ALREADY_REVIEWED": "Cette demande a déjà été traitée.",
+    "OWNER_REQUEST_DOCUMENT_NOT_FOUND": "Ce document n'existe plus.",
+    "OWNER_REQUEST_NOT_FOUND": "Cette demande n'existe plus.",
+    "PAYLOAD_TOO_LARGE": "Le fichier est trop volumineux.",
+    "PHOTO_REQUIRED": "Ajoutez d'abord au moins une photo.",
+    "RATE_LIMITED": "Trop de tentatives. Veuillez réessayer plus tard.",
+    "REQUEST_TIMEOUT": "La requête a pris trop de temps. Veuillez réessayer.",
+    "STORAGE_ERROR": "Une erreur est survenue de notre côté. Veuillez réessayer.",
+    "STORAGE_KEY_NOT_FOUND": "Ce fichier n'existe plus.",
+    "TEMPLATE_RENDER_ERROR": "Une erreur est survenue de notre côté. Veuillez réessayer.",
+    "TOKEN_EXPIRED": "Votre session a expiré. Veuillez vous reconnecter.",
+    "UNAUTHORIZED": "Veuillez vous reconnecter.",
+    "USER_NOT_FOUND": "Ce compte n'existe plus.",
+    "VALIDATION_FAILED": "Certains champs ne sont pas valides. Vérifiez le formulaire et réessayez."
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire.",
+    "maxLength": "{{max}} caractères maximum."
+  }
+}

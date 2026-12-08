@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Spinner } from "../../../shared/components";
 import { useOwnerRequestDocument } from "../hooks/useOwnerRequestDocument";
 import type { AdminOwnerRequestDocument } from "../api";
@@ -14,10 +15,16 @@ interface DocumentViewerProps {
  *  not an automatic `window.open`, which browsers block once it's no longer
  *  running inside the click that triggered the (async) download. */
 function DocumentViewer({ requestId, doc }: DocumentViewerProps) {
+  const { t } = useTranslation("admin");
   const [requested, setRequested] = useState(false);
   const { url, isPending, error } = useOwnerRequestDocument(requestId, doc.doc_id, requested);
   const isImage = doc.content_type.startsWith("image/");
-  const label = doc.side ? `${doc.side} side` : "document";
+  const label =
+    doc.side === "front"
+      ? t("document.front")
+      : doc.side === "back"
+        ? t("document.back")
+        : t("document.document");
 
   return (
     <div className="flex flex-col gap-2">
@@ -25,15 +32,15 @@ function DocumentViewer({ requestId, doc }: DocumentViewerProps) {
 
       {!requested && (
         <Button variant="secondary" size="sm" onClick={() => setRequested(true)}>
-          View {label}
+          {t("document.viewLabel", { label })}
         </Button>
       )}
       {requested && isPending && <Spinner size="sm" />}
-      {requested && error && <Alert variant="error">Could not load this document.</Alert>}
+      {requested && error && <Alert variant="error">{t("document.loadFailed")}</Alert>}
       {requested && url && isImage && (
         <img
           src={url}
-          alt={`Submitted identity document — ${label}`}
+          alt={t("document.alt", { label })}
           className="max-w-xs rounded-sm border border-border"
         />
       )}
@@ -44,7 +51,7 @@ function DocumentViewer({ requestId, doc }: DocumentViewerProps) {
           rel="noreferrer"
           className="text-sm font-semibold text-primary underline"
         >
-          Open document
+          {t("document.open")}
         </a>
       )}
     </div>

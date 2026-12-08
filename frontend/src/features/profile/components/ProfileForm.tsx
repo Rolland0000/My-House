@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Button,
@@ -11,11 +12,13 @@ import {
   useToast,
 } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
+import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../../shared/api/constants";
 import { formatInitials } from "../../../shared/utils/format";
 import type { Profile } from "../api";
 import { useProfile } from "../hooks/useProfile";
 import {
+  maxLengthOf,
   serverFieldError,
   validate,
   type ProfileFieldErrors as FieldErrors,
@@ -25,19 +28,12 @@ import { DeleteAccountSection } from "./DeleteAccountSection";
 import { OwnerRequestStatusBlock } from "./OwnerRequestStatusBlock";
 import { useUpdateProfile } from "../hooks/useUpdateProfile";
 
-const ROLE_LABELS: Record<Profile["role"], string> = {
-  seeker: "Tenant",
-  owner: "Owner",
-  admin: "Administrator",
-};
-
-const GENERIC_ERROR_MESSAGE = "An error occurred. Please try again.";
-
 interface ProfileFieldsProps {
   profile: Profile;
 }
 
 function ProfileFields({ profile }: ProfileFieldsProps) {
+  const { t } = useTranslation(["profile", "common"]);
   const [firstName, setFirstName] = useState(profile.first_name ?? "");
   const [lastName, setLastName] = useState(profile.last_name ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -47,6 +43,14 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
 
   const requestError = update.error instanceof ApiError ? update.error : null;
   const bannerError = requestError && !serverFieldError(requestError.message);
+
+  function fieldErrorText(field: keyof FieldErrors): string | undefined {
+    const error = fieldErrors[field];
+    if (!error) return undefined;
+    return error === "required"
+      ? t("common:validation.required")
+      : t("common:validation.maxLength", { max: maxLengthOf(field) });
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -61,11 +65,11 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
         phone: phone.trim(),
       },
       {
-        onSuccess: () => showToast("Profile updated.", { variant: "success" }),
+        onSuccess: () => showToast(t("updated"), { variant: "success" }),
         onError: (error) => {
           if (!(error instanceof ApiError)) return;
           const fieldError = serverFieldError(error.message);
-          if (fieldError) setFieldErrors({ [fieldError.field]: fieldError.text });
+          if (fieldError) setFieldErrors({ [fieldError.field]: fieldError.error });
         },
       }
     );
@@ -74,12 +78,12 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink-900">My profile</h1>
+        <h1 className="text-2xl font-bold text-ink-900">{t("title")}</h1>
         <DimensionRule width={120} className="mt-3.5 mb-1" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="First name" error={fieldErrors.firstName}>
+        <FormField label={t("firstName")} error={fieldErrorText("firstName")}>
           <Input
             value={firstName}
             maxLength={MAX_NAME_LENGTH}
@@ -89,7 +93,7 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
           />
         </FormField>
 
-        <FormField label="Last name" required error={fieldErrors.lastName}>
+        <FormField label={t("lastName")} required error={fieldErrorText("lastName")}>
           <Input
             value={lastName}
             maxLength={MAX_NAME_LENGTH}
@@ -100,14 +104,11 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
         </FormField>
       </div>
 
-      <FormField
-        label="Email"
-        hint="Email is how you sign in — changing it starts a new verification."
-      >
+      <FormField label={t("email")} hint={t("emailHint")}>
         <Input value={profile.email} readOnly />
       </FormField>
 
-      <FormField label="Phone" required error={fieldErrors.phone}>
+      <FormField label={t("phone")} required error={fieldErrorText("phone")}>
         <Input
           type="tel"
           placeholder="+225 07 00 00 00 00"
@@ -119,18 +120,19 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
         />
       </FormField>
 
-      <p className="text-sm text-text-muted">{ROLE_LABELS[profile.role]}</p>
+      <p className="text-sm text-text-muted">{t(`role.${profile.role}`)}</p>
 
-      {bannerError && <Alert variant="error">{GENERIC_ERROR_MESSAGE}</Alert>}
+      {bannerError && <Alert variant="error">{apiErrorMessage(requestError)}</Alert>}
 
       <Button type="submit" isLoading={update.isPending} className="self-start">
-        Save changes
+        {t("save")}
       </Button>
     </form>
   );
 }
 
 function ProfileForm() {
+  const { t } = useTranslation("profile");
   const { data, isPending, error } = useProfile();
 
   return (
@@ -138,12 +140,12 @@ function ProfileForm() {
       <Card>
         {isPending && (
           <div className="flex justify-center py-8">
-            <Spinner size="lg" label="Loading profile…" />
+            <Spinner size="lg" label={t("loading")} />
           </div>
         )}
         {!isPending && error && (
           <Alert variant="error">
-            {error instanceof ApiError ? GENERIC_ERROR_MESSAGE : "Profile unavailable."}
+            {error instanceof ApiError ? apiErrorMessage(error) : t("unavailable")}
           </Alert>
         )}
         {data && (

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Modal } from "../../../shared/components";
 
 interface OwnerActivationModalProps {
@@ -7,17 +8,16 @@ interface OwnerActivationModalProps {
 }
 
 function OwnerActivationModal({ isOpen, onSignInAgain, onClose }: OwnerActivationModalProps) {
+  const { t } = useTranslation("auth");
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Your owner account is ready"
+      title={t("activation.title")}
       size="sm"
-      footer={<Button onClick={onSignInAgain}>Sign in again</Button>}
+      footer={<Button onClick={onSignInAgain}>{t("activation.signInAgain")}</Button>}
     >
-      <p className="text-sm text-text-muted">
-        Your request was approved. Sign in again to start managing your properties.
-      </p>
+      <p className="text-sm text-text-muted">{t("activation.text")}</p>
     </Modal>
   );
 }

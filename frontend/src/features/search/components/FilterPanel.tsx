@@ -1,14 +1,10 @@
 import { Fragment, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import { Button, Checkbox, Input } from "../../../shared/components";
 import { useDebouncedUrlDraft } from "../../../shared/hooks/useDebouncedUrlDraft";
 import { cn } from "../../../shared/utils/cn";
-import {
-  AVAILABILITY_BADGE,
-  typeLabels,
-  type ListingStatus,
-  type ListingType,
-} from "../../listings";
+import { LISTING_STATUSES, LISTING_TYPES, useListingLabels } from "../../listings";
 import { PriceRangeFilter } from "./PriceRangeFilter";
 import type { SearchCriteria } from "../searchCriteria";
 
@@ -21,9 +17,6 @@ interface FilterPanelProps {
   onChange: (patch: FilterPatch) => void;
   onClearAll: () => void;
 }
-
-const typeEntries = Object.entries(typeLabels) as [ListingType, string][];
-const statusEntries = Object.entries(AVAILABILITY_BADGE) as [ListingStatus, { label: string }][];
 
 function toggle<T>(values: T[], value: T, checked: boolean): T[] {
   return checked ? [...values, value] : values.filter((item) => item !== value);
@@ -51,6 +44,8 @@ function TextFilter({ label, value, onCommit }: TextFilterProps) {
 }
 
 function FilterPanel({ criteria, draftResetKey, onChange, onClearAll }: FilterPanelProps) {
+  const { t } = useTranslation("search");
+  const labels = useListingLabels();
   const typeToggleId = useId();
   const typeOptionsId = useId();
   const [isTypeOpen, setIsTypeOpen] = useState(true);
@@ -67,7 +62,7 @@ function FilterPanel({ criteria, draftResetKey, onChange, onClearAll }: FilterPa
             onClick={() => setIsTypeOpen((open) => !open)}
             className="flex w-full items-center justify-between text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
-            Type
+            {t("panel.type")}
             <ChevronDown
               aria-hidden="true"
               className={cn("size-4 text-ink-500", isTypeOpen && "rotate-180")}
@@ -81,10 +76,10 @@ function FilterPanel({ criteria, draftResetKey, onChange, onClearAll }: FilterPa
           hidden={!isTypeOpen}
           className="mt-3 flex flex-col gap-2.5"
         >
-          {typeEntries.map(([type, label]) => (
+          {LISTING_TYPES.map((type) => (
             <Checkbox
               key={type}
-              label={label}
+              label={labels.type(type)}
               checked={criteria.types.includes(type)}
               onChange={(event) =>
                 onChange({ types: toggle(criteria.types, type, event.target.checked) })
@@ -103,11 +98,11 @@ function FilterPanel({ criteria, draftResetKey, onChange, onClearAll }: FilterPa
       />
 
       <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-3 text-sm font-semibold text-text">Status</legend>
-        {statusEntries.map(([status, { label }]) => (
+        <legend className="mb-3 text-sm font-semibold text-text">{t("panel.status")}</legend>
+        {LISTING_STATUSES.map((status) => (
           <Checkbox
             key={status}
-            label={label}
+            label={labels.availability(status)}
             checked={criteria.statuses.includes(status)}
             onChange={(event) =>
               onChange({ statuses: toggle(criteria.statuses, status, event.target.checked) })
@@ -117,16 +112,20 @@ function FilterPanel({ criteria, draftResetKey, onChange, onClearAll }: FilterPa
       </fieldset>
 
       <Fragment key={draftResetKey}>
-        <TextFilter label="City" value={criteria.city} onCommit={(city) => onChange({ city })} />
         <TextFilter
-          label="Neighborhood"
+          label={t("panel.city")}
+          value={criteria.city}
+          onCommit={(city) => onChange({ city })}
+        />
+        <TextFilter
+          label={t("panel.neighborhood")}
           value={criteria.neighborhood}
           onCommit={(neighborhood) => onChange({ neighborhood })}
         />
       </Fragment>
 
       <Button variant="secondary" size="sm" onClick={onClearAll}>
-        Clear all
+        {t("panel.clearAll")}
       </Button>
     </div>
   );

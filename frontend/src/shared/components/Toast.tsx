@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { CheckCircle2, Info, TriangleAlert, CircleX, X } from "lucide-react";
 import { cn } from "../utils/cn";
 
@@ -55,6 +56,7 @@ const variantConfig: Record<
 const DEFAULT_DURATION_MS = 4000;
 
 function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismissToast = useCallback((id: string) => {
@@ -103,7 +105,7 @@ function ToastProvider({ children }: { children: ReactNode }) {
                 <p className="flex-1 text-text">{toast.message}</p>
                 <button
                   type="button"
-                  aria-label="Close notification"
+                  aria-label={t("toast.close")}
                   onClick={() => dismissToast(toast.id)}
                   className="text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >

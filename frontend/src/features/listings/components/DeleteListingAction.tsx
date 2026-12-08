@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { Alert, Button, Modal } from "../../../shared/components";
 import { useDeleteListing } from "../hooks/useDeleteListing";
@@ -11,6 +12,7 @@ interface DeleteListingActionProps {
 }
 
 function DeleteListingAction({ listingId, listingTitle }: DeleteListingActionProps) {
+  const { t } = useTranslation(["listings", "common"]);
   const [isOpen, setIsOpen] = useState(false);
   const deletion = useDeleteListing(listingId);
   // A delete landing first would make that status change end in a 404 and a second toast.
@@ -33,39 +35,37 @@ function DeleteListingAction({ listingId, listingTitle }: DeleteListingActionPro
         type="button"
         onClick={handleOpen}
         disabled={isStatusPending}
-        aria-label={`Delete ${listingTitle}`}
+        aria-label={t("owner.deleteLabel", { title: listingTitle })}
         className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Trash2 className="size-4" aria-hidden="true" />
-        Delete
+        {t("owner.delete")}
       </button>
 
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Delete this listing?"
+        title={t("deleteListing.title")}
         footer={
           <>
             <Button variant="secondary" onClick={handleClose} disabled={deletion.isPending}>
-              Cancel
+              {t("common:actions.cancel")}
             </Button>
             <Button
               variant="danger"
               onClick={() => deletion.mutate()}
               isLoading={deletion.isPending}
             >
-              Delete permanently
+              {t("deleteListing.confirm")}
             </Button>
           </>
         }
       >
         <p className="mb-2 font-bold break-words text-ink-900">{listingTitle}</p>
-        <p className="text-sm text-text">
-          This listing and all its photos will be permanently deleted. This can't be undone.
-        </p>
+        <p className="text-sm text-text">{t("deleteListing.text")}</p>
         {deletion.isError && (
           <Alert variant="error" className="mt-4">
-            Couldn't delete the listing. Please try again.
+            {t("deleteListing.failed")}
           </Alert>
         )}
       </Modal>

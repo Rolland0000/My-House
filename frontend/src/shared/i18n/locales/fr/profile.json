@@ -1,0 +1,48 @@
+{
+  "title": "Mon profil",
+  "loading": "Chargement du profil…",
+  "unavailable": "Profil indisponible.",
+  "firstName": "Prénom",
+  "lastName": "Nom",
+  "email": "E-mail",
+  "emailHint": "Votre adresse e-mail vous sert à vous connecter ; la modifier lance une nouvelle vérification.",
+  "phone": "Téléphone",
+  "save": "Enregistrer les modifications",
+  "updated": "Profil mis à jour.",
+  "role": {
+    "seeker": "Locataire",
+    "owner": "Propriétaire",
+    "admin": "Administrateur"
+  },
+  "avatar": {
+    "title": "Photo de profil",
+    "hint": "JPEG, PNG ou WebP — {{max}} Mo maximum.",
+    "alt": "Photo de profil",
+    "dropzone": "Glissez une image ici, ou cliquez pour en choisir une",
+    "upload": "Envoyer la photo",
+    "updated": "Photo de profil mise à jour.",
+    "errors": {
+      "format": "Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.",
+      "size": "Image trop volumineuse. Taille maximale : {{max}} Mo.",
+      "unreadable": "Fichier illisible. Choisissez une autre image.",
+      "generic": "L'envoi a échoué. Veuillez réessayer."
+    }
+  },
+  "ownerRequest": {
+    "loading": "Chargement de l'état de la demande…",
+    "unavailable": "L'état de votre demande propriétaire est indisponible. Veuillez réessayer.",
+    "submitNew": "Envoyer une nouvelle demande"
+  },
+  "delete": {
+    "title": "Supprimer mon compte",
+    "intro": "Supprime définitivement votre profil. Cette action est irréversible.",
+    "introOwner": "Supprime définitivement votre profil, ainsi que vos annonces et leurs photos. Cette action est irréversible.",
+    "modalTitle": "Supprimer votre compte ?",
+    "modalText": "Votre profil sera supprimé définitivement. Cette action est irréversible.",
+    "modalTextOwner": "Votre profil sera supprimé définitivement. Vous êtes propriétaire vérifié : vos annonces et leurs photos seront supprimées avec lui. Cette action est irréversible.",
+    "confirmWord": "SUPPRIMER",
+    "confirmLabel": "Saisissez {{word}} pour confirmer",
+    "confirm": "Supprimer définitivement",
+    "deleted": "Votre compte a été supprimé."
+  }
+}

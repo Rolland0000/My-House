@@ -1,0 +1,173 @@
+{
+  "type": {
+    "apartment": "Appartement",
+    "studio": "Studio",
+    "house": "Maison",
+    "room": "Chambre",
+    "villa": "Villa",
+    "other": "Autre"
+  },
+  "availability": {
+    "available": "Disponible",
+    "unavailable": "Indisponible"
+  },
+  "visibility": {
+    "draft": "Brouillon",
+    "published": "Publiée",
+    "hidden": "Masquée — aucune photo"
+  },
+  "feed": {
+    "title": "Annonces",
+    "cityPlaceholder": "Ville",
+    "cityLabel": "Filtrer par ville",
+    "neighborhoodPlaceholder": "Quartier",
+    "neighborhoodLabel": "Filtrer par quartier",
+    "typeLabel": "Filtrer par type de bien",
+    "statusLabel": "Filtrer par disponibilité",
+    "allTypes": "Tous les types",
+    "allStatuses": "Toutes les disponibilités",
+    "summary_one": "{{count}} bien · page {{page}} sur {{totalPages}}",
+    "summary_other": "{{count}} biens · page {{page}} sur {{totalPages}}",
+    "loadErrorTitle": "Impossible de charger les annonces",
+    "retryLater": "Veuillez réessayer dans un instant.",
+    "emptyFilteredTitle": "Aucun bien ne correspond à ces filtres",
+    "emptyFilteredText": "Essayez avec moins de filtres ou vérifiez l'orthographe.",
+    "emptyTitle": "Aucun bien disponible pour le moment",
+    "emptyText": "Revenez bientôt.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "detail": {
+    "loading": "Chargement de l'annonce…",
+    "loadErrorTitle": "Impossible de charger cette annonce",
+    "back": "Retour aux annonces",
+    "photoAlt": "Photo {{index}} de « {{title}} »",
+    "noPhotos": "Aucune photo",
+    "surface": "{{surface}} m²",
+    "rooms_one": "{{count}} pièce",
+    "rooms_other": "{{count}} pièces",
+    "unavailable": "Ce bien est actuellement indisponible.",
+    "ownerTitle": "Le propriétaire",
+    "ownerRole": "Propriétaire",
+    "otherListings": "Voir les autres annonces de {{name}}",
+    "otherListingsUnnamed": "Voir les autres annonces de ce propriétaire"
+  },
+  "notFound": {
+    "title": "Annonce introuvable",
+    "text": "Cette annonce n'existe pas, a été supprimée par son propriétaire ou n'est pas publique."
+  },
+  "form": {
+    "create": {
+      "title": "Publier une annonce",
+      "intro": "Renseignez les informations ci-dessous. L'annonce est enregistrée comme brouillon : vous ajouterez les photos et la publierez depuis sa page.",
+      "submit": "Créer l'annonce"
+    },
+    "edit": {
+      "title": "Modifier l'annonce",
+      "intro": "Mettez à jour les informations ci-dessous. L'enregistrement ne change pas l'état de publication de l'annonce.",
+      "submit": "Enregistrer les modifications"
+    },
+    "title": "Titre",
+    "description": "Description",
+    "type": "Type",
+    "typePlaceholder": "Choisissez un type",
+    "price": "Loyer mensuel (XAF)",
+    "surface": "Surface (m²)",
+    "rooms": "Pièces",
+    "optional": "Facultatif",
+    "city": "Ville",
+    "neighborhood": "Quartier",
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "tooShort": "{{min}} caractères minimum.",
+      "tooLong": "{{max}} caractères maximum.",
+      "wholeNumber": "Saisissez un nombre entier.",
+      "belowMin": "Au moins {{min}}{{unit}}.",
+      "aboveMax": "Au plus {{max}}{{unit}}.",
+      "server": "Cette valeur a été refusée. Vérifiez-la et réessayez.",
+      "serverField": "{{field}} : cette valeur a été refusée."
+    },
+    "requestErrors": {
+      "validationFailed": "Corrigez les champs signalés ci-dessous.",
+      "roleNotActive": "Votre accès propriétaire n'est pas encore actif dans cette session. Déconnectez-vous puis reconnectez-vous, et réessayez."
+    }
+  },
+  "owner": {
+    "title": "Mes biens",
+    "publishListing": "+ Publier une annonce",
+    "loadErrorTitle": "Impossible de charger vos biens",
+    "loading": "Chargement de vos biens…",
+    "emptyTitle": "Vous n'avez encore publié aucun bien",
+    "emptyText": "Créez une annonce, ajoutez des photos, puis publiez-la pour que les locataires puissent la trouver.",
+    "publishFirst": "Publier votre première annonce",
+    "edit": "Modifier",
+    "editLabel": "Modifier « {{title}} »",
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer « {{title}} »",
+    "availabilityOf": "Disponibilité de « {{title}} »"
+  },
+  "ownerBar": {
+    "editListing": "Modifier l'annonce",
+    "managePhotos": "Gérer les photos",
+    "addPhotosNext": "Étape suivante : ajouter des photos →",
+    "draftMessage": "Cette annonce n'est visible que par vous. Publiez-la pour la rendre visible de tous.",
+    "hiddenMessage": "Cette annonce est publiée mais n'a aucune photo : elle est donc masquée au public.",
+    "draftWithoutPhoto": "Ajoutez au moins une photo pour publier cette annonce."
+  },
+  "publish": {
+    "button": "Publier",
+    "title": "Publier cette annonce ?",
+    "text": "Elle sera visible de tous. La publication est définitive : vous pourrez ensuite seulement la marquer comme indisponible ou la supprimer.",
+    "failed": "L'annonce n'a pas pu être publiée. Veuillez réessayer.",
+    "published": "Annonce publiée.",
+    "photoRequired": "Ajoutez au moins une photo avant de publier."
+  },
+  "deleteListing": {
+    "title": "Supprimer cette annonce ?",
+    "text": "Cette annonce et toutes ses photos seront supprimées définitivement. Cette action est irréversible.",
+    "confirm": "Supprimer définitivement",
+    "failed": "L'annonce n'a pas pu être supprimée. Veuillez réessayer.",
+    "deleted": "Annonce supprimée."
+  },
+  "status": {
+    "gone": "Cette annonce n'existe plus.",
+    "failed": "La disponibilité n'a pas pu être mise à jour. Veuillez réessayer."
+  },
+  "photos": {
+    "back": "Retour à l'annonce",
+    "title": "Photos",
+    "empty": "Aucune photo pour l'instant. La première photo ajoutée devient la photo de couverture.",
+    "alt": "Photo {{index}} de « {{title}} »",
+    "dropzone": "Glissez des photos ici, ou cliquez pour les choisir",
+    "hint": "JPEG, PNG ou WebP · {{size}} Mo max. par photo · {{max}} photos max.",
+    "limitReached": "Vous avez atteint la limite de {{max}} photos.",
+    "limitReachedDelete": "Vous avez atteint la limite de {{max}} photos. Supprimez une photo pour en ajouter une autre.",
+    "rejectedFile": "<name>{{name}}</name> : {{message}}",
+    "skipped_one": "{{count}} fichier n'a pas été envoyé : une annonce peut avoir {{max}} photos au maximum.",
+    "skipped_other": "{{count}} fichiers n'ont pas été envoyés : une annonce peut avoir {{max}} photos au maximum.",
+    "moved": "Photo déplacée en position {{position}} sur {{total}}.",
+    "finish": "Terminer",
+    "cover": "Couverture",
+    "makeCover": "Mettre en couverture",
+    "coverFailed": "La photo de couverture n'a pas pu être changée. Veuillez réessayer.",
+    "moveEarlier": "Déplacer la photo {{position}} vers l'avant",
+    "moveLater": "Déplacer la photo {{position}} vers l'arrière",
+    "deleteLabel": "Supprimer : {{alt}}",
+    "previewAlt": "Aperçu de {{name}}",
+    "uploading": "Envoi de {{name}}…",
+    "remove": "Retirer",
+    "coverRequired": "Choisissez une autre photo de couverture avant de supprimer celle-ci.",
+    "orderConflict": "Vos photos ont été modifiées ailleurs. Elles ont été rechargées.",
+    "orderFailed": "Le nouvel ordre n'a pas pu être enregistré. Veuillez réessayer.",
+    "deleteTitle": "Supprimer cette photo ?",
+    "deleteText": "Cette photo sera supprimée définitivement.",
+    "deleteConfirm": "Supprimer la photo",
+    "deleteFailed": "La photo n'a pas pu être supprimée. Veuillez réessayer.",
+    "problems": {
+      "format": "Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.",
+      "size": "Image trop volumineuse. Taille maximale : {{size}} Mo.",
+      "quota": "Cette annonce a déjà {{max}} photos.",
+      "listingGone": "Cette annonce n'existe plus.",
+      "generic": "L'envoi a échoué. Veuillez réessayer."
+    }
+  }
+}

@@ -1,16 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 import { Alert, Button, buttonClasses } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { useLoginPath } from "../../../shared/hooks/useLoginPath";
 import { contactErrorKind } from "../contactError";
 import { useListingContact } from "../hooks/useListingContact";
 import { PhoneNumber } from "./PhoneNumber";
-
-const NOT_FOUND_MESSAGE = "This property is no longer available for contact.";
-const RATE_LIMITED_MESSAGE = "You have revealed many numbers recently. Please try again later.";
-const ADMIN_NOTE = "Administrator accounts can't reveal owner phone numbers.";
-const OTHER_ERROR_MESSAGE = "We couldn't load the numbers. Please try again.";
 
 /** `hidden` covers the owner and a viewer not known yet; an admin gets a note instead of the button. */
 export type ContactAccess = "sign-in" | "reveal" | "admin" | "hidden";
@@ -21,27 +17,28 @@ interface ContactRevealProps {
 }
 
 function ContactReveal({ listingId, access }: ContactRevealProps) {
+  const { t } = useTranslation("contact");
   const signInPath = useLoginPath();
 
   return (
     <div className="mt-4 flex flex-col gap-4">
       {access === "sign-in" && (
         <Link to={signInPath} className={cn(buttonClasses(), "w-fit")}>
-          Sign in to contact
+          {t("reveal.signIn")}
         </Link>
       )}
       {access === "reveal" && <OwnerContact listingId={listingId} />}
-      {access === "admin" && <Alert variant="info">{ADMIN_NOTE}</Alert>}
+      {access === "admin" && <Alert variant="info">{t("reveal.adminNote")}</Alert>}
       {/* role="note": a role="alert" would be announced every time the page loads. */}
-      <Alert variant="warning" role="note" title="Before you contact this owner">
-        Never send money before visiting the property. My House does not hold deposits and is not a
-        party to your agreement.
+      <Alert variant="warning" role="note" title={t("reveal.safetyTitle")}>
+        {t("reveal.safetyText")}
       </Alert>
     </div>
   );
 }
 
 function OwnerContact({ listingId }: { listingId: string }) {
+  const { t } = useTranslation(["contact", "common"]);
   const { data: contact, error, isFetching, refetch } = useListingContact(listingId);
   const revealedRef = useRef<HTMLDivElement>(null);
   const focusOnReveal = useRef(false);
@@ -67,9 +64,9 @@ function OwnerContact({ listingId }: { listingId: string }) {
         tabIndex={-1}
         className="flex flex-col gap-4 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <PhoneNumber label="Main number" phone={contact.phone} />
+        <PhoneNumber label={t("reveal.mainNumber")} phone={contact.phone} />
         {contact.secondary_phone && (
-          <PhoneNumber label="Second number" phone={contact.secondary_phone} />
+          <PhoneNumber label={t("reveal.secondNumber")} phone={contact.secondary_phone} />
         )}
       </div>
     );
@@ -77,11 +74,11 @@ function OwnerContact({ listingId }: { listingId: string }) {
 
   const errorKind = error ? contactErrorKind(error) : null;
   if (errorKind === "not-found") {
-    return <Alert variant="info">{NOT_FOUND_MESSAGE}</Alert>;
+    return <Alert variant="info">{t("reveal.notFound")}</Alert>;
   }
   if (errorKind === "other") {
     return (
-      <Alert variant="error" title={OTHER_ERROR_MESSAGE}>
+      <Alert variant="error" title={t("reveal.loadFailed")}>
         <Button
           type="button"
           variant="secondary"
@@ -90,7 +87,7 @@ function OwnerContact({ listingId }: { listingId: string }) {
           isLoading={isFetching}
           onClick={reveal}
         >
-          Try again
+          {t("common:actions.retry")}
         </Button>
       </Alert>
     );
@@ -107,9 +104,9 @@ function OwnerContact({ listingId }: { listingId: string }) {
         disabled={isRateLimited}
         onClick={reveal}
       >
-        Contact the owner
+        {t("reveal.contactOwner")}
       </Button>
-      {isRateLimited && <Alert variant="warning">{RATE_LIMITED_MESSAGE}</Alert>}
+      {isRateLimited && <Alert variant="warning">{t("reveal.rateLimited")}</Alert>}
     </>
   );
 }

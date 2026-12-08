@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import type { UseMutationResult } from "@tanstack/react-query";
 import {
   Alert,
@@ -13,8 +14,11 @@ import {
   TextArea,
 } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
-import { typeLabels } from "../labels";
-import type { ListingDetail, ListingRequest, ListingType } from "../api";
+import { useFormatters } from "../../../shared/hooks/useFormatters";
+import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
+import { PRICE_CURRENCY } from "../../../shared/utils/format";
+import { LISTING_TYPES, useListingLabels } from "../labels";
+import type { ListingDetail, ListingRequest } from "../api";
 import {
   DESCRIPTION_MAX_LENGTH,
   DESCRIPTION_MIN_LENGTH,
@@ -26,35 +30,36 @@ import {
   SURFACE_M2_MIN,
   TITLE_MAX_LENGTH,
   TITLE_MIN_LENGTH,
+  FIELD_LIMITS,
   integerFieldRule,
+  listingRequestProblem,
   placeNameFieldRule,
-  requestErrorMessage,
+  requiredFieldRule,
   serverFieldToFormField,
+  type ListingFieldErrorCode,
   toListingPayload,
   trimmedTextFieldRule,
   type ListingFormValues,
 } from "../listingFormValidation";
 
-const TYPE_OPTIONS = (Object.keys(typeLabels) as ListingType[]).map((value) => ({
-  value,
-  label: typeLabels[value],
-}));
-
 type ListingFormMode = "create" | "edit";
 
-const MODE_TEXT: Record<ListingFormMode, { title: string; intro: string; submit: string }> = {
-  create: {
-    title: "Publish a listing",
-    intro:
-      "Fill in the details below. The listing is saved as a draft. You'll add photos and publish it from its page.",
-    submit: "Publish listing",
-  },
-  edit: {
-    title: "Edit listing",
-    intro: "Update the details below. Saving doesn't change whether the listing is published.",
-    submit: "Save changes",
-  },
+/** Units the bound messages append to a number field's limits. */
+const FIELD_UNITS: Partial<Record<keyof ListingFormValues, string>> = {
+  price: ` ${PRICE_CURRENCY}`,
+  surfaceM2: " m²",
 };
+
+const FIELD_LABEL_KEYS = {
+  title: "form.title",
+  description: "form.description",
+  type: "form.type",
+  price: "form.price",
+  surfaceM2: "form.surface",
+  rooms: "form.rooms",
+  city: "form.city",
+  neighborhood: "form.neighborhood",
+} as const satisfies Record<keyof ListingFormValues, string>;
 
 interface ListingFormProps {
   mode: ListingFormMode;
@@ -64,8 +69,11 @@ interface ListingFormProps {
 }
 
 function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormProps) {
+  const { t } = useTranslation(["listings", "common"]);
+  const { formatPrice } = useFormatters();
   const navigate = useNavigate();
-  const text = MODE_TEXT[mode];
+  const labels = useListingLabels();
+  const typeOptions = LISTING_TYPES.map((value) => ({ value, label: labels.type(value) }));
 
   const {
     register,
@@ -92,6 +100,23 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
   }, [initialValues, reset]);
 
   const requestError = mutation.error instanceof ApiError ? mutation.error : null;
+  const requestProblem = listingRequestProblem(requestError);
+
+  function fieldError(field: keyof ListingFormValues): string | undefined {
+    const code = errors[field]?.message as ListingFieldErrorCode | undefined;
+    if (!code) return undefined;
+    const { min, max } = FIELD_LIMITS[field];
+    return t(`form.errors.${code}`, {
+      min: min === undefined ? "" : formatPrice(min),
+      max: max === undefined ? "" : formatPrice(max),
+      unit: FIELD_UNITS[field] ?? "",
+    });
+  }
+
+  function serverFieldLabel(serverField: string): string {
+    const formField = serverFieldToFormField(serverField);
+    return formField ? t(FIELD_LABEL_KEYS[formField]) : serverField;
+  }
 
   function onSubmit(values: ListingFormValues) {
     mutation.mutate(toListingPayload(values), {
@@ -103,7 +128,8 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
         if (!(error instanceof ApiError) || error.code !== "VALIDATION_FAILED") return;
         for (const fieldError of error.fieldErrors) {
           const formField = serverFieldToFormField(fieldError.field);
-          if (formField) setError(formField, { type: "server", message: fieldError.message });
+          const code: ListingFieldErrorCode = "server";
+          if (formField) setError(formField, { type: "server", message: code });
         }
       },
     });
@@ -117,19 +143,23 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
         <form onSubmit={handleSubmit(onSubmit)}>
           <fieldset disabled={disabled} className="flex flex-col gap-5">
             <div>
-              <h1 className="text-2xl font-bold text-ink-900">{text.title}</h1>
+              <h1 className="text-2xl font-bold text-ink-900">{t(`form.${mode}.title`)}</h1>
               <DimensionRule width={120} className="mt-3.5 mb-1" />
-              <p className="text-sm text-text-muted">{text.intro}</p>
+              <p className="text-sm text-text-muted">{t(`form.${mode}.intro`)}</p>
             </div>
 
             {requestError && (
               <Alert variant="error">
-                {requestErrorMessage(requestError)}
+                {requestProblem
+                  ? t(`form.requestErrors.${requestProblem}`)
+                  : apiErrorMessage(requestError)}
                 {requestError.fieldErrors.length > 0 && (
                   <ul className="mt-1 list-disc pl-5">
-                    {requestError.fieldErrors.map((fieldError) => (
-                      <li key={`${fieldError.field}-${fieldError.message}`}>
-                        {fieldError.message}
+                    {requestError.fieldErrors.map((serverError) => (
+                      <li key={`${serverError.field}-${serverError.message}`}>
+                        {t("form.errors.serverField", {
+                          field: serverFieldLabel(serverError.field),
+                        })}
                       </li>
                     ))}
                   </ul>
@@ -137,68 +167,66 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
               </Alert>
             )}
 
-            <FormField label="Title" required error={errors.title?.message}>
+            <FormField label={t("form.title")} required error={fieldError("title")}>
               <Input
                 hasError={Boolean(errors.title)}
-                {...register(
-                  "title",
-                  trimmedTextFieldRule("Title", TITLE_MIN_LENGTH, TITLE_MAX_LENGTH)
-                )}
+                {...register("title", trimmedTextFieldRule(TITLE_MIN_LENGTH, TITLE_MAX_LENGTH))}
               />
             </FormField>
 
-            <FormField label="Description" required error={errors.description?.message}>
+            <FormField label={t("form.description")} required error={fieldError("description")}>
               <TextArea
                 rows={5}
                 hasError={Boolean(errors.description)}
                 {...register(
                   "description",
-                  trimmedTextFieldRule(
-                    "Description",
-                    DESCRIPTION_MIN_LENGTH,
-                    DESCRIPTION_MAX_LENGTH
-                  )
+                  trimmedTextFieldRule(DESCRIPTION_MIN_LENGTH, DESCRIPTION_MAX_LENGTH)
                 )}
               />
             </FormField>
 
-            <FormField label="Type" required error={errors.type?.message}>
+            <FormField label={t("form.type")} required error={fieldError("type")}>
               <Select
-                options={TYPE_OPTIONS}
-                placeholder="Select a type"
+                options={typeOptions}
+                placeholder={t("form.typePlaceholder")}
                 hasError={Boolean(errors.type)}
-                {...register("type", { required: "Type is required." })}
+                {...register("type", requiredFieldRule)}
               />
             </FormField>
 
-            <FormField label="Monthly rent (XAF)" required error={errors.price?.message}>
+            <FormField label={t("form.price")} required error={fieldError("price")}>
               <Input
                 type="number"
                 step={1}
                 inputMode="numeric"
                 hasError={Boolean(errors.price)}
                 {...register("price", {
-                  required: "Price is required.",
-                  ...integerFieldRule(PRICE_MIN, PRICE_MAX, " XAF"),
+                  ...requiredFieldRule,
+                  ...integerFieldRule(PRICE_MIN, PRICE_MAX),
                 })}
               />
             </FormField>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField label="Surface (m²)" hint="Optional" error={errors.surfaceM2?.message}>
+              <FormField
+                label={t("form.surface")}
+                hint={t("form.optional")}
+                error={fieldError("surfaceM2")}
+              >
                 <Input
                   type="number"
                   step={1}
                   inputMode="numeric"
                   hasError={Boolean(errors.surfaceM2)}
-                  {...register(
-                    "surfaceM2",
-                    integerFieldRule(SURFACE_M2_MIN, SURFACE_M2_MAX, " m²")
-                  )}
+                  {...register("surfaceM2", integerFieldRule(SURFACE_M2_MIN, SURFACE_M2_MAX))}
                 />
               </FormField>
 
-              <FormField label="Rooms" hint="Optional" error={errors.rooms?.message}>
+              <FormField
+                label={t("form.rooms")}
+                hint={t("form.optional")}
+                error={fieldError("rooms")}
+              >
                 <Input
                   type="number"
                   step={1}
@@ -209,27 +237,24 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
               </FormField>
             </div>
 
-            <FormField label="City" required error={errors.city?.message}>
-              <Input
-                hasError={Boolean(errors.city)}
-                {...register("city", placeNameFieldRule("City"))}
-              />
+            <FormField label={t("form.city")} required error={fieldError("city")}>
+              <Input hasError={Boolean(errors.city)} {...register("city", placeNameFieldRule())} />
             </FormField>
 
-            <FormField label="Neighborhood" required error={errors.neighborhood?.message}>
+            <FormField label={t("form.neighborhood")} required error={fieldError("neighborhood")}>
               <Input
                 hasError={Boolean(errors.neighborhood)}
-                {...register("neighborhood", placeNameFieldRule("Neighborhood"))}
+                {...register("neighborhood", placeNameFieldRule())}
               />
             </FormField>
 
             <div className="flex gap-3">
               <Button type="submit" isLoading={mutation.isPending}>
-                {text.submit}
+                {t(`form.${mode}.submit`)}
               </Button>
               {onCancel && (
                 <Button type="button" variant="secondary" onClick={onCancel}>
-                  Cancel
+                  {t("common:actions.cancel")}
                 </Button>
               )}
             </div>

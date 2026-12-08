@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type DragEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { UploadCloud } from "lucide-react";
 import { cn } from "../utils/cn";
 
@@ -24,10 +25,11 @@ function FileDropzone({
   capture,
   hasError = false,
   disabled = false,
-  label = "Drag and drop a file here, or click to select",
+  label,
   hint,
   className,
 }: FileDropzoneProps) {
+  const { t } = useTranslation();
   const [isDragActive, setIsDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -83,7 +85,7 @@ function FileDropzone({
       )}
     >
       <UploadCloud className="size-6 text-text-muted" aria-hidden="true" />
-      <p className="text-sm text-text">{label}</p>
+      <p className="text-sm text-text">{label ?? t("dropzone.label")}</p>
       {hint && <p className="text-sm text-text-muted">{hint}</p>}
 
       <input

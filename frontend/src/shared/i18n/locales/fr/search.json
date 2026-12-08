@@ -1,0 +1,36 @@
+{
+  "title": "Recherche",
+  "filters": "Filtres",
+  "bar": {
+    "placeholder": "Titre, ville, quartier, propriétaire…",
+    "label": "Mots-clés de recherche",
+    "submit": "Rechercher"
+  },
+  "results": {
+    "count_one": "{{count}} bien",
+    "count_other": "{{count}} biens",
+    "updating": "Mise à jour des résultats…",
+    "loadErrorTitle": "Impossible de charger les résultats",
+    "retryLater": "Veuillez réessayer dans un instant.",
+    "emptyPageTitle": "Aucun bien sur cette page",
+    "goToFirstPage": "Aller à la page 1",
+    "emptyMatchTitle": "Aucun bien ne correspond à votre recherche",
+    "emptyMatchText": "Essayez d'autres mots ou moins de filtres.",
+    "emptyTitle": "Aucun bien disponible pour le moment",
+    "emptyText": "Revenez bientôt."
+  },
+  "panel": {
+    "type": "Type",
+    "status": "Disponibilité",
+    "city": "Ville",
+    "neighborhood": "Quartier",
+    "clearAll": "Tout effacer"
+  },
+  "price": {
+    "legend": "Loyer mensuel (XAF)",
+    "minRent": "Loyer minimum",
+    "maxRent": "Loyer maximum",
+    "min": "Min.",
+    "max": "Max."
+  }
+}

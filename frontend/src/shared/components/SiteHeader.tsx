@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { ChevronDown, LayoutDashboard, Menu, X } from "lucide-react";
 import { Badge } from "./Badge";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { cn } from "../utils/cn";
 import { useLoginPath } from "../hooks/useLoginPath";
 
@@ -117,6 +120,7 @@ function UserMenu({
   profileHref: string;
   onSignOut?: () => void;
 }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -149,6 +153,7 @@ function UserMenu({
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
+        aria-label={t("nav.userMenu")}
         className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <span className="flex size-8 items-center justify-center bg-ink-900 text-sm font-semibold text-white">
@@ -165,7 +170,7 @@ function UserMenu({
             className="block px-3.5 py-2 text-sm text-text hover:bg-primary-soft"
             onClick={() => setIsOpen(false)}
           >
-            My profile
+            {t("nav.myProfile")}
           </Link>
           <div className="my-1.5 h-px bg-[#E7E8E4]" />
           <button
@@ -176,7 +181,7 @@ function UserMenu({
             }}
             className="block w-full px-3.5 py-2 text-left text-sm text-error-text hover:bg-primary-soft"
           >
-            Sign out
+            {t("nav.signOut")}
           </button>
         </div>
       )}
@@ -185,11 +190,12 @@ function UserMenu({
 }
 
 function HamburgerButton({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={isOpen ? "Close menu" : "Open menu"}
+      aria-label={isOpen ? t("nav.closeMenu") : t("nav.openMenu")}
       aria-expanded={isOpen}
       className="flex size-11 flex-none items-center justify-center text-ink-900 sm:hidden"
     >
@@ -204,13 +210,13 @@ function HamburgerButton({ isOpen, onClick }: { isOpen: boolean; onClick: () => 
 
 const SEARCH_PATH = "/search";
 
-function publicLinks(pathname: string): NavLinkSpec[] {
+function publicLinks(pathname: string, t: TFunction): NavLinkSpec[] {
   return [
-    { label: "Home", to: "/" },
-    { label: "Listings", to: "/", current: pathname === "/" },
-    { label: "Search", to: SEARCH_PATH, current: pathname === SEARCH_PATH },
-    { label: "About", to: ABOUT_PATH, current: pathname === ABOUT_PATH },
-    { label: "Contact", to: CONTACT_PATH, current: pathname === CONTACT_PATH },
+    { label: t("nav.home"), to: "/" },
+    { label: t("nav.listings"), to: "/", current: pathname === "/" },
+    { label: t("nav.search"), to: SEARCH_PATH, current: pathname === SEARCH_PATH },
+    { label: t("nav.about"), to: ABOUT_PATH, current: pathname === ABOUT_PATH },
+    { label: t("nav.contact"), to: CONTACT_PATH, current: pathname === CONTACT_PATH },
   ];
 }
 
@@ -218,17 +224,19 @@ const adminLinkClass =
   "flex flex-none items-center gap-1.5 rounded-sm bg-ink-900 px-3 py-2 text-sm font-semibold text-white hover:bg-ink-600";
 
 function AdminDashboardLink({ onClick }: { onClick?: () => void }) {
+  const { t } = useTranslation();
   return (
     <Link to={ADMIN_HOME_PATH} onClick={onClick} className={adminLinkClass}>
       <LayoutDashboard className="size-4" aria-hidden="true" />
-      Admin dashboard
+      {t("nav.adminDashboard")}
     </Link>
   );
 }
 
 function PublicHeader() {
+  const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const links = publicLinks(useLocation().pathname);
+  const links = publicLinks(useLocation().pathname, t);
   // Sign-in and sign-up both bring the user back to this page.
   const signInPath = useLoginPath();
 
@@ -248,17 +256,21 @@ function PublicHeader() {
           )}
         </nav>
         <div className="hidden flex-1 items-center justify-end gap-3 sm:flex">
-          <Link to={signInPath} className="px-1 py-2.5 text-sm font-medium text-ink-600">
-            Log in
+          <Link
+            to={signInPath}
+            className="px-1 py-2.5 text-sm font-medium whitespace-nowrap text-ink-600"
+          >
+            {t("nav.logIn")}
           </Link>
           <Link
             to={signInPath}
-            className="rounded-sm border border-brass-600 bg-primary px-4.5 py-3 text-sm font-semibold text-ink-900"
+            className="rounded-sm border border-brass-600 bg-primary px-4.5 py-3 text-sm font-semibold whitespace-nowrap text-ink-900"
           >
-            Post a property
+            {t("nav.postProperty")}
           </Link>
         </div>
         <span className="flex-1 sm:hidden" />
+        <LanguageSwitcher />
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
@@ -268,14 +280,14 @@ function PublicHeader() {
             onClick={() => setIsMenuOpen(false)}
             className="py-2 text-sm font-medium text-ink-600"
           >
-            Log in
+            {t("nav.logIn")}
           </Link>
           <Link
             to={signInPath}
             onClick={() => setIsMenuOpen(false)}
             className="rounded-sm border border-brass-600 bg-primary px-4 py-3 text-center text-sm font-semibold text-ink-900"
           >
-            Post a property
+            {t("nav.postProperty")}
           </Link>
         </MobileMenu>
       )}
@@ -299,8 +311,9 @@ function SeekerHeader({
   showAdminLink?: boolean;
   onSignOut?: () => void;
 }) {
+  const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const links = publicLinks(useLocation().pathname);
+  const links = publicLinks(useLocation().pathname, t);
 
   return (
     <>
@@ -320,15 +333,18 @@ function SeekerHeader({
         <span className="flex-1 sm:hidden" />
         {ownerRequestStatus === "pending" && (
           <Badge tone="warning" className="hidden flex-none sm:inline-flex">
-            Owner request pending
+            {t("nav.ownerRequestPending")}
           </Badge>
         )}
         {ownerRequestCta && (
           <Link
             to="/owner-request"
-            className={cn("hidden flex-none px-4.5 py-3 sm:inline-flex", ownerRequestCtaClass)}
+            className={cn(
+              "hidden flex-none px-4.5 py-3 whitespace-nowrap sm:inline-flex",
+              ownerRequestCtaClass
+            )}
           >
-            Become an owner
+            {t("nav.becomeOwner")}
           </Link>
         )}
         {user && (
@@ -341,19 +357,22 @@ function SeekerHeader({
             <AdminDashboardLink />
           </div>
         )}
+        <LanguageSwitcher />
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
         <MobileMenu links={links} onClose={() => setIsMenuOpen(false)}>
           {showAdminLink && <AdminDashboardLink onClick={() => setIsMenuOpen(false)} />}
-          {ownerRequestStatus === "pending" && <Badge tone="warning">Owner request pending</Badge>}
+          {ownerRequestStatus === "pending" && (
+            <Badge tone="warning">{t("nav.ownerRequestPending")}</Badge>
+          )}
           {ownerRequestCta && (
             <Link
               to="/owner-request"
               onClick={() => setIsMenuOpen(false)}
               className={cn("px-4 py-3 text-center", ownerRequestCtaClass)}
             >
-              Become an owner
+              {t("nav.becomeOwner")}
             </Link>
           )}
           {user && (
@@ -363,7 +382,7 @@ function SeekerHeader({
                 onClick={() => setIsMenuOpen(false)}
                 className="py-2 text-sm text-text"
               >
-                My profile
+                {t("nav.myProfile")}
               </Link>
               <button
                 type="button"
@@ -373,7 +392,7 @@ function SeekerHeader({
                 }}
                 className="py-2 text-left text-sm text-error-text"
               >
-                Sign out
+                {t("nav.signOut")}
               </button>
             </>
           )}
@@ -386,13 +405,17 @@ function SeekerHeader({
 const OWNER_LISTINGS_PATH = "/owner/listings";
 const ADD_PROPERTY_PATH = "/owner/listings/new";
 
-function ownerLinks(pathname: string): NavLinkSpec[] {
+function ownerLinks(pathname: string, t: TFunction): NavLinkSpec[] {
   return [
-    { label: "Listings", to: "/", current: pathname === "/" },
-    { label: "Search", to: SEARCH_PATH, current: pathname === SEARCH_PATH },
-    { label: "My properties", to: OWNER_LISTINGS_PATH, current: pathname === OWNER_LISTINGS_PATH },
-    { label: "About", to: ABOUT_PATH, current: pathname === ABOUT_PATH },
-    { label: "Contact", to: CONTACT_PATH, current: pathname === CONTACT_PATH },
+    { label: t("nav.listings"), to: "/", current: pathname === "/" },
+    { label: t("nav.search"), to: SEARCH_PATH, current: pathname === SEARCH_PATH },
+    {
+      label: t("nav.myProperties"),
+      to: OWNER_LISTINGS_PATH,
+      current: pathname === OWNER_LISTINGS_PATH,
+    },
+    { label: t("nav.about"), to: ABOUT_PATH, current: pathname === ABOUT_PATH },
+    { label: t("nav.contact"), to: CONTACT_PATH, current: pathname === CONTACT_PATH },
   ];
 }
 
@@ -408,8 +431,9 @@ function OwnerHeader({
   verified?: boolean;
   onSignOut?: () => void;
 }) {
+  const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const links = ownerLinks(useLocation().pathname);
+  const links = ownerLinks(useLocation().pathname, t);
 
   return (
     <>
@@ -429,31 +453,32 @@ function OwnerHeader({
         <span className="flex-1 sm:hidden" />
         {verified && (
           <Badge tone="brass" className="hidden flex-none sm:inline-flex">
-            Verified owner
+            {t("nav.verifiedOwner")}
           </Badge>
         )}
         <Link
           to={ADD_PROPERTY_PATH}
-          className={cn("hidden flex-none sm:inline-flex", addPropertyClass)}
+          className={cn("hidden flex-none whitespace-nowrap sm:inline-flex", addPropertyClass)}
         >
-          Add a property
+          {t("nav.addProperty")}
         </Link>
         {user && (
           <div className="hidden sm:block">
             <UserMenu user={user} profileHref="/profile" onSignOut={onSignOut} />
           </div>
         )}
+        <LanguageSwitcher />
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
         <MobileMenu links={links} onClose={() => setIsMenuOpen(false)}>
-          {verified && <Badge tone="brass">Verified owner</Badge>}
+          {verified && <Badge tone="brass">{t("nav.verifiedOwner")}</Badge>}
           <Link
             to={ADD_PROPERTY_PATH}
             onClick={() => setIsMenuOpen(false)}
             className={cn("text-center", addPropertyClass)}
           >
-            Add a property
+            {t("nav.addProperty")}
           </Link>
           {user && (
             <>
@@ -462,7 +487,7 @@ function OwnerHeader({
                 onClick={() => setIsMenuOpen(false)}
                 className="py-2 text-sm text-text"
               >
-                My profile
+                {t("nav.myProfile")}
               </Link>
               <button
                 type="button"
@@ -472,7 +497,7 @@ function OwnerHeader({
                 }}
                 className="py-2 text-left text-sm text-error-text"
               >
-                Sign out
+                {t("nav.signOut")}
               </button>
             </>
           )}
@@ -498,15 +523,18 @@ function AdminHeader({
   pendingRequestCount?: number;
   onSignOut?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <div className="flex h-13 items-center gap-5.5 px-5.5">
+    <div className="flex h-13 items-center gap-3 px-4 sm:gap-5.5 sm:px-5.5">
       <span className="flex flex-none items-baseline gap-1.5">
         <span className="text-[15px] font-extrabold tracking-tight text-white">MY HOUSE</span>
-        <span className="text-[11px] font-semibold tracking-[.06em] text-primary">ADMIN</span>
+        <span className="text-[11px] font-semibold tracking-[.06em] text-primary">
+          {t("brand.admin")}
+        </span>
       </span>
       <nav className="hidden flex-1 items-center gap-0.5 sm:flex">
         <NavLink to="/admin/owner-requests" className={({ isActive }) => adminNavClasses(isActive)}>
-          Owner requests
+          {t("nav.admin.ownerRequests")}
           {Boolean(pendingRequestCount) && (
             <span className="bg-warning-soft px-1.5 py-0.5 text-xs font-bold text-warning-text">
               {pendingRequestCount}
@@ -514,20 +542,21 @@ function AdminHeader({
           )}
         </NavLink>
         <NavLink to="/admin/users" className={({ isActive }) => adminNavClasses(isActive)}>
-          Users
+          {t("nav.admin.users")}
         </NavLink>
         <NavLink to="/admin/listings" className={({ isActive }) => adminNavClasses(isActive)}>
-          Properties
+          {t("nav.admin.properties")}
         </NavLink>
       </nav>
       <span className="flex-1 sm:hidden" />
-      <span className="hidden flex-none text-sm text-[#8E9AAC] sm:inline">{adminEmail}</span>
+      <span className="hidden min-w-0 truncate text-sm text-[#8E9AAC] md:inline">{adminEmail}</span>
+      <LanguageSwitcher tone="dark" />
       <button
         type="button"
         onClick={onSignOut}
-        className="flex-none text-sm text-[#DDE2E9] hover:text-white"
+        className="flex-none text-sm whitespace-nowrap text-[#DDE2E9] hover:text-white"
       >
-        Sign out
+        {t("nav.signOut")}
       </button>
     </div>
   );

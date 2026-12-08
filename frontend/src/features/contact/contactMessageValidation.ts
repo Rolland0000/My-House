@@ -11,7 +11,9 @@ export interface ContactMessageFields {
   message: string;
 }
 
-export type ContactMessageErrors = Partial<Record<keyof ContactMessageFields, string>>;
+export type ContactMessageError = "nameRequired" | "tooLong" | "emailInvalid" | "messageTooShort";
+
+export type ContactMessageErrors = Partial<Record<keyof ContactMessageFields, ContactMessageError>>;
 
 /** The same limits the API enforces, so a message is rejected before it is sent. */
 export function validateContactMessage(fields: ContactMessageFields): ContactMessageErrors {
@@ -20,20 +22,15 @@ export function validateContactMessage(fields: ContactMessageFields): ContactMes
   const email = fields.email.trim();
   const messageLength = [...fields.message.trim()].length;
 
-  if (!name) errors.name = "Enter your name.";
-  else if ([...name].length > NAME_MAX_CHARS) {
-    errors.name = `Use at most ${NAME_MAX_CHARS} characters.`;
-  }
+  if (!name) errors.name = "nameRequired";
+  else if ([...name].length > NAME_MAX_CHARS) errors.name = "tooLong";
 
   if (!EMAIL_PATTERN.test(email) || [...email].length > EMAIL_MAX_CHARS) {
-    errors.email = "Enter a valid email address.";
+    errors.email = "emailInvalid";
   }
 
-  if (messageLength < MESSAGE_MIN_CHARS) {
-    errors.message = `Write at least ${MESSAGE_MIN_CHARS} characters.`;
-  } else if (messageLength > MESSAGE_MAX_CHARS) {
-    errors.message = `Use at most ${MESSAGE_MAX_CHARS} characters.`;
-  }
+  if (messageLength < MESSAGE_MIN_CHARS) errors.message = "messageTooShort";
+  else if (messageLength > MESSAGE_MAX_CHARS) errors.message = "tooLong";
 
   return errors;
 }

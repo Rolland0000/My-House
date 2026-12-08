@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Spinner } from "../../../shared/components";
 import type { ListingMedia } from "../api";
-import { COVER_REQUIRED_MESSAGE } from "../listingPhotos";
 import { moveControl } from "../photoOrder";
 
 interface TileFrameProps {
@@ -87,6 +87,7 @@ function PhotoTile({
   onMoveEarlier,
   onMoveLater,
 }: PhotoTileProps) {
+  const { t } = useTranslation("listings");
   const hintId = useId();
 
   return (
@@ -97,7 +98,7 @@ function PhotoTile({
         <>
           {photo.is_cover ? (
             <Badge tone="brass" className="mr-auto">
-              Cover
+              {t("photos.cover")}
             </Badge>
           ) : (
             <Button
@@ -108,13 +109,13 @@ function PhotoTile({
               disabled={actionsDisabled}
               isLoading={isMakingCover}
             >
-              Make cover
+              {t("photos.makeCover")}
             </Button>
           )}
           {!photo.is_cover && (
             <>
               <MoveButton
-                label={`Move photo ${displayPosition} earlier`}
+                label={t("photos.moveEarlier", { position: displayPosition })}
                 control={moveControl(photo.id, -1)}
                 canMove={canMoveEarlier}
                 isLocked={isMoveLocked}
@@ -123,7 +124,7 @@ function PhotoTile({
                 <ArrowLeft className="size-4" aria-hidden="true" />
               </MoveButton>
               <MoveButton
-                label={`Move photo ${displayPosition} later`}
+                label={t("photos.moveLater", { position: displayPosition })}
                 control={moveControl(photo.id, 1)}
                 canMove={canMoveLater}
                 isLocked={isMoveLocked}
@@ -138,7 +139,7 @@ function PhotoTile({
             size="sm"
             onClick={onDelete}
             disabled={actionsDisabled || isDeleteBlocked}
-            aria-label={`Delete ${alt}`}
+            aria-label={t("photos.deleteLabel", { alt })}
             aria-describedby={isDeleteBlocked ? hintId : undefined}
           >
             <Trash2 className="size-4" aria-hidden="true" />
@@ -148,7 +149,7 @@ function PhotoTile({
       footer={
         isDeleteBlocked && (
           <p id={hintId} className="px-2 pb-2 text-xs text-text-muted">
-            {COVER_REQUIRED_MESSAGE}
+            {t("photos.coverRequired")}
           </p>
         )
       }
@@ -164,14 +165,15 @@ interface PendingPhotoTileProps {
 }
 
 function PendingPhotoTile({ fileName, previewUrl, error, onRemove }: PendingPhotoTileProps) {
+  const { t } = useTranslation("listings");
   return (
     <TileFrame
       imageUrl={previewUrl}
-      alt={`Preview of ${fileName}`}
+      alt={t("photos.previewAlt", { name: fileName })}
       overlay={
         !error && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface/60">
-            <Spinner size="lg" label={`Uploading ${fileName}…`} />
+            <Spinner size="lg" label={t("photos.uploading", { name: fileName })} />
           </div>
         )
       }
@@ -180,7 +182,7 @@ function PendingPhotoTile({ fileName, previewUrl, error, onRemove }: PendingPhot
           <span className="mr-auto truncate text-sm text-text-muted">{fileName}</span>
           {error && (
             <Button variant="secondary" size="sm" onClick={onRemove}>
-              Remove
+              {t("photos.remove")}
             </Button>
           )}
         </>

@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router";
+import { useTranslation } from "react-i18next";
 import { Alert, Spinner } from "../../../shared/components";
-import { ApiError } from "../../../shared/api/client";
+import { isNotFound } from "../../../shared/api/client";
 import { useProfile } from "../../profile";
 import { useListing } from "../hooks/useListings";
 import { useUpdateListing } from "../hooks/useUpdateListing";
@@ -8,11 +9,8 @@ import { listingDetailToFormValues } from "../listingFormValidation";
 import { ListingForm } from "./ListingForm";
 import { ListingNotFound } from "./ListingNotFound";
 
-function isNotFound(error: unknown) {
-  return error instanceof ApiError && error.status === 404;
-}
-
 function EditListingPage() {
+  const { t } = useTranslation("listings");
   const { id = "" } = useParams<"id">();
   const navigate = useNavigate();
   const { data, isPending, error } = useListing(id);
@@ -22,7 +20,7 @@ function EditListingPage() {
   if (isPending || isProfilePending) {
     return (
       <div className="flex justify-center py-24">
-        <Spinner size="lg" label="Loading listing…" />
+        <Spinner size="lg" label={t("detail.loading")} />
       </div>
     );
   }
@@ -34,8 +32,8 @@ function EditListingPage() {
   if (error || profileError || !data || !profile) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <Alert variant="error" title="Unable to load this listing">
-          Please try again in a moment.
+        <Alert variant="error" title={t("detail.loadErrorTitle")}>
+          {t("feed.retryLater")}
         </Alert>
       </div>
     );

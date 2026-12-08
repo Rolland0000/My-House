@@ -1,0 +1,86 @@
+{
+  "status": {
+    "no-request": {
+      "badge": "Aucune demande",
+      "title": "Devenir propriétaire",
+      "description": "Envoyez une demande de statut propriétaire pour commencer à publier des biens sur MyHouse."
+    },
+    "pending": {
+      "badge": "En attente",
+      "title": "Votre demande est en cours d'examen",
+      "description": "Notre équipe examine vos informations. Vous recevrez un e-mail dès qu'une décision sera prise."
+    },
+    "approved": {
+      "badge": "Acceptée",
+      "title": "Votre demande a été acceptée",
+      "description": "Vous disposez désormais d'un accès propriétaire."
+    },
+    "rejected": {
+      "badge": "Refusée",
+      "title": "Votre demande a été refusée",
+      "description": "Consultez la note ci-dessous et envoyez une nouvelle demande."
+    },
+    "withdrawn": {
+      "badge": "Retiré",
+      "title": "Votre accès propriétaire a été retiré par un administrateur",
+      "description": "Vous pouvez envoyer une nouvelle demande pour redevenir propriétaire."
+    }
+  },
+  "statusPage": {
+    "unavailable": "État indisponible. Veuillez réessayer.",
+    "noRequestTitle": "Aucune demande enregistrée",
+    "noRequestText": "Envoyez une demande de statut propriétaire depuis votre profil pour en suivre l'état ici.",
+    "goToProfile": "Aller au profil",
+    "adminNote": "<label>Note de l'administrateur :</label> {{note}}",
+    "submittedOn": "Envoyée le {{date}}.",
+    "submitNew": "Envoyer une nouvelle demande",
+    "backToProfile": "Retour au profil"
+  },
+  "form": {
+    "title": "Devenir propriétaire",
+    "intro": "Un seul formulaire, un seul envoi : votre demande est examinée dès réception et ne peut plus être modifiée ensuite.",
+    "phone": "Téléphone",
+    "phoneHint": "Les utilisateurs connectés peuvent voir ces numéros sur vos annonces.",
+    "phoneRequired": "Le téléphone est obligatoire.",
+    "secondaryPhone": "Second téléphone",
+    "secondaryPhoneHint": "Facultatif, envoyé seulement s'il est renseigné. Les utilisateurs connectés peuvent voir ces numéros sur vos annonces.",
+    "fullName": "Nom complet",
+    "fullNameRequired": "Le nom complet est obligatoire.",
+    "idType": "Type de pièce d'identité",
+    "idTypePlaceholder": "Choisissez un type",
+    "idTypeRequired": "Le type de pièce d'identité est obligatoire.",
+    "idTypes": {
+      "national_id": "Carte nationale d'identité",
+      "passport": "Passeport",
+      "driving_license": "Permis de conduire"
+    },
+    "idNumber": "Numéro de la pièce",
+    "idNumberRequired": "Le numéro de la pièce est obligatoire.",
+    "document": "Pièce d'identité",
+    "twoPhotos": "Deux photos",
+    "onePdf": "Un PDF",
+    "front": "Recto",
+    "back": "Verso",
+    "photoDropzone": "Prenez une photo ou choisissez un fichier ({{side}})",
+    "pdfDropzone": "Choisissez un fichier PDF",
+    "fileSize": "{{name}} ({{size}} Mo)",
+    "remove": "Retirer",
+    "photosRequired": "Les photos du recto et du verso sont obligatoires.",
+    "pdfRequired": "Un fichier PDF est obligatoire.",
+    "submit": "Envoyer la demande",
+    "documentErrors": {
+      "imageFormat": "Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.",
+      "imageSize": "Image trop volumineuse. Taille maximale : {{max}} Mo.",
+      "pdfFormat": "Format non pris en charge. Choisissez un fichier PDF.",
+      "pdfSize": "PDF trop volumineux. Taille maximale : {{max}} Mo."
+    },
+    "submitErrors": {
+      "alreadyPending": "Vous avez déjà une demande en attente.",
+      "invalidDocument": "Choisissez exactement deux photos (recto et verso) ou un seul PDF.",
+      "tooLarge": "Un document dépasse la taille maximale autorisée.",
+      "invalidFile": "Format de document non pris en charge.",
+      "badRequest": "Certains champs sont manquants ou non valides.",
+      "generic": "L'envoi a échoué. Veuillez réessayer."
+    }
+  }
+}

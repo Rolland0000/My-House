@@ -1,8 +1,7 @@
-/** Provisional contact details shown on the About and Contact pages; replace before launch. */
+/** Provisional contact details shown on the Contact page; replace before launch.
+ *  The location and opening hours are worded per language in the contact translations. */
 export const COMPANY_INFO = {
   email: "contact@myhouse.app",
   phoneDisplay: "+237 600 00 00 00",
   phoneHref: "tel:+237600000000",
-  location: "Douala, Cameroon",
-  hours: "Monday to Friday, 8:00 – 17:00 (WAT)",
 } as const;

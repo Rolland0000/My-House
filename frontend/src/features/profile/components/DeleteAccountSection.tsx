@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Input, Modal, useToast } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
+import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
 import { useAuth } from "../../auth";
 import { useDeleteAccount } from "../hooks/useDeleteAccount";
-
-const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
-const CONFIRM_WORD = "DELETE";
 
 interface DeleteAccountSectionProps {
   isOwner: boolean;
 }
 
 function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
+  const { t } = useTranslation(["profile", "common"]);
+  // Typed by the user, so it follows the interface language.
+  const confirmWord = t("delete.confirmWord");
   const [isOpen, setIsOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const { clearSession } = useAuth();
@@ -27,28 +29,25 @@ function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
   }
 
   function handleConfirm() {
-    if (confirmText !== CONFIRM_WORD) return;
+    if (confirmText !== confirmWord) return;
     deleteAccount.mutate(undefined, {
       onSuccess: () => {
         clearSession();
         navigate("/", { replace: true });
-        showToast("Your account has been deleted.", { variant: "success" });
+        showToast(t("delete.deleted"), { variant: "success" });
       },
     });
   }
 
   const requestError = deleteAccount.error instanceof ApiError ? deleteAccount.error : null;
-  const canConfirm = confirmText === CONFIRM_WORD;
+  const canConfirm = confirmText === confirmWord;
 
   return (
     <section className="flex flex-col gap-3 border border-error/40 p-5">
       <div>
-        <p className="font-bold text-ink-900">Delete my account</p>
+        <p className="font-bold text-ink-900">{t("delete.title")}</p>
         <p className="max-w-[56ch] text-sm text-text">
-          Removes your profile permanently.{" "}
-          {isOwner
-            ? "Your listings and photos are removed with it — this cannot be undone."
-            : "This cannot be undone."}
+          {isOwner ? t("delete.introOwner") : t("delete.intro")}
         </p>
       </div>
 
@@ -58,17 +57,17 @@ function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
         className="self-start"
         onClick={() => setIsOpen(true)}
       >
-        Delete my account
+        {t("delete.title")}
       </Button>
 
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Delete your account?"
+        title={t("delete.modalTitle")}
         footer={
           <>
             <Button variant="secondary" onClick={handleClose} disabled={deleteAccount.isPending}>
-              Cancel
+              {t("common:actions.cancel")}
             </Button>
             <Button
               variant="danger"
@@ -76,20 +75,16 @@ function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
               isLoading={deleteAccount.isPending}
               disabled={!canConfirm}
             >
-              Delete permanently
+              {t("delete.confirm")}
             </Button>
           </>
         }
       >
         <p className="mb-4 text-sm text-text">
-          Your profile is removed permanently.{" "}
-          {isOwner
-            ? "You are a verified owner — your listings and their photos are removed with it. "
-            : ""}
-          This cannot be undone.
+          {isOwner ? t("delete.modalTextOwner") : t("delete.modalText")}
         </p>
         <label className="mb-1.5 block text-sm font-semibold text-text" htmlFor="delete-confirm">
-          Type {CONFIRM_WORD} to confirm
+          {t("delete.confirmLabel", { word: confirmWord })}
         </label>
         <Input
           id="delete-confirm"
@@ -99,7 +94,7 @@ function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
         />
         {requestError && (
           <Alert variant="error" className="mt-4">
-            {GENERIC_ERROR_MESSAGE}
+            {apiErrorMessage(requestError)}
           </Alert>
         )}
       </Modal>

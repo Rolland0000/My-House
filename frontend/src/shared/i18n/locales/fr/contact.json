@@ -1,0 +1,52 @@
+{
+  "page": {
+    "title": "Nous contacter",
+    "intro": "Une question sur une annonce, votre compte ou la plateforme ? Écrivez-nous, nous vous répondrons par e-mail.",
+    "detailsTitle": "Nos coordonnées",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "location": "Adresse",
+    "hours": "Horaires d'ouverture",
+    "locationValue": "Douala, Cameroun",
+    "hoursValue": "Du lundi au vendredi, de 8 h à 17 h (WAT)"
+  },
+  "form": {
+    "title": "Envoyez-nous un message",
+    "name": "Nom",
+    "email": "Adresse e-mail",
+    "message": "Message",
+    "submit": "Envoyer le message",
+    "sentTitle": "Message envoyé",
+    "sentText": "Merci. Nous vous répondrons à l'adresse e-mail indiquée.",
+    "rateLimited": "Vous nous avez déjà écrit récemment. Veuillez réessayer dans une minute.",
+    "sendFailed": "Votre message n'a pas pu être envoyé. Veuillez réessayer.",
+    "errors": {
+      "nameRequired": "Indiquez votre nom.",
+      "tooLong": "{{max}} caractères maximum.",
+      "emailInvalid": "Indiquez une adresse e-mail valide.",
+      "messageTooShort": "Écrivez au moins {{min}} caractères."
+    }
+  },
+  "reveal": {
+    "signIn": "Se connecter pour contacter",
+    "contactOwner": "Contacter le propriétaire",
+    "mainNumber": "Numéro principal",
+    "secondNumber": "Second numéro",
+    "notFound": "Ce bien n'est plus disponible pour un contact.",
+    "rateLimited": "Vous avez affiché beaucoup de numéros récemment. Veuillez réessayer plus tard.",
+    "adminNote": "Les comptes administrateurs ne peuvent pas afficher les numéros des propriétaires.",
+    "loadFailed": "Les numéros n'ont pas pu être chargés. Veuillez réessayer.",
+    "safetyTitle": "Avant de contacter ce propriétaire",
+    "safetyText": "N'envoyez jamais d'argent avant d'avoir visité le bien. My House ne détient aucune caution et n'est pas partie à votre accord."
+  },
+  "phone": {
+    "call": "Appeler",
+    "callLabel": "Appeler le {{phone}}",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyLabel": "Copier le {{phone}}",
+    "copiedLabel": "{{phone}} copié",
+    "whatsappLabel": "Ouvrir une discussion WhatsApp avec le {{phone}}",
+    "copyUnavailable": "La copie n'est pas disponible dans ce navigateur. Sélectionnez le numéro pour le copier."
+  }
+}

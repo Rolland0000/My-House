@@ -1,7 +1,7 @@
 import {
   LISTING_STATUSES,
+  LISTING_TYPES,
   PRICE_MAX,
-  typeLabels,
   type ListingStatus,
   type ListingType,
 } from "../listings";
@@ -13,8 +13,6 @@ import { PRICE_SLIDER, toPriceBounds, type PriceBounds } from "./priceRange";
 /** Same limit as the API, counted in characters. */
 export const MAX_KEYWORD_CHARS = 100;
 const PRICE_PATTERN = /^\d+$/;
-
-const LISTING_TYPES = Object.keys(typeLabels) as ListingType[];
 
 export interface SearchCriteria {
   q: string;

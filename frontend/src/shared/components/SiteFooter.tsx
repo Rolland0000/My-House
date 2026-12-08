@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { PRICE_CURRENCY } from "../utils/format";
 
 type SiteFooterVariant = "public" | "none";
@@ -13,38 +15,47 @@ interface FooterLink {
   to?: string;
 }
 
-const columns: { heading: string; links: FooterLink[] }[] = [
-  {
-    heading: "Explore",
-    links: [
-      { label: "Home", to: "/" },
-      { label: "Listings", to: "/" },
-      { label: "Search", to: "/search" },
-    ],
-  },
-  {
-    heading: "Company",
-    links: [
-      { label: "About", to: "/about" },
-      { label: "Contact", to: "/contact" },
-    ],
-  },
-  {
-    heading: "Owners",
-    links: [
-      { label: "Post a property", to: "/owner/listings/new" },
-      { label: "Become a verified owner", to: "/owner-request" },
-    ],
-  },
-  {
-    heading: "Legal",
-    links: [{ label: "Legal notice" }, { label: "Terms of use" }, { label: "Report a listing" }],
-  },
-];
+function footerColumns(t: TFunction): { heading: string; links: FooterLink[] }[] {
+  return [
+    {
+      heading: t("footer.explore"),
+      links: [
+        { label: t("nav.home"), to: "/" },
+        { label: t("nav.listings"), to: "/" },
+        { label: t("nav.search"), to: "/search" },
+      ],
+    },
+    {
+      heading: t("footer.company"),
+      links: [
+        { label: t("nav.about"), to: "/about" },
+        { label: t("nav.contact"), to: "/contact" },
+      ],
+    },
+    {
+      heading: t("footer.owners"),
+      links: [
+        { label: t("nav.postProperty"), to: "/owner/listings/new" },
+        { label: t("footer.becomeVerifiedOwner"), to: "/owner-request" },
+      ],
+    },
+    {
+      heading: t("footer.legal"),
+      links: [
+        { label: t("footer.legalNotice") },
+        { label: t("footer.termsOfUse") },
+        { label: t("footer.reportListing") },
+      ],
+    },
+  ];
+}
+
+const COPYRIGHT_YEAR = 2026;
 
 const FOOTER_LINK_CLASS = "text-sm font-medium text-[#DDE2E9]";
 
 function SiteFooter({ variant = "public" }: SiteFooterProps) {
+  const { t } = useTranslation();
   if (variant === "none") return null;
 
   return (
@@ -56,13 +67,11 @@ function SiteFooter({ variant = "public" }: SiteFooterProps) {
               <span className="text-base font-extrabold tracking-tight text-white">MY HOUSE</span>
               <span className="size-[5px] bg-primary" aria-hidden="true" />
             </div>
-            <p className="text-sm text-[#B8C0CE]">
-              Direct contact between owners and renters, across France and French-speaking Africa.
-            </p>
+            <p className="text-sm text-[#B8C0CE]">{t("footer.tagline")}</p>
           </div>
 
           <div className="flex flex-wrap gap-12">
-            {columns.map((column) => (
+            {footerColumns(t).map((column) => (
               <div key={column.heading}>
                 <p className="mb-3 text-xs font-semibold text-white">{column.heading}</p>
                 <div className="flex flex-col gap-2">
@@ -88,7 +97,9 @@ function SiteFooter({ variant = "public" }: SiteFooterProps) {
         </div>
 
         <div className="h-px bg-white/10" />
-        <p className="text-xs text-[#8E9AAC]">© 2026 My House. All prices in {PRICE_CURRENCY}.</p>
+        <p className="text-xs text-[#8E9AAC]">
+          {t("footer.copyright", { year: COPYRIGHT_YEAR, currency: PRICE_CURRENCY })}
+        </p>
       </div>
     </footer>
   );

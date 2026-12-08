@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../../shared/api/client";
+import { useTranslation } from "react-i18next";
 import { useToast } from "../../../shared/components";
 import { updateListingStatus, type ListListingsResult, type ListingStatus } from "../api";
 import { withoutRow } from "../../../shared/utils/paginatedRows";
@@ -15,6 +16,7 @@ interface StatusChange {
 
 export function useUpdateListingStatus(id: string) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("listings");
   const { showToast } = useToast();
 
   const patchOwnerListings = (
@@ -33,12 +35,12 @@ export function useUpdateListingStatus(id: string) {
     onError: (error, { previousStatus }) => {
       if (error instanceof ApiError && error.status === 404) {
         patchOwnerListings((result) => withoutRow(result, id));
-        showToast("This listing no longer exists.", { variant: "info" });
+        showToast(t("status.gone"), { variant: "info" });
         return;
       }
       // Rolls back this row only, so a concurrent change on another row keeps its state.
       patchOwnerListings((result) => withListingStatus(result, id, previousStatus));
-      showToast("Couldn't update the availability. Please try again.", { variant: "error" });
+      showToast(t("status.failed"), { variant: "error" });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["listings"] });

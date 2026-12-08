@@ -4,19 +4,8 @@ import { imageFileProblem, type ImageFileProblem } from "../../shared/utils/imag
 
 export const MAX_IMAGE_SIZE_MB = MAX_IMAGE_SIZE_BYTES / (1024 * 1024);
 
-export const FORMAT_MESSAGE = "Unsupported format. Choose a JPEG, PNG, or WebP image.";
-export const SIZE_MESSAGE = `Image too large. Maximum size is ${MAX_IMAGE_SIZE_MB} MB.`;
-export const QUOTA_MESSAGE = `This listing already has ${MAX_PHOTOS_PER_LISTING} photos.`;
-export const LISTING_GONE_MESSAGE = "This listing no longer exists.";
-export const GENERIC_UPLOAD_MESSAGE = "Upload failed. Please try again.";
-export const COVER_REQUIRED_MESSAGE = "Choose another cover before deleting this photo.";
-export const ORDER_CONFLICT_MESSAGE = "Your photos changed elsewhere. They've been reloaded.";
-export const ORDER_SAVE_FAILED_MESSAGE = "Couldn't save the new order. Please try again.";
-
-export const PROBLEM_MESSAGES: Record<ImageFileProblem, string> = {
-  format: FORMAT_MESSAGE,
-  size: SIZE_MESSAGE,
-};
+/** Each problem has its message under `listings:photos.problems`. */
+export type PhotoUploadProblem = ImageFileProblem | "quota" | "listingGone" | "generic";
 
 export interface PhotoSelectionPlan {
   rejected: { file: File; problem: ImageFileProblem }[];
@@ -42,13 +31,13 @@ export function planPhotoSelection(files: File[], freeSlots: number): PhotoSelec
 }
 
 /** The 413 is matched on status: nginx can answer it without the JSON error body. */
-export function photoUploadErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return GENERIC_UPLOAD_MESSAGE;
-  if (error.status === 413) return SIZE_MESSAGE;
-  if (error.code === "INVALID_FILE") return FORMAT_MESSAGE;
-  if (error.code === "MEDIA_QUOTA_EXCEEDED") return QUOTA_MESSAGE;
-  if (error.status === 404) return LISTING_GONE_MESSAGE;
-  return GENERIC_UPLOAD_MESSAGE;
+export function photoUploadProblem(error: unknown): PhotoUploadProblem {
+  if (!(error instanceof ApiError)) return "generic";
+  if (error.status === 413) return "size";
+  if (error.code === "INVALID_FILE") return "format";
+  if (error.code === "MEDIA_QUOTA_EXCEEDED") return "quota";
+  if (error.status === 404) return "listingGone";
+  return "generic";
 }
 
 export function isCoverRequiredError(error: unknown): boolean {

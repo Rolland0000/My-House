@@ -1,0 +1,48 @@
+{
+  "title": "My profile",
+  "loading": "Loading profile…",
+  "unavailable": "Profile unavailable.",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "email": "Email",
+  "emailHint": "Email is how you sign in — changing it starts a new verification.",
+  "phone": "Phone",
+  "save": "Save changes",
+  "updated": "Profile updated.",
+  "role": {
+    "seeker": "Tenant",
+    "owner": "Owner",
+    "admin": "Administrator"
+  },
+  "avatar": {
+    "title": "Profile picture",
+    "hint": "JPEG, PNG, or WebP — {{max}} MB maximum.",
+    "alt": "Profile picture",
+    "dropzone": "Drag an image here, or click to choose one",
+    "upload": "Upload photo",
+    "updated": "Profile picture updated.",
+    "errors": {
+      "format": "Unsupported format. Choose a JPEG, PNG, or WebP image.",
+      "size": "Image too large. Maximum size is {{max}} MB.",
+      "unreadable": "Unreadable file. Choose another image.",
+      "generic": "Upload failed. Please try again."
+    }
+  },
+  "ownerRequest": {
+    "loading": "Loading request status…",
+    "unavailable": "Owner request status unavailable. Please try again.",
+    "submitNew": "Submit a new request"
+  },
+  "delete": {
+    "title": "Delete my account",
+    "intro": "Removes your profile permanently. This cannot be undone.",
+    "introOwner": "Removes your profile permanently. Your listings and photos are removed with it — this cannot be undone.",
+    "modalTitle": "Delete your account?",
+    "modalText": "Your profile is removed permanently. This cannot be undone.",
+    "modalTextOwner": "Your profile is removed permanently. You are a verified owner — your listings and their photos are removed with it. This cannot be undone.",
+    "confirmWord": "DELETE",
+    "confirmLabel": "Type {{word}} to confirm",
+    "confirm": "Delete permanently",
+    "deleted": "Your account has been deleted."
+  }
+}

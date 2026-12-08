@@ -1,30 +1,37 @@
+import { useTranslation } from "react-i18next";
 import type { BadgeTone } from "../../shared/components";
 import type { ListingStatus, ListingType } from "./api";
 import type { ListingVisibility } from "./listingVisibility";
 
-interface BadgeSpec {
-  tone: BadgeTone;
-  label: string;
+/** In display order; each value has its label under `listings:type`. */
+export const LISTING_TYPES: readonly ListingType[] = [
+  "apartment",
+  "studio",
+  "house",
+  "room",
+  "villa",
+  "other",
+];
+
+export const VISIBILITY_BADGE_TONE: Record<ListingVisibility, BadgeTone> = {
+  draft: "warning",
+  published: "success",
+  hidden: "error",
+};
+
+export const AVAILABILITY_BADGE_TONE: Record<ListingStatus, BadgeTone> = {
+  available: "success",
+  unavailable: "error",
+};
+
+export const LISTING_STATUSES = Object.keys(AVAILABILITY_BADGE_TONE) as ListingStatus[];
+
+/** Labels of the listing enums in the active language. */
+export function useListingLabels() {
+  const { t } = useTranslation("listings");
+  return {
+    type: (type: ListingType) => t(`type.${type}`),
+    availability: (status: ListingStatus) => t(`availability.${status}`),
+    visibility: (visibility: ListingVisibility) => t(`visibility.${visibility}`),
+  };
 }
-
-export const typeLabels: Record<ListingType, string> = {
-  apartment: "Apartment",
-  studio: "Studio",
-  house: "House",
-  room: "Room",
-  villa: "Villa",
-  other: "Other",
-};
-
-export const VISIBILITY_BADGE: Record<ListingVisibility, BadgeSpec> = {
-  draft: { tone: "warning", label: "Draft" },
-  published: { tone: "success", label: "Published" },
-  hidden: { tone: "error", label: "Hidden — no photos" },
-};
-
-export const AVAILABILITY_BADGE: Record<ListingStatus, BadgeSpec> = {
-  available: { tone: "success", label: "Available" },
-  unavailable: { tone: "error", label: "Unavailable" },
-};
-
-export const LISTING_STATUSES = Object.keys(AVAILABILITY_BADGE) as ListingStatus[];
