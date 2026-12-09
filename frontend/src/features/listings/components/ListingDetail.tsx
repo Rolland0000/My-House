@@ -1,22 +1,23 @@
 import { Link, useParams } from "react-router";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Alert, DimensionRule, Spinner } from "../../../shared/components";
-import { ApiError } from "../../../shared/api/client";
+import { isNotFound } from "../../../shared/api/client";
 import { formatFullName } from "../../../shared/utils/format";
 import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
 import { useAuth } from "../../auth";
 import { ContactReveal, type ContactAccess } from "../../contact";
 import { useProfile } from "../../profile";
 import { useListing } from "../hooks/useListings";
-import { typeLabels } from "../labels";
+import { useListingLabels } from "../labels";
 import { ListingNotFound } from "./ListingNotFound";
 import { ListingPrice } from "./ListingPrice";
 import { OwnerAvatar } from "./OwnerAvatar";
 import { OwnerBar } from "./OwnerBar";
 
-const GENERIC_ERROR_MESSAGE = "Please try again in a moment.";
-
 function ListingDetail() {
+  const { t } = useTranslation("listings");
+  const labels = useListingLabels();
   const { id } = useParams<{ id: string }>();
   const { data, isPending, error } = useListing(id);
   const { status } = useAuth();
@@ -25,20 +26,20 @@ function ListingDetail() {
   if (isPending) {
     return (
       <div className="flex justify-center py-24">
-        <Spinner size="lg" label="Loading listing…" />
+        <Spinner size="lg" label={t("detail.loading")} />
       </div>
     );
   }
 
-  if (error instanceof ApiError && error.status === 404) {
+  if (isNotFound(error)) {
     return <ListingNotFound />;
   }
 
   if (error || !data) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <Alert variant="error" title="Unable to load this listing">
-          {error instanceof ApiError ? GENERIC_ERROR_MESSAGE : GENERIC_ERROR_MESSAGE}
+        <Alert variant="error" title={t("detail.loadErrorTitle")}>
+          {t("feed.retryLater")}
         </Alert>
       </div>
     );
@@ -62,9 +63,9 @@ function ListingDetail() {
   const location = [listing.city, listing.neighborhood].filter(Boolean).join(" · ");
   const ownerName = formatFullName(listing.owner.first_name, listing.owner.last_name);
   const eyebrow = [
-    typeLabels[listing.type],
-    listing.surface_m2 ? `${listing.surface_m2} m²` : null,
-    listing.rooms ? `${listing.rooms} room${listing.rooms > 1 ? "s" : ""}` : null,
+    labels.type(listing.type),
+    listing.surface_m2 ? t("detail.surface", { surface: listing.surface_m2 }) : null,
+    listing.rooms ? t("detail.rooms", { count: listing.rooms }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -76,7 +77,7 @@ function ListingDetail() {
         className="flex w-fit items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Back to listings
+        {t("detail.back")}
       </Link>
 
       {displayableMedia.length > 0 ? (
@@ -85,14 +86,14 @@ function ListingDetail() {
             <img
               key={media.id}
               src={media.url}
-              alt={`Photo ${index + 1} of ${listing.title}`}
+              alt={t("detail.photoAlt", { index: index + 1, title: listing.title })}
               className="h-64 w-96 shrink-0 object-cover"
             />
           ))}
         </div>
       ) : (
         <div className="flex h-64 items-center justify-center bg-primary-soft text-text-muted">
-          No photos
+          {t("detail.noPhotos")}
         </div>
       )}
 
@@ -120,7 +121,7 @@ function ListingDetail() {
         </div>
 
         {listing.status === "unavailable" && (
-          <Alert variant="warning">This property is currently unavailable.</Alert>
+          <Alert variant="warning">{t("detail.unavailable")}</Alert>
         )}
 
         <DimensionRule width="full" />
@@ -130,7 +131,7 @@ function ListingDetail() {
         <DimensionRule width="full" />
 
         <div>
-          <h2 className="mb-2 text-lg font-bold text-ink-900">The owner</h2>
+          <h2 className="mb-2 text-lg font-bold text-ink-900">{t("detail.ownerTitle")}</h2>
           <div className="flex items-center gap-3">
             <OwnerAvatar
               avatarUrl={listing.owner.avatar_url}
@@ -138,8 +139,8 @@ function ListingDetail() {
               lastName={listing.owner.last_name}
             />
             <div>
-              <p className="font-semibold text-ink-900">{ownerName || "Owner"}</p>
-              <p className="text-sm text-text-muted">Owner</p>
+              <p className="font-semibold text-ink-900">{ownerName || t("detail.ownerRole")}</p>
+              <p className="text-sm text-text-muted">{t("detail.ownerRole")}</p>
             </div>
           </div>
           {showOwnerListingsLink && (
@@ -150,7 +151,9 @@ function ListingDetail() {
               }}
               className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              See other listings by {ownerName || "this owner"}
+              {ownerName
+                ? t("detail.otherListings", { name: ownerName })
+                : t("detail.otherListingsUnnamed")}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           )}

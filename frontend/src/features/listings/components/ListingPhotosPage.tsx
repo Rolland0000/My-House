@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useIsMutating } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { Alert, Button, FileDropzone, Spinner, useToast } from "../../../shared/components";
-import { ApiError } from "../../../shared/api/client";
+import { isNotFound } from "../../../shared/api/client";
 import { ACCEPTED_IMAGE_TYPES, MAX_PHOTOS_PER_LISTING } from "../../../shared/api/constants";
 import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
 import { useProfile } from "../../profile";
@@ -17,10 +18,10 @@ import {
 } from "../hooks/useListingPhotoMutations";
 import {
   MAX_IMAGE_SIZE_MB,
-  PROBLEM_MESSAGES,
   freePhotoSlots,
-  photoUploadErrorMessage,
+  photoUploadProblem,
   planPhotoSelection,
+  type PhotoUploadProblem,
 } from "../listingPhotos";
 import { moveControl, movePhoto, type MoveDirection } from "../photoOrder";
 import { DeletePhotoModal } from "./DeletePhotoModal";
@@ -31,7 +32,7 @@ interface PendingUpload {
   key: string;
   file: File;
   previewUrl: string;
-  error: string | null;
+  error: PhotoUploadProblem | null;
 }
 
 interface MoveFocusTarget {
@@ -42,21 +43,22 @@ interface MoveFocusTarget {
 }
 
 interface SelectionNotice {
-  rejected: { name: string; message: string }[];
+  rejected: { name: string; problem: PhotoUploadProblem }[];
   skippedCount: number;
 }
 
-function isNotFound(error: unknown) {
-  return error instanceof ApiError && error.status === 404;
-}
+/** Values the photo problem messages interpolate. */
+const PROBLEM_VALUES = { size: MAX_IMAGE_SIZE_MB, max: MAX_PHOTOS_PER_LISTING };
 
-function skippedMessage(count: number) {
-  const files = count === 1 ? "1 file was" : `${count} files were`;
-  return `${files} not uploaded: a listing can have ${MAX_PHOTOS_PER_LISTING} photos at most.`;
+interface MoveAnnouncement {
+  id: number;
+  position: number;
+  total: number;
 }
 
 function ListingPhotosPage() {
   const { id = "" } = useParams<"id">();
+  const { t } = useTranslation("listings");
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { data, isPending, error } = useListing(id);
@@ -72,7 +74,7 @@ function ListingPhotosPage() {
   const [photoToDelete, setPhotoToDelete] = useState<string | null>(null);
   const nextUploadKey = useRef(0);
   const previewUrls = useRef(new Set<string>());
-  const [moveAnnouncement, setMoveAnnouncement] = useState({ id: 0, text: "" });
+  const [moveAnnouncement, setMoveAnnouncement] = useState<MoveAnnouncement | null>(null);
   const moveFocusTarget = useRef<MoveFocusTarget | null>(null);
   const gridRef = useRef<HTMLUListElement>(null);
 
@@ -97,7 +99,7 @@ function ListingPhotosPage() {
   if (isPending || isProfilePending) {
     return (
       <div className="flex justify-center py-24">
-        <Spinner size="lg" label="Loading listing…" />
+        <Spinner size="lg" label={t("detail.loading")} />
       </div>
     );
   }
@@ -111,8 +113,8 @@ function ListingPhotosPage() {
   if (!data || !profile) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <Alert variant="error" title="Unable to load this listing">
-          Please try again in a moment.
+        <Alert variant="error" title={t("detail.loadErrorTitle")}>
+          {t("feed.retryLater")}
         </Alert>
       </div>
     );
@@ -147,9 +149,7 @@ function ListingPhotosPage() {
       (uploadError: unknown) =>
         setPendingUploads((current) =>
           current.map((item) =>
-            item.key === pending.key
-              ? { ...item, error: photoUploadErrorMessage(uploadError) }
-              : item
+            item.key === pending.key ? { ...item, error: photoUploadProblem(uploadError) } : item
           )
         )
     );
@@ -163,7 +163,7 @@ function ListingPhotosPage() {
         ? {
             rejected: plan.rejected.map(({ file, problem }) => ({
               name: file.name,
-              message: PROBLEM_MESSAGES[problem],
+              problem,
             })),
             skippedCount: plan.skippedCount,
           }
@@ -181,8 +181,7 @@ function ListingPhotosPage() {
 
   function handleMakeCover(mediaId: string) {
     coverChange.mutate(mediaId, {
-      onError: () =>
-        showToast("Couldn't change the cover. Please try again.", { variant: "error" }),
+      onError: () => showToast(t("photos.coverFailed"), { variant: "error" }),
     });
   }
 
@@ -200,8 +199,9 @@ function ListingPhotosPage() {
     const visibleOrder = reordered.filter((photo) => isRemoteMediaUrl(photo.url));
     const visibleIndex = visibleOrder.findIndex((photo) => photo.id === mediaId);
     setMoveAnnouncement((previous) => ({
-      id: previous.id + 1,
-      text: `Photo moved to position ${visibleIndex + 1} of ${visibleOrder.length}.`,
+      id: (previous?.id ?? 0) + 1,
+      position: visibleIndex + 1,
+      total: visibleOrder.length,
     }));
     reorder.mutate(reordered, {
       onSettled: () => {
@@ -227,18 +227,16 @@ function ListingPhotosPage() {
         className="flex w-fit items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        Back to listing
+        {t("photos.back")}
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold text-ink-900">Photos</h1>
+        <h1 className="text-2xl font-bold text-ink-900">{t("photos.title")}</h1>
         <p className="mt-1 text-sm font-medium break-words text-ink-500">{listing.title}</p>
       </div>
 
       {photoCount === 0 && pendingUploads.length === 0 && (
-        <p className="text-sm text-text-muted">
-          No photos yet. The first photo you add becomes the cover.
-        </p>
+        <p className="text-sm text-text-muted">{t("photos.empty")}</p>
       )}
 
       {(displayablePhotos.length > 0 || pendingUploads.length > 0) && (
@@ -247,7 +245,7 @@ function ListingPhotosPage() {
             <PhotoTile
               key={photo.id}
               photo={photo}
-              alt={`Photo ${index + 1} of ${listing.title}`}
+              alt={t("photos.alt", { index: index + 1, title: listing.title })}
               actionsDisabled={isPhotoActionPending}
               isMakingCover={coverChange.isPending && coverChange.variables === photo.id}
               isDeleteBlocked={photo.is_cover && photoCount > 1}
@@ -266,7 +264,7 @@ function ListingPhotosPage() {
               key={pending.key}
               fileName={pending.file.name}
               previewUrl={pending.previewUrl}
-              error={pending.error}
+              error={pending.error && t(`photos.problems.${pending.error}`, PROBLEM_VALUES)}
               onRemove={() => dropPendingUpload(pending)}
             />
           ))}
@@ -278,26 +276,34 @@ function ListingPhotosPage() {
           accept={ACCEPTED_IMAGE_TYPES.join(",")}
           multiple
           onFilesSelected={handleFilesSelected}
-          label="Drag photos here, or click to choose them"
-          hint={`JPEG, PNG, or WebP · ${MAX_IMAGE_SIZE_MB} MB max per photo · ${MAX_PHOTOS_PER_LISTING} photos max`}
+          label={t("photos.dropzone")}
+          hint={t("photos.hint", PROBLEM_VALUES)}
         />
       ) : (
         <Alert variant="info">
-          You&apos;ve reached the {MAX_PHOTOS_PER_LISTING}-photo limit.
-          {photoCount >= MAX_PHOTOS_PER_LISTING && " Delete a photo to add another."}
+          {photoCount >= MAX_PHOTOS_PER_LISTING
+            ? t("photos.limitReachedDelete", PROBLEM_VALUES)
+            : t("photos.limitReached", PROBLEM_VALUES)}
         </Alert>
       )}
 
       {selectionNotice && (
         <Alert variant="warning">
           <ul className="flex flex-col gap-1">
-            {selectionNotice.rejected.map(({ name, message }, index) => (
+            {selectionNotice.rejected.map(({ name, problem }, index) => (
               <li key={`${name}-${index}`} className="break-words">
-                <span className="font-semibold">{name}</span>: {message}
+                <Trans
+                  t={t}
+                  i18nKey="photos.rejectedFile"
+                  values={{ name, message: t(`photos.problems.${problem}`, PROBLEM_VALUES) }}
+                  components={{ name: <span className="font-semibold" /> }}
+                />
               </li>
             ))}
             {selectionNotice.skippedCount > 0 && (
-              <li>{skippedMessage(selectionNotice.skippedCount)}</li>
+              <li>
+                {t("photos.skipped", { count: selectionNotice.skippedCount, ...PROBLEM_VALUES })}
+              </li>
             )}
           </ul>
         </Alert>
@@ -305,12 +311,19 @@ function ListingPhotosPage() {
 
       {/* A new key re-inserts the text, so the same message is announced again. */}
       <p role="status" className="sr-only">
-        <span key={moveAnnouncement.id}>{moveAnnouncement.text}</span>
+        {moveAnnouncement && (
+          <span key={moveAnnouncement.id}>
+            {t("photos.moved", {
+              position: moveAnnouncement.position,
+              total: moveAnnouncement.total,
+            })}
+          </span>
+        )}
       </p>
 
       <div className="flex justify-end">
         <Button onClick={() => navigate(`/listings/${id}`)} disabled={isMutatingPhotos}>
-          Finish
+          {t("photos.finish")}
         </Button>
       </div>
 

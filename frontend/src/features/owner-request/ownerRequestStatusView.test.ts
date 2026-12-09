@@ -49,7 +49,6 @@ describe("ownerRequestStatusView", () => {
   it("returns the withdrawn state with a CTA for a seeker whose latest request is approved", () => {
     const view = ownerRequestStatusView(request("approved"), "seeker");
     expect(view.state).toBe("withdrawn");
-    expect(view.title).toBe("Your owner access was withdrawn by an administrator");
     expect(view.showCta).toBe(true);
   });
 

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useToast } from "../../../shared/components";
 import {
   deleteListingPhoto,
@@ -9,11 +10,7 @@ import {
   type ListingMedia,
 } from "../api";
 import { isAlreadyDeleted } from "../listingDeletion";
-import {
-  ORDER_CONFLICT_MESSAGE,
-  ORDER_SAVE_FAILED_MESSAGE,
-  isMediaOrderConflict,
-} from "../listingPhotos";
+import { isMediaOrderConflict } from "../listingPhotos";
 import { withCoverFirst } from "../photoOrder";
 import { LISTING_STATUS_MUTATION_KEY } from "./useUpdateListingStatus";
 
@@ -100,6 +97,7 @@ export function useSetListingCover(listingId: string) {
 /** Takes the full media list in its new order; the toasts live here so they still show after unmount. */
 export function useReorderListingPhotos(listingId: string) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("listings");
   const { showToast } = useToast();
 
   return useMutation({
@@ -122,12 +120,12 @@ export function useReorderListingPhotos(listingId: string) {
     onError: (error, _media, context) => {
       if (isMediaOrderConflict(error)) {
         void queryClient.invalidateQueries({ queryKey: ["listing", listingId] });
-        showToast(ORDER_CONFLICT_MESSAGE, { variant: "info" });
+        showToast(t("photos.orderConflict"), { variant: "info" });
         return;
       }
       const previousMedia = context?.previousMedia;
       if (previousMedia) updateListingMedia(queryClient, listingId, () => previousMedia);
-      showToast(ORDER_SAVE_FAILED_MESSAGE, { variant: "error" });
+      showToast(t("photos.orderFailed"), { variant: "error" });
     },
     onSuccess: (response) => updateListingMedia(queryClient, listingId, () => response.data),
     onSettled: () => refetchAfterLastPhotoChange(queryClient, listingId),

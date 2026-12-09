@@ -3,12 +3,13 @@ import type { components } from "../../shared/api/types";
 
 type OwnerRequestStatus = components["schemas"]["OwnerRequestStatus"];
 
-const STATUS_BADGE: Record<OwnerRequestStatus, { tone: BadgeTone; label: string }> = {
-  pending: { tone: "warning", label: "Pending" },
-  approved: { tone: "success", label: "Approved" },
-  rejected: { tone: "error", label: "Rejected" },
+/** Labels are under `admin:requestStatus`. */
+export const OWNER_REQUEST_STATUS_TONE: Record<OwnerRequestStatus, BadgeTone> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "error",
 };
 
-export function ownerRequestStatusBadge(status: OwnerRequestStatus) {
-  return STATUS_BADGE[status];
-}
+export const OWNER_REQUEST_STATUSES = Object.keys(
+  OWNER_REQUEST_STATUS_TONE
+) as OwnerRequestStatus[];

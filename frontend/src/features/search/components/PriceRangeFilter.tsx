@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useId, useRef, type KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { Input } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { PRICE_MAX } from "../../listings";
 import { useUrlDraft } from "../../../shared/hooks/useUrlDraft";
+import { useFormatters } from "../../../shared/hooks/useFormatters";
 import {
   clampHandle,
   formatPriceLabel,
@@ -41,6 +43,8 @@ function toPercent(position: number): number {
 function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProps) {
   const minFieldId = useId();
   const maxFieldId = useId();
+  const { t } = useTranslation("search");
+  const { language } = useFormatters();
   const minRangeRef = useRef<HTMLInputElement>(null);
   const maxRangeRef = useRef<HTMLInputElement>(null);
   const [minDraft, setMinDraft] = useUrlDraft(String(priceMin ?? PRICE_SLIDER.min));
@@ -107,12 +111,12 @@ function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProp
     };
   }, []);
 
-  const minLabel = formatPriceLabel(minAmount);
-  const maxLabel = formatPriceLabel(maxAmount, isMaxOpenEnded);
+  const minLabel = formatPriceLabel(minAmount, language);
+  const maxLabel = formatPriceLabel(maxAmount, language, isMaxOpenEnded);
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 text-sm font-semibold text-text">Monthly rent (XAF)</legend>
+      <legend className="mb-3 text-sm font-semibold text-text">{t("price.legend")}</legend>
       <p className="text-sm text-ink-500">
         {minLabel} – {maxLabel}
       </p>
@@ -130,7 +134,7 @@ function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProp
         <input
           ref={minRangeRef}
           type="range"
-          aria-label="Minimum rent"
+          aria-label={t("price.minRent")}
           aria-valuetext={minLabel}
           min={PRICE_SLIDER.min}
           max={PRICE_SLIDER.max}
@@ -144,7 +148,7 @@ function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProp
         <input
           ref={maxRangeRef}
           type="range"
-          aria-label="Maximum rent"
+          aria-label={t("price.maxRent")}
           aria-valuetext={maxLabel}
           min={PRICE_SLIDER.min}
           max={PRICE_SLIDER.max}
@@ -159,7 +163,7 @@ function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProp
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={minFieldId} className="text-sm font-semibold text-text">
-            Min
+            {t("price.min")}
           </label>
           <Input
             id={minFieldId}
@@ -176,7 +180,7 @@ function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProp
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={maxFieldId} className="text-sm font-semibold text-text">
-            Max
+            {t("price.max")}
           </label>
           <Input
             id={maxFieldId}

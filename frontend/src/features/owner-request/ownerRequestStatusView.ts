@@ -7,12 +7,10 @@ type Role = components["schemas"]["Role"];
 export type OwnerRequestViewState =
   "no-request" | "pending" | "approved" | "rejected" | "withdrawn";
 
+/** The badge, title and description of each state are under `ownerRequest:status.<state>`. */
 export interface OwnerRequestStatusView {
   state: OwnerRequestViewState;
   badgeTone: BadgeTone;
-  badgeLabel: string;
-  title: string;
-  description: string;
   showCta: boolean;
   adminNote: string | null;
 }
@@ -23,42 +21,26 @@ const VIEWS: Record<OwnerRequestViewState, BaseView> = {
   "no-request": {
     state: "no-request",
     badgeTone: "neutral",
-    badgeLabel: "No request",
-    title: "Become an owner",
-    description: "Submit an owner request to start listing properties on MyHouse.",
     showCta: true,
   },
   pending: {
     state: "pending",
     badgeTone: "warning",
-    badgeLabel: "Pending",
-    title: "Your request is pending",
-    description:
-      "Our team is reviewing your information. You'll be notified by email once a decision is made.",
     showCta: false,
   },
   approved: {
     state: "approved",
     badgeTone: "success",
-    badgeLabel: "Approved",
-    title: "Your request was approved",
-    description: "You now have owner access.",
     showCta: false,
   },
   rejected: {
     state: "rejected",
     badgeTone: "error",
-    badgeLabel: "Rejected",
-    title: "Your request was rejected",
-    description: "You can review the note below and submit a new request.",
     showCta: true,
   },
   withdrawn: {
     state: "withdrawn",
     badgeTone: "neutral",
-    badgeLabel: "Withdrawn",
-    title: "Your owner access was withdrawn by an administrator",
-    description: "You can submit a new request to become an owner again.",
     showCta: true,
   },
 };

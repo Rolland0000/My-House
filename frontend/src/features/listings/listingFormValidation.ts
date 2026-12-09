@@ -54,28 +54,50 @@ export function serverFieldToFormField(field: string): keyof ListingFormValues |
     : undefined;
 }
 
+/** The rules below put one of these codes in the field's error message; the form
+ *  translates it under `listings:form.errors`, with the field's own bounds, so an
+ *  error already on screen follows a language change. `server` marks a 422 field. */
+export type ListingFieldErrorCode =
+  "required" | "tooShort" | "tooLong" | "wholeNumber" | "belowMin" | "aboveMax" | "server";
+
+const REQUIRED: ListingFieldErrorCode = "required";
+
+/** Bounds each field's error messages name. */
+export const FIELD_LIMITS: Record<keyof ListingFormValues, { min?: number; max?: number }> = {
+  title: { min: TITLE_MIN_LENGTH, max: TITLE_MAX_LENGTH },
+  description: { min: DESCRIPTION_MIN_LENGTH, max: DESCRIPTION_MAX_LENGTH },
+  type: {},
+  price: { min: PRICE_MIN, max: PRICE_MAX },
+  surfaceM2: { min: SURFACE_M2_MIN, max: SURFACE_M2_MAX },
+  rooms: { min: ROOMS_MIN, max: ROOMS_MAX },
+  city: { max: PLACE_NAME_MAX_LENGTH },
+  neighborhood: { max: PLACE_NAME_MAX_LENGTH },
+};
+
+export const requiredFieldRule = { required: REQUIRED };
+
 /** Shared by the three optional-or-required integer fields (price, surface,
  *  rooms): accepts an empty (`NaN`) value, rejects a non-integer one. */
-export function integerFieldRule(min: number, max: number, unit = "") {
+export function integerFieldRule(min: number, max: number) {
   return {
     valueAsNumber: true,
-    validate: (value: number) =>
-      Number.isNaN(value) || Number.isInteger(value) || "Must be a whole number.",
-    min: { value: min, message: `At least ${min}${unit}.` },
-    max: { value: max, message: `At most ${max}${unit}.` },
+    validate: (value: number): true | ListingFieldErrorCode =>
+      Number.isNaN(value) || Number.isInteger(value) || "wholeNumber",
+    min: { value: min, message: "belowMin" satisfies ListingFieldErrorCode },
+    max: { value: max, message: "aboveMax" satisfies ListingFieldErrorCode },
   };
 }
 
 /** Title and description: required, and bounded on the trimmed length in
  *  characters, as the backend counts it (not UTF-16 units). */
-export function trimmedTextFieldRule(label: string, min: number, max: number) {
+export function trimmedTextFieldRule(min: number, max: number) {
   return {
-    required: `${label} is required.`,
-    validate: (value: string) => {
+    required: REQUIRED,
+    validate: (value: string): true | ListingFieldErrorCode => {
       const length = [...value.trim()].length;
-      if (length === 0) return `${label} is required.`;
-      if (length < min) return `${min} characters minimum.`;
-      if (length > max) return `${max} characters maximum.`;
+      if (length === 0) return "required";
+      if (length < min) return "tooShort";
+      if (length > max) return "tooLong";
       return true;
     },
   };
@@ -83,14 +105,15 @@ export function trimmedTextFieldRule(label: string, min: number, max: number) {
 
 /** Shared by city and neighborhood: required, bounded, and rejects a value
  *  that normalizes down to nothing (e.g. spaces only). */
-export function placeNameFieldRule(label: string) {
+export function placeNameFieldRule() {
   return {
-    required: `${label} is required.`,
+    required: REQUIRED,
     maxLength: {
       value: PLACE_NAME_MAX_LENGTH,
-      message: `${PLACE_NAME_MAX_LENGTH} characters maximum.`,
+      message: "tooLong" satisfies ListingFieldErrorCode,
     },
-    validate: (value: string) => normalizePlaceName(value).length > 0 || `${label} is required.`,
+    validate: (value: string): true | ListingFieldErrorCode =>
+      normalizePlaceName(value).length > 0 || "required",
   };
 }
 
@@ -134,17 +157,11 @@ export function listingDetailToFormValues(listing: ListingDetail): ListingFormVa
   };
 }
 
-export const VALIDATION_FAILED_MESSAGE = "Please fix the highlighted fields below.";
-export const ROLE_NOT_ACTIVE_MESSAGE =
-  "Your owner access hasn't loaded into this session yet. Sign out and back in, then try again.";
-export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
-
-/** Distinct messages per backend error code (`shared/errors.rs`); an
- *  unmapped code or a non-`ApiError` gets a generic fallback, never the
- *  server's raw text. */
-export function requestErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiError)) return GENERIC_ERROR_MESSAGE;
-  if (error.code === "VALIDATION_FAILED") return VALIDATION_FAILED_MESSAGE;
-  if (error.code === "FORBIDDEN") return ROLE_NOT_ACTIVE_MESSAGE;
-  return GENERIC_ERROR_MESSAGE;
+/** The two codes the listing form words in its own terms (`listings:form.requestErrors`);
+ *  `null` sends every other error to the shared per-code messages. */
+export function listingRequestProblem(error: unknown): "validationFailed" | "roleNotActive" | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.code === "VALIDATION_FAILED") return "validationFailed";
+  if (error.code === "FORBIDDEN") return "roleNotActive";
+  return null;
 }

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
+import { useFormatters } from "../../../shared/hooks/useFormatters";
 import {
   Alert,
   Badge,
@@ -11,16 +13,15 @@ import {
 } from "../../../shared/components";
 import { AdminSearchBox } from "./AdminSearchBox";
 import { useOwnerRequestQueue } from "../hooks/useOwnerRequestQueue";
-import { ownerRequestStatusBadge } from "../ownerRequestStatusBadge";
-
-const STATUS_OPTIONS = [
-  { value: "", label: "All statuses" },
-  { value: "pending", label: "Pending" },
-  { value: "approved", label: "Approved" },
-  { value: "rejected", label: "Rejected" },
-];
+import { OWNER_REQUEST_STATUSES, OWNER_REQUEST_STATUS_TONE } from "../ownerRequestStatusBadge";
 
 function OwnerRequestQueueList() {
+  const { t } = useTranslation("admin");
+  const { formatDate } = useFormatters();
+  const statusOptions = [
+    { value: "", label: t("queue.allStatuses") },
+    ...OWNER_REQUEST_STATUSES.map((value) => ({ value, label: t(`requestStatus.${value}`) })),
+  ];
   const [status, setStatus] = useState("pending");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -43,41 +44,36 @@ function OwnerRequestQueueList() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-bold text-ink-900">Owner requests</h1>
+      <h1 className="mb-6 text-2xl font-bold text-ink-900">{t("queue.title")}</h1>
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <AdminSearchBox target="name or email" value={query} onSearch={handleSearch} />
+        <AdminSearchBox target={t("queue.searchTarget")} value={query} onSearch={handleSearch} />
         <Select
-          aria-label="Filter by status"
+          aria-label={t("queue.statusFilter")}
           className="w-44"
           value={status}
-          options={STATUS_OPTIONS}
+          options={statusOptions}
           onChange={(event) => handleStatusChange(event.target.value)}
         />
       </div>
 
       {isPending && (
         <div className="flex justify-center py-16">
-          <Spinner size="lg" label="Loading…" />
+          <Spinner size="lg" />
         </div>
       )}
 
-      {error && <Alert variant="error">The queue is unavailable. Please try again.</Alert>}
+      {error && <Alert variant="error">{t("queue.unavailable")}</Alert>}
 
       {!isPending && !error && data && data.data.length === 0 && (
         <EmptyState
-          title="No requests"
-          description={
-            query
-              ? "No owner request matches this search."
-              : "No owner request matches this filter."
-          }
+          title={t("queue.emptyTitle")}
+          description={query ? t("queue.emptySearch") : t("queue.emptyFilter")}
         />
       )}
 
       {!isPending && !error && data && data.data.length > 0 && (
         <div className="flex flex-col gap-3">
           {data.data.map((request) => {
-            const badge = ownerRequestStatusBadge(request.status);
             return (
               <Link key={request.id} to={`/admin/owner-requests/${request.id}`}>
                 <Card
@@ -90,9 +86,11 @@ function OwnerRequestQueueList() {
                     <span className="text-sm text-text-muted">{request.phone}</span>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
-                    <Badge tone={badge.tone}>{badge.label}</Badge>
+                    <Badge tone={OWNER_REQUEST_STATUS_TONE[request.status]}>
+                      {t(`requestStatus.${request.status}`)}
+                    </Badge>
                     <span className="text-xs text-text-muted">
-                      {new Date(request.created_at).toLocaleDateString()}
+                      {formatDate(request.created_at)}
                     </span>
                   </div>
                 </Card>

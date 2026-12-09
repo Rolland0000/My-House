@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Modal } from "../../../shared/components";
 import { usePublishListing } from "../hooks/usePublishListing";
 import { isPhotoRequired } from "../listingPublication";
@@ -10,6 +11,7 @@ interface PublishListingActionProps {
 }
 
 function PublishListingAction({ listingId, hasPhoto, describedById }: PublishListingActionProps) {
+  const { t } = useTranslation(["listings", "common"]);
   const [isOpen, setIsOpen] = useState(false);
   const publication = usePublishListing(listingId);
 
@@ -34,31 +36,28 @@ function PublishListingAction({ listingId, hasPhoto, describedById }: PublishLis
   return (
     <>
       <Button size="sm" onClick={handleOpen} disabled={!hasPhoto} aria-describedby={describedById}>
-        Publish
+        {t("publish.button")}
       </Button>
 
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Publish this listing?"
+        title={t("publish.title")}
         footer={
           <>
             <Button variant="secondary" onClick={handleClose} disabled={publication.isPending}>
-              Cancel
+              {t("common:actions.cancel")}
             </Button>
             <Button onClick={handlePublish} isLoading={publication.isPending}>
-              Publish
+              {t("publish.button")}
             </Button>
           </>
         }
       >
-        <p className="text-sm text-text">
-          It will be visible to everyone. Publishing can't be undone: afterwards you can only mark
-          it unavailable or delete it.
-        </p>
+        <p className="text-sm text-text">{t("publish.text")}</p>
         {publication.isError && !isPhotoRequired(publication.error) && (
           <Alert variant="error" className="mt-4">
-            Couldn't publish the listing. Please try again.
+            {t("publish.failed")}
           </Alert>
         )}
       </Modal>

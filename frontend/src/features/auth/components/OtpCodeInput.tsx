@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 interface OtpCodeInputProps {
   length: number;
@@ -16,6 +17,7 @@ function OtpCodeInput({
   onComplete,
   disabled = false,
 }: OtpCodeInputProps) {
+  const { t } = useTranslation("auth");
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   // Editing a digit of an already-complete code must not re-fire a verification.
   const lastSubmitted = useRef<string | null>(null);
@@ -77,7 +79,7 @@ function OtpCodeInput({
   }
 
   return (
-    <div className="flex gap-2" role="group" aria-label="6-digit verification code">
+    <div className="flex gap-2" role="group" aria-label={t("verify.codeGroup", { length })}>
       {Array.from({ length }).map((_, index) => (
         <input
           key={index}
@@ -93,7 +95,7 @@ function OtpCodeInput({
           onChange={(event) => handleChange(index, event)}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
-          aria-label={`Digit ${index + 1}`}
+          aria-label={t("verify.digit", { index: index + 1 })}
           className="h-14 min-w-0 flex-1 rounded-sm border border-border bg-surface text-center text-xl font-bold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
         />
       ))}

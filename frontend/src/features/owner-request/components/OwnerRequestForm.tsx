@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Button,
@@ -13,10 +14,22 @@ import {
   Spinner,
 } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
-import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../../shared/api/constants";
+import {
+  MAX_ID_IMAGE_SIZE_BYTES,
+  MAX_ID_PDF_SIZE_BYTES,
+  MAX_NAME_LENGTH,
+  MAX_PHONE_LENGTH,
+} from "../../../shared/api/constants";
+import { useFormatters } from "../../../shared/hooks/useFormatters";
+import { formatMegabytes, toWholeMegabytes } from "../../../shared/utils/format";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { useSubmitOwnerRequest } from "../hooks/useSubmitOwnerRequest";
-import { preCheckImage, preCheckPdf, serverMessage } from "../ownerRequestValidation";
+import {
+  preCheckImage,
+  preCheckPdf,
+  serverProblem,
+  type DocumentProblem,
+} from "../ownerRequestValidation";
 
 type Modality = "photo" | "pdf";
 
@@ -28,13 +41,23 @@ interface FormValues {
   id_number: string;
 }
 
-const PHONE_VISIBILITY_HINT = "Signed-in users can see these numbers on your listings.";
+const ID_TYPES = ["national_id", "passport", "driving_license"] as const;
 
-const ID_TYPE_OPTIONS = [
-  { value: "national_id", label: "National ID card" },
-  { value: "passport", label: "Passport" },
-  { value: "driving_license", label: "Driving license" },
-];
+type DocumentsMissing = "photosRequired" | "pdfRequired";
+
+/** The size each document limit names in its message. */
+const DOCUMENT_LIMIT_MB: Record<DocumentProblem, number> = {
+  imageFormat: toWholeMegabytes(MAX_ID_IMAGE_SIZE_BYTES),
+  imageSize: toWholeMegabytes(MAX_ID_IMAGE_SIZE_BYTES),
+  pdfFormat: toWholeMegabytes(MAX_ID_PDF_SIZE_BYTES),
+  pdfSize: toWholeMegabytes(MAX_ID_PDF_SIZE_BYTES),
+};
+
+function useDocumentErrorText() {
+  const { t } = useTranslation("ownerRequest");
+  return (problem: DocumentProblem | null) =>
+    problem ? t(`form.documentErrors.${problem}`, { max: DOCUMENT_LIMIT_MB[problem] }) : null;
+}
 
 /** A file paired with the object URL created for it, so the URL is never
  *  computed anywhere but the moment the file is selected. */
@@ -46,13 +69,15 @@ interface FileWithPreview {
 interface ImageSlotProps {
   label: string;
   selection: FileWithPreview | null;
-  error: string | null;
+  error: DocumentProblem | null;
   disabled: boolean;
   onSelect: (file: File) => void;
   onRemove: () => void;
 }
 
 function ImageSlot({ label, selection, error, disabled, onSelect, onRemove }: ImageSlotProps) {
+  const { t } = useTranslation("ownerRequest");
+  const errorText = useDocumentErrorText()(error);
   // Cleanup only — the URL itself is created where the file is selected, not
   // here, so this effect never needs to call setState.
   useEffect(() => {
@@ -74,7 +99,7 @@ function ImageSlot({ label, selection, error, disabled, onSelect, onRemove }: Im
             onClick={onRemove}
             disabled={disabled}
           >
-            Remove
+            {t("form.remove")}
           </Button>
         </div>
       ) : (
@@ -83,33 +108,36 @@ function ImageSlot({ label, selection, error, disabled, onSelect, onRemove }: Im
           capture="environment"
           disabled={disabled}
           hasError={Boolean(error)}
-          label={`Take a photo or choose a file (${label.toLowerCase()})`}
+          label={t("form.photoDropzone", { side: label.toLowerCase() })}
           onFilesSelected={(files) => {
             const selected = files[0];
             if (selected) onSelect(selected);
           }}
         />
       )}
-      {error && <p className="text-sm text-error">{error}</p>}
+      {errorText && <p className="text-sm text-error">{errorText}</p>}
     </div>
   );
 }
 
 interface PdfSlotProps {
   file: File | null;
-  error: string | null;
+  error: DocumentProblem | null;
   disabled: boolean;
   onSelect: (file: File) => void;
   onRemove: () => void;
 }
 
 function PdfSlot({ file, error, disabled, onSelect, onRemove }: PdfSlotProps) {
+  const { t } = useTranslation("ownerRequest");
+  const { language } = useFormatters();
+  const errorText = useDocumentErrorText()(error);
   return (
     <div className="flex flex-col gap-2">
       {file ? (
         <div className="flex items-center gap-3 rounded-sm border border-border bg-surface p-2">
           <span className="flex-1 truncate text-sm text-text">
-            {file.name} ({(file.size / (1024 * 1024)).toFixed(1)} MB)
+            {t("form.fileSize", { name: file.name, size: formatMegabytes(file.size, language) })}
           </span>
           <Button
             type="button"
@@ -118,7 +146,7 @@ function PdfSlot({ file, error, disabled, onSelect, onRemove }: PdfSlotProps) {
             onClick={onRemove}
             disabled={disabled}
           >
-            Remove
+            {t("form.remove")}
           </Button>
         </div>
       ) : (
@@ -126,19 +154,20 @@ function PdfSlot({ file, error, disabled, onSelect, onRemove }: PdfSlotProps) {
           accept="application/pdf"
           disabled={disabled}
           hasError={Boolean(error)}
-          label="Choose a PDF file"
+          label={t("form.pdfDropzone")}
           onFilesSelected={(files) => {
             const selected = files[0];
             if (selected) onSelect(selected);
           }}
         />
       )}
-      {error && <p className="text-sm text-error">{error}</p>}
+      {errorText && <p className="text-sm text-error">{errorText}</p>}
     </div>
   );
 }
 
 function OwnerRequestForm() {
+  const { t } = useTranslation("ownerRequest");
   const navigate = useNavigate();
   const { data: profile, isPending: profileLoading } = useProfile();
   const submit = useSubmitOwnerRequest();
@@ -177,10 +206,10 @@ function OwnerRequestForm() {
   const [front, setFront] = useState<FileWithPreview | null>(null);
   const [back, setBack] = useState<FileWithPreview | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [frontError, setFrontError] = useState<string | null>(null);
-  const [backError, setBackError] = useState<string | null>(null);
-  const [pdfError, setPdfError] = useState<string | null>(null);
-  const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [frontError, setFrontError] = useState<DocumentProblem | null>(null);
+  const [backError, setBackError] = useState<DocumentProblem | null>(null);
+  const [pdfError, setPdfError] = useState<DocumentProblem | null>(null);
+  const [documentsError, setDocumentsError] = useState<DocumentsMissing | null>(null);
 
   function switchModality(next: Modality) {
     setModality(next);
@@ -200,11 +229,7 @@ function OwnerRequestForm() {
 
     const documents = modality === "photo" ? [front?.file ?? null, back?.file ?? null] : [pdfFile];
     if (documents.some((file) => file === null)) {
-      setDocumentsError(
-        modality === "photo"
-          ? "Both the front and back photos are required."
-          : "A PDF file is required."
-      );
+      setDocumentsError(modality === "photo" ? "photosRequired" : "pdfRequired");
       return;
     }
 
@@ -233,7 +258,7 @@ function OwnerRequestForm() {
   if (profileLoading) {
     return (
       <div className="flex justify-center py-16">
-        <Spinner size="lg" label="Loading…" />
+        <Spinner size="lg" />
       </div>
     );
   }
@@ -245,19 +270,16 @@ function OwnerRequestForm() {
       <Card>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
           <div>
-            <h1 className="text-2xl font-bold text-ink-900">Become an owner</h1>
+            <h1 className="text-2xl font-bold text-ink-900">{t("form.title")}</h1>
             <DimensionRule width={120} className="mt-3.5 mb-1" />
-            <p className="text-sm text-text-muted">
-              One form, one submission — your request is reviewed once sent and can't be edited
-              afterwards.
-            </p>
+            <p className="text-sm text-text-muted">{t("form.intro")}</p>
           </div>
 
           <FormField
-            label="Phone"
+            label={t("form.phone")}
             required
-            hint={PHONE_VISIBILITY_HINT}
-            error={errors.phone?.message}
+            hint={t("form.phoneHint")}
+            error={errors.phone && t("form.phoneRequired")}
           >
             <Input
               type="tel"
@@ -265,15 +287,11 @@ function OwnerRequestForm() {
               maxLength={MAX_PHONE_LENGTH}
               disabled={disabled}
               hasError={Boolean(errors.phone)}
-              {...register("phone", { required: "Phone is required." })}
+              {...register("phone", { required: true })}
             />
           </FormField>
 
-          <FormField
-            label="Secondary phone"
-            hint={`Optional — only sent if filled in. ${PHONE_VISIBILITY_HINT}`}
-            error={errors.secondary_phone?.message}
-          >
+          <FormField label={t("form.secondaryPhone")} hint={t("form.secondaryPhoneHint")}>
             <Input
               type="tel"
               maxLength={MAX_PHONE_LENGTH}
@@ -283,37 +301,49 @@ function OwnerRequestForm() {
             />
           </FormField>
 
-          <FormField label="Full name" required error={errors.full_name?.message}>
+          <FormField
+            label={t("form.fullName")}
+            required
+            error={errors.full_name && t("form.fullNameRequired")}
+          >
             <Input
               maxLength={MAX_NAME_LENGTH}
               disabled={disabled}
               hasError={Boolean(errors.full_name)}
-              {...register("full_name", { required: "Full name is required." })}
+              {...register("full_name", { required: true })}
             />
           </FormField>
 
-          <FormField label="ID type" required error={errors.id_type?.message}>
+          <FormField
+            label={t("form.idType")}
+            required
+            error={errors.id_type && t("form.idTypeRequired")}
+          >
             <Select
-              options={ID_TYPE_OPTIONS}
-              placeholder="Select a type"
+              options={ID_TYPES.map((value) => ({ value, label: t(`form.idTypes.${value}`) }))}
+              placeholder={t("form.idTypePlaceholder")}
               disabled={disabled}
               hasError={Boolean(errors.id_type)}
-              {...register("id_type", { required: "ID type is required." })}
+              {...register("id_type", { required: true })}
             />
           </FormField>
 
-          <FormField label="ID number" required error={errors.id_number?.message}>
+          <FormField
+            label={t("form.idNumber")}
+            required
+            error={errors.id_number && t("form.idNumberRequired")}
+          >
             <Input
               maxLength={MAX_NAME_LENGTH}
               disabled={disabled}
               hasError={Boolean(errors.id_number)}
-              {...register("id_number", { required: "ID number is required." })}
+              {...register("id_number", { required: true })}
             />
           </FormField>
 
           <div className="flex flex-col gap-3">
             <p className="text-sm font-semibold text-text">
-              ID document <span className="text-error">*</span>
+              {t("form.document")} <span className="text-error">*</span>
             </p>
             <div className="flex gap-2">
               <Button
@@ -323,7 +353,7 @@ function OwnerRequestForm() {
                 disabled={disabled}
                 onClick={() => switchModality("photo")}
               >
-                Two photos
+                {t("form.twoPhotos")}
               </Button>
               <Button
                 type="button"
@@ -332,14 +362,14 @@ function OwnerRequestForm() {
                 disabled={disabled}
                 onClick={() => switchModality("pdf")}
               >
-                One PDF
+                {t("form.onePdf")}
               </Button>
             </div>
 
             {modality === "photo" ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <ImageSlot
-                  label="Front"
+                  label={t("form.front")}
                   selection={front}
                   error={frontError}
                   disabled={disabled}
@@ -354,7 +384,7 @@ function OwnerRequestForm() {
                   }}
                 />
                 <ImageSlot
-                  label="Back"
+                  label={t("form.back")}
                   selection={back}
                   error={backError}
                   disabled={disabled}
@@ -385,13 +415,15 @@ function OwnerRequestForm() {
                 }}
               />
             )}
-            {documentsError && <p className="text-sm text-error">{documentsError}</p>}
+            {documentsError && <p className="text-sm text-error">{t(`form.${documentsError}`)}</p>}
           </div>
 
-          {requestError && <Alert variant="error">{serverMessage(requestError)}</Alert>}
+          {requestError && (
+            <Alert variant="error">{t(`form.submitErrors.${serverProblem(requestError)}`)}</Alert>
+          )}
 
           <Button type="submit" isLoading={submit.isPending} className="self-start">
-            Submit request
+            {t("form.submit")}
           </Button>
         </form>
       </Card>

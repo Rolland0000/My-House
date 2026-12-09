@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 import {
   Alert,
@@ -12,7 +13,7 @@ import {
   Spinner,
 } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
-import { ownerFilterLabel } from "../../../shared/utils/ownerFilter";
+import { ownerFilterName } from "../../../shared/utils/ownerFilter";
 import { ListingCard } from "../../listings";
 import { useSearch } from "../hooks/useSearch";
 import {
@@ -30,6 +31,7 @@ const SKELETON_CARD_COUNT = 6;
 const RESULTS_GRID_CLASSES = "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3";
 
 function SearchPage() {
+  const { t } = useTranslation(["search", "common"]);
   const [searchParams, setSearchParams] = useSearchParams();
   const criteria = useMemo(() => parseSearchCriteria(searchParams), [searchParams]);
   const request = useMemo(() => toSearchRequest(criteria), [criteria]);
@@ -73,12 +75,12 @@ function SearchPage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-7 py-8">
       <div>
-        <h1 className="text-2xl font-bold text-ink-900">Search</h1>
+        <h1 className="text-2xl font-bold text-ink-900">{t("title")}</h1>
         <DimensionRule width={120} className="mt-3.5" />
       </div>
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <aside aria-label="Filters" className="md:w-60 md:flex-none">
+        <aside aria-label={t("filters")} className="md:w-60 md:flex-none">
           <button
             type="button"
             aria-expanded={isFiltersOpen}
@@ -86,7 +88,7 @@ function SearchPage() {
             onClick={() => setIsFiltersOpen((open) => !open)}
             className="flex w-full items-center justify-between rounded-sm border border-border bg-surface px-4 py-3 text-sm font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus md:hidden"
           >
-            Filters
+            {t("filters")}
             <ChevronDown
               aria-hidden="true"
               className={cn("size-4 text-ink-500", isFiltersOpen && "rotate-180")}
@@ -110,30 +112,29 @@ function SearchPage() {
 
           {criteria.ownerId && (
             <OwnerFilterChip
-              label={ownerFilterLabel(criteria.ownerId, data?.data ?? [])}
+              ownerName={ownerFilterName(criteria.ownerId, data?.data ?? [])}
               onRemove={removeOwnerFilter}
             />
           )}
 
           <div className="flex min-h-5 items-center gap-2 text-sm font-medium text-ink-500">
             <p ref={resultCountRef} tabIndex={-1} aria-live="polite">
-              {data &&
-                `${data.pagination.total} propert${data.pagination.total === 1 ? "y" : "ies"}`}
+              {data && t("results.count", { count: data.pagination.total })}
             </p>
-            {isPlaceholderData && <Spinner size="sm" label="Updating results…" />}
+            {isPlaceholderData && <Spinner size="sm" label={t("results.updating")} />}
           </div>
 
           {error && (
-            <Alert variant="error" title="Unable to load results">
+            <Alert variant="error" title={t("results.loadErrorTitle")}>
               <div className="flex flex-wrap items-center gap-3">
-                <span>Please try again in a moment.</span>
+                <span>{t("results.retryLater")}</span>
                 <Button
                   variant="secondary"
                   size="sm"
                   isLoading={isFetching}
                   onClick={() => refetch()}
                 >
-                  Try again
+                  {t("common:actions.retry")}
                 </Button>
               </div>
             </Alert>
@@ -157,23 +158,19 @@ function SearchPage() {
           ) : data && data.pagination.total > 0 ? (
             // A page past the last one, e.g. from an old shared link.
             <EmptyState
-              title="No properties on this page"
+              title={t("results.emptyPageTitle")}
               secondaryAction={{
-                label: "Go to page 1",
+                label: t("results.goToFirstPage"),
                 onClick: () => navigate({ ...criteria, page: 1 }),
               }}
             />
           ) : data ? (
             <EmptyState
-              title={
-                hasCriteria
-                  ? "No properties match your search"
-                  : "No properties available right now"
+              title={hasCriteria ? t("results.emptyMatchTitle") : t("results.emptyTitle")}
+              description={hasCriteria ? t("results.emptyMatchText") : t("results.emptyText")}
+              secondaryAction={
+                hasCriteria ? { label: t("panel.clearAll"), onClick: clearAll } : undefined
               }
-              description={
-                hasCriteria ? "Try other words or fewer filters." : "Check back again soon."
-              }
-              secondaryAction={hasCriteria ? { label: "Clear all", onClick: clearAll } : undefined}
             />
           ) : null}
 

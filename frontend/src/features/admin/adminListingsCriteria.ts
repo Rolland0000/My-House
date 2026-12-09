@@ -2,10 +2,10 @@ import { parsePageParam } from "../../shared/utils/pageParam";
 import { isUuid } from "../../shared/utils/uuid";
 import { LISTING_STATUSES, type ListingStatus } from "../listings";
 import { MAX_SEARCH_CHARS } from "./adminUsersCriteria";
-import { ADMIN_VISIBILITY_BADGE } from "./adminListingVisibilityBadge";
+import { ADMIN_VISIBILITY_TONE } from "./adminListingVisibilityBadge";
 import type { AdminListingVisibility, ListAdminListingsParams } from "./api";
 
-export const LISTING_VISIBILITIES = Object.keys(ADMIN_VISIBILITY_BADGE) as AdminListingVisibility[];
+export const LISTING_VISIBILITIES = Object.keys(ADMIN_VISIBILITY_TONE) as AdminListingVisibility[];
 
 export interface AdminListingsCriteria {
   q: string;

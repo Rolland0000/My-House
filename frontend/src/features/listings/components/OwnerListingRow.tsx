@@ -1,8 +1,9 @@
 import { Link } from "react-router";
+import { useTranslation } from "react-i18next";
 import { ImageOff, Pencil } from "lucide-react";
 import { Badge } from "../../../shared/components";
 import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
-import { VISIBILITY_BADGE } from "../labels";
+import { useListingLabels, VISIBILITY_BADGE_TONE } from "../labels";
 import { listingVisibility } from "../listingVisibility";
 import type { ListingSummary } from "../api";
 import { DeleteListingAction } from "./DeleteListingAction";
@@ -19,13 +20,12 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
     listing.cover_photo_url && isRemoteMediaUrl(listing.cover_photo_url)
       ? listing.cover_photo_url
       : null;
-  const visibilityBadge =
-    VISIBILITY_BADGE[
-      listingVisibility({
-        publishedAt: listing.published_at ?? null,
-        hasPhoto: (listing.cover_photo_url ?? null) !== null,
-      })
-    ];
+  const { t } = useTranslation("listings");
+  const labels = useListingLabels();
+  const visibility = listingVisibility({
+    publishedAt: listing.published_at ?? null,
+    hasPhoto: (listing.cover_photo_url ?? null) !== null,
+  });
 
   return (
     <li className="relative flex flex-wrap items-center gap-4 border border-border bg-surface p-3 transition-colors has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus hover:border-border-strong">
@@ -50,11 +50,11 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
           <ListingPrice price={listing.price} unitClassName="text-xs font-medium text-ink-500" />
         </p>
         <div className="flex flex-wrap gap-2">
-          <Badge tone={visibilityBadge.tone}>{visibilityBadge.label}</Badge>
+          <Badge tone={VISIBILITY_BADGE_TONE[visibility]}>{labels.visibility(visibility)}</Badge>
         </div>
       </div>
 
-      <div className="relative z-10 flex w-full flex-none items-center justify-between gap-3 sm:w-auto">
+      <div className="relative z-10 flex w-full flex-none flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:w-auto">
         <ListingStatusControl
           listingId={listing.id}
           listingTitle={listing.title}
@@ -63,11 +63,11 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
         <div className="flex items-center gap-4">
           <Link
             to={`/owner/listings/${listing.id}/edit`}
-            aria-label={`Edit ${listing.title}`}
+            aria-label={t("owner.editLabel", { title: listing.title })}
             className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
           >
             <Pencil className="size-4" aria-hidden="true" />
-            Edit
+            {t("owner.edit")}
           </Link>
           <DeleteListingAction listingId={listing.id} listingTitle={listing.title} />
         </div>

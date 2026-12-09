@@ -1,12 +1,12 @@
 import { parsePageParam } from "../../shared/utils/pageParam";
-import { ROLE_BADGE, STATE_BADGE } from "./adminUserBadges";
+import { ROLE_BADGE_TONE, STATE_BADGE_TONE } from "./adminUserBadges";
 import type { AccountState, ListAdminUsersParams, UserRole } from "./api";
 
 /** Same limit as the API, counted in characters. */
 export const MAX_SEARCH_CHARS = 100;
 
-export const ROLES = Object.keys(ROLE_BADGE) as UserRole[];
-export const STATES = Object.keys(STATE_BADGE) as AccountState[];
+export const ROLES = Object.keys(ROLE_BADGE_TONE) as UserRole[];
+export const STATES = Object.keys(STATE_BADGE_TONE) as AccountState[];
 
 export interface AdminUsersCriteria {
   q: string;

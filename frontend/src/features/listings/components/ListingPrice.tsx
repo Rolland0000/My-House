@@ -1,4 +1,6 @@
-import { formatMonthlyRent } from "../../../shared/utils/format";
+import { useTranslation } from "react-i18next";
+import { useFormatters } from "../../../shared/hooks/useFormatters";
+import { PRICE_CURRENCY } from "../../../shared/utils/format";
 
 interface ListingPriceProps {
   price: number;
@@ -7,11 +9,13 @@ interface ListingPriceProps {
 }
 
 function ListingPrice({ price, className, unitClassName }: ListingPriceProps) {
-  const { amount, unit } = formatMonthlyRent(price);
+  const { t } = useTranslation();
+  const { formatPrice } = useFormatters();
 
   return (
     <span className={className}>
-      {amount} <span className={unitClassName}>{unit}</span>
+      {formatPrice(price)}{" "}
+      <span className={unitClassName}>{t("price.perMonth", { currency: PRICE_CURRENCY })}</span>
     </span>
   );
 }

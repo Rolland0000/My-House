@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { Alert, Button, Modal } from "../../../shared/components";
 import { adminUserMutationKey, type AdminUser } from "../api";
@@ -10,6 +11,7 @@ interface DeleteUserActionProps {
 }
 
 function DeleteUserAction({ user }: DeleteUserActionProps) {
+  const { t } = useTranslation(["admin", "common"]);
   const [isOpen, setIsOpen] = useState(false);
   const deletion = useDeleteAdminUser(user.id);
   const isRowBusy = useIsMutating({ mutationKey: adminUserMutationKey(user.id) }) > 0;
@@ -30,40 +32,37 @@ function DeleteUserAction({ user }: DeleteUserActionProps) {
         type="button"
         onClick={handleOpen}
         disabled={isRowBusy}
-        aria-label={`Delete ${user.email}`}
+        aria-label={t("common.deleteLabel", { name: user.email })}
         className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Trash2 className="size-4" aria-hidden="true" />
-        Delete
+        {t("common.delete")}
       </button>
 
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Delete this account?"
+        title={t("users.deleteTitle")}
         footer={
           <>
             <Button variant="secondary" onClick={handleClose} disabled={deletion.isPending}>
-              Cancel
+              {t("common:actions.cancel")}
             </Button>
             <Button
               variant="danger"
               onClick={() => deletion.mutate()}
               isLoading={deletion.isPending}
             >
-              Delete permanently
+              {t("common.deletePermanently")}
             </Button>
           </>
         }
       >
         <p className="mb-2 font-bold break-words text-ink-900">{user.email}</p>
-        <p className="text-sm text-text">
-          This account, its listings, photos and documents will be permanently deleted. This can't
-          be undone.
-        </p>
+        <p className="text-sm text-text">{t("users.deleteText")}</p>
         {deletion.isError && (
           <Alert variant="error" className="mt-4">
-            Couldn't delete the account. Please try again.
+            {t("users.deleteFailed")}
           </Alert>
         )}
       </Modal>

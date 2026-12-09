@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "../utils/cn";
 
@@ -13,14 +14,15 @@ const sizeClasses: Record<NonNullable<SpinnerProps["size"]>, string> = {
   lg: "size-8",
 };
 
-function Spinner({ size = "md", className, label = "Loading…" }: SpinnerProps) {
+function Spinner({ size = "md", className, label }: SpinnerProps) {
+  const { t } = useTranslation();
   return (
     <span role="status" className="inline-flex items-center">
       <LoaderCircle
         aria-hidden="true"
         className={cn("animate-spin text-current", sizeClasses[size], className)}
       />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? t("loading")}</span>
     </span>
   );
 }

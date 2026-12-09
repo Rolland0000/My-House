@@ -92,11 +92,14 @@ describe("toPriceBounds", () => {
 });
 
 describe("formatPriceLabel", () => {
-  it("formats the amount in XAF", () => {
-    expect(formatPriceLabel(50_000)).toBe(`${formatPrice(50_000)} XAF`);
+  it("formats the amount in XAF for the given language", () => {
+    expect(formatPriceLabel(50_000, "fr")).toBe(`${formatPrice(50_000, "fr")} XAF`);
+    expect(formatPriceLabel(50_000, "en")).toBe("50,000 XAF");
   });
 
   it("marks an open-ended amount", () => {
-    expect(formatPriceLabel(PRICE_SLIDER.max, true)).toBe(`${formatPrice(PRICE_SLIDER.max)}+ XAF`);
+    expect(formatPriceLabel(PRICE_SLIDER.max, "fr", true)).toBe(
+      `${formatPrice(PRICE_SLIDER.max, "fr")}+ XAF`
+    );
   });
 });

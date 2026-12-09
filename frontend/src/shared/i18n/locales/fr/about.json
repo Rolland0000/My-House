@@ -1,0 +1,33 @@
+{
+  "title": "À propos de My House",
+  "intro": "My House met en relation les personnes qui cherchent un logement à louer et les propriétaires qui en proposent un, au Cameroun et en Afrique francophone.",
+  "mission": {
+    "title": "Pourquoi My House",
+    "text": "Trouver une location passe souvent par le bouche-à-oreille et des annonces peu fiables. Nous offrons aux propriétaires un espace simple pour publier leurs biens, et aux locataires un moyen clair de les comparer et de joindre directement le propriétaire, sans intermédiaire."
+  },
+  "howItWorks": {
+    "title": "Comment ça marche",
+    "search": {
+      "title": "Recherchez",
+      "text": "Parcourez les annonces ou filtrez par ville, type et prix pour trouver le logement qui vous convient."
+    },
+    "contact": {
+      "title": "Contactez le propriétaire",
+      "text": "Connectez-vous et affichez les numéros du propriétaire pour organiser une visite directement."
+    },
+    "visit": {
+      "title": "Visitez, puis concluez",
+      "text": "Visitez d'abord le bien. L'accord se fait entre vous et le propriétaire."
+    }
+  },
+  "owners": {
+    "title": "Pour les propriétaires",
+    "text": "Les propriétaires sont vérifiés par notre équipe avant de pouvoir publier. Une fois votre compte validé, vous gérez vous-même vos biens, vos photos et leur disponibilité."
+  },
+  "safety": {
+    "title": "Conseils de sécurité",
+    "text": "N'envoyez jamais d'argent avant d'avoir visité le bien. My House ne détient aucune caution et n'est pas partie à l'accord entre le locataire et le propriétaire."
+  },
+  "browseListings": "Voir les annonces",
+  "contactUs": "Nous contacter"
+}

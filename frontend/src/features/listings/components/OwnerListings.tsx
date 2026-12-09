@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { useTranslation } from "react-i18next";
 import { Alert, DimensionRule, EmptyState, Pagination, Skeleton } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { useOwnerListings } from "../hooks/useOwnerListings";
@@ -10,6 +11,7 @@ const CREATE_LISTING_PATH = "/owner/listings/new";
 const SKELETON_ROW_COUNT = 4;
 
 function OwnerListings() {
+  const { t } = useTranslation("listings");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePageParam(searchParams.get("page"));
@@ -28,26 +30,26 @@ function OwnerListings() {
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-ink-900">My properties</h1>
+          <h1 className="text-2xl font-bold text-ink-900">{t("owner.title")}</h1>
           <DimensionRule width={120} className="mt-3.5" />
         </div>
         <Link
           to={CREATE_LISTING_PATH}
           className="rounded-sm border border-brass-600 bg-primary px-4 py-3 text-sm font-semibold text-ink-900 hover:bg-brass-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          + Publish a listing
+          {t("owner.publishListing")}
         </Link>
       </div>
 
       {error && (
-        <Alert variant="error" title="Unable to load your properties">
-          Please try again in a moment.
+        <Alert variant="error" title={t("owner.loadErrorTitle")}>
+          {t("feed.retryLater")}
         </Alert>
       )}
 
       {isPending ? (
         <div role="status">
-          <span className="sr-only">Loading your properties…</span>
+          <span className="sr-only">{t("owner.loading")}</span>
           <ul className="flex flex-col gap-3" aria-hidden="true">
             {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
               <li
@@ -66,10 +68,10 @@ function OwnerListings() {
         </div>
       ) : data && data.pagination.total === 0 ? (
         <EmptyState
-          title="You haven't listed a property yet"
-          description="Create a listing, add photos, then publish it so seekers can find it."
+          title={t("owner.emptyTitle")}
+          description={t("owner.emptyText")}
           primaryAction={{
-            label: "Publish your first listing",
+            label: t("owner.publishFirst"),
             onClick: () => navigate(CREATE_LISTING_PATH),
           }}
         />

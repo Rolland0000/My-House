@@ -1,0 +1,52 @@
+{
+  "page": {
+    "title": "Contact us",
+    "intro": "A question about a listing, your account or the platform? Write to us and we will answer by email.",
+    "detailsTitle": "Our details",
+    "email": "Email",
+    "phone": "Phone",
+    "location": "Location",
+    "hours": "Opening hours",
+    "locationValue": "Douala, Cameroon",
+    "hoursValue": "Monday to Friday, 8:00 – 17:00 (WAT)"
+  },
+  "form": {
+    "title": "Send us a message",
+    "name": "Name",
+    "email": "Email address",
+    "message": "Message",
+    "submit": "Send message",
+    "sentTitle": "Message sent",
+    "sentText": "Thank you. We will reply to the email address you gave.",
+    "rateLimited": "You have already written to us recently. Please try again in a minute.",
+    "sendFailed": "We couldn't send your message. Please try again.",
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "tooLong": "Use at most {{max}} characters.",
+      "emailInvalid": "Enter a valid email address.",
+      "messageTooShort": "Write at least {{min}} characters."
+    }
+  },
+  "reveal": {
+    "signIn": "Sign in to contact",
+    "contactOwner": "Contact the owner",
+    "mainNumber": "Main number",
+    "secondNumber": "Second number",
+    "notFound": "This property is no longer available for contact.",
+    "rateLimited": "You have revealed many numbers recently. Please try again later.",
+    "adminNote": "Administrator accounts can't reveal owner phone numbers.",
+    "loadFailed": "We couldn't load the numbers. Please try again.",
+    "safetyTitle": "Before you contact this owner",
+    "safetyText": "Never send money before visiting the property. My House does not hold deposits and is not a party to your agreement."
+  },
+  "phone": {
+    "call": "Call",
+    "callLabel": "Call {{phone}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy {{phone}}",
+    "copiedLabel": "Copied {{phone}}",
+    "whatsappLabel": "Open WhatsApp chat with {{phone}}",
+    "copyUnavailable": "Copying is not available in this browser. Select the number to copy it."
+  }
+}

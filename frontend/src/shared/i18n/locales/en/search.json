@@ -1,0 +1,36 @@
+{
+  "title": "Search",
+  "filters": "Filters",
+  "bar": {
+    "placeholder": "Title, city, neighborhood, owner…",
+    "label": "Search keywords",
+    "submit": "Search"
+  },
+  "results": {
+    "count_one": "{{count}} property",
+    "count_other": "{{count}} properties",
+    "updating": "Updating results…",
+    "loadErrorTitle": "Unable to load results",
+    "retryLater": "Please try again in a moment.",
+    "emptyPageTitle": "No properties on this page",
+    "goToFirstPage": "Go to page 1",
+    "emptyMatchTitle": "No properties match your search",
+    "emptyMatchText": "Try other words or fewer filters.",
+    "emptyTitle": "No properties available right now",
+    "emptyText": "Check back again soon."
+  },
+  "panel": {
+    "type": "Type",
+    "status": "Status",
+    "city": "City",
+    "neighborhood": "Neighborhood",
+    "clearAll": "Clear all"
+  },
+  "price": {
+    "legend": "Monthly rent (XAF)",
+    "minRent": "Minimum rent",
+    "maxRent": "Maximum rent",
+    "min": "Min",
+    "max": "Max"
+  }
+}

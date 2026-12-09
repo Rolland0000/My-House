@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useToast } from "../../../shared/components";
 import { deleteListing, type ListListingsResult } from "../api";
 import { isAlreadyDeleted } from "../listingDeletion";
@@ -10,6 +11,7 @@ const OWNER_LISTINGS_KEY = ["owner-listings"];
 /** Success is handled in the hook because the row unmounts on success, and `mutate()` callbacks don't fire after that. */
 export function useDeleteListing(id: string) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("listings");
   const { showToast } = useToast();
 
   return useMutation({
@@ -32,7 +34,7 @@ export function useDeleteListing(id: string) {
       if (queryClient.isMutating({ mutationKey: LISTING_STATUS_MUTATION_KEY }) === 0) {
         void queryClient.invalidateQueries({ queryKey: OWNER_LISTINGS_KEY });
       }
-      showToast("Listing deleted.", { variant: "success" });
+      showToast(t("deleteListing.deleted"), { variant: "success" });
     },
   });
 }

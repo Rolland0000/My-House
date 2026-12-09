@@ -1,0 +1,173 @@
+{
+  "type": {
+    "apartment": "Apartment",
+    "studio": "Studio",
+    "house": "House",
+    "room": "Room",
+    "villa": "Villa",
+    "other": "Other"
+  },
+  "availability": {
+    "available": "Available",
+    "unavailable": "Unavailable"
+  },
+  "visibility": {
+    "draft": "Draft",
+    "published": "Published",
+    "hidden": "Hidden — no photos"
+  },
+  "feed": {
+    "title": "Listings",
+    "cityPlaceholder": "City",
+    "cityLabel": "Filter by city",
+    "neighborhoodPlaceholder": "Neighborhood",
+    "neighborhoodLabel": "Filter by neighborhood",
+    "typeLabel": "Filter by property type",
+    "statusLabel": "Filter by status",
+    "allTypes": "All types",
+    "allStatuses": "All statuses",
+    "summary_one": "{{count}} property · page {{page}} of {{totalPages}}",
+    "summary_other": "{{count}} properties · page {{page}} of {{totalPages}}",
+    "loadErrorTitle": "Unable to load listings",
+    "retryLater": "Please try again in a moment.",
+    "emptyFilteredTitle": "No properties match these filters",
+    "emptyFilteredText": "Try fewer filters or check the spelling.",
+    "emptyTitle": "No properties available right now",
+    "emptyText": "Check back again soon.",
+    "clearFilters": "Clear filters"
+  },
+  "detail": {
+    "loading": "Loading listing…",
+    "loadErrorTitle": "Unable to load this listing",
+    "back": "Back to listings",
+    "photoAlt": "Photo {{index}} of {{title}}",
+    "noPhotos": "No photos",
+    "surface": "{{surface}} m²",
+    "rooms_one": "{{count}} room",
+    "rooms_other": "{{count}} rooms",
+    "unavailable": "This property is currently unavailable.",
+    "ownerTitle": "The owner",
+    "ownerRole": "Owner",
+    "otherListings": "See other listings by {{name}}",
+    "otherListingsUnnamed": "See other listings by this owner"
+  },
+  "notFound": {
+    "title": "Listing not found",
+    "text": "This listing doesn't exist, was removed by its owner, or isn't public."
+  },
+  "form": {
+    "create": {
+      "title": "Publish a listing",
+      "intro": "Fill in the details below. The listing is saved as a draft. You'll add photos and publish it from its page.",
+      "submit": "Publish listing"
+    },
+    "edit": {
+      "title": "Edit listing",
+      "intro": "Update the details below. Saving doesn't change whether the listing is published.",
+      "submit": "Save changes"
+    },
+    "title": "Title",
+    "description": "Description",
+    "type": "Type",
+    "typePlaceholder": "Select a type",
+    "price": "Monthly rent (XAF)",
+    "surface": "Surface (m²)",
+    "rooms": "Rooms",
+    "optional": "Optional",
+    "city": "City",
+    "neighborhood": "Neighborhood",
+    "errors": {
+      "required": "This field is required.",
+      "tooShort": "{{min}} characters minimum.",
+      "tooLong": "{{max}} characters maximum.",
+      "wholeNumber": "Must be a whole number.",
+      "belowMin": "At least {{min}}{{unit}}.",
+      "aboveMax": "At most {{max}}{{unit}}.",
+      "server": "This value was rejected. Check it and try again.",
+      "serverField": "{{field}}: this value was rejected."
+    },
+    "requestErrors": {
+      "validationFailed": "Please fix the highlighted fields below.",
+      "roleNotActive": "Your owner access hasn't loaded into this session yet. Sign out and back in, then try again."
+    }
+  },
+  "owner": {
+    "title": "My properties",
+    "publishListing": "+ Publish a listing",
+    "loadErrorTitle": "Unable to load your properties",
+    "loading": "Loading your properties…",
+    "emptyTitle": "You haven't listed a property yet",
+    "emptyText": "Create a listing, add photos, then publish it so seekers can find it.",
+    "publishFirst": "Publish your first listing",
+    "edit": "Edit",
+    "editLabel": "Edit {{title}}",
+    "delete": "Delete",
+    "deleteLabel": "Delete {{title}}",
+    "availabilityOf": "Availability of {{title}}"
+  },
+  "ownerBar": {
+    "editListing": "Edit listing",
+    "managePhotos": "Manage photos",
+    "addPhotosNext": "Next: add photos →",
+    "draftMessage": "Only you can see this listing. Publish it to make it visible to everyone.",
+    "hiddenMessage": "This listing is published but has no photos, so it's hidden from the public.",
+    "draftWithoutPhoto": "Add at least one photo to publish this listing."
+  },
+  "publish": {
+    "button": "Publish",
+    "title": "Publish this listing?",
+    "text": "It will be visible to everyone. Publishing can't be undone: afterwards you can only mark it unavailable or delete it.",
+    "failed": "Couldn't publish the listing. Please try again.",
+    "published": "Listing published.",
+    "photoRequired": "Add at least one photo before publishing."
+  },
+  "deleteListing": {
+    "title": "Delete this listing?",
+    "text": "This listing and all its photos will be permanently deleted. This can't be undone.",
+    "confirm": "Delete permanently",
+    "failed": "Couldn't delete the listing. Please try again.",
+    "deleted": "Listing deleted."
+  },
+  "status": {
+    "gone": "This listing no longer exists.",
+    "failed": "Couldn't update the availability. Please try again."
+  },
+  "photos": {
+    "back": "Back to listing",
+    "title": "Photos",
+    "empty": "No photos yet. The first photo you add becomes the cover.",
+    "alt": "Photo {{index}} of {{title}}",
+    "dropzone": "Drag photos here, or click to choose them",
+    "hint": "JPEG, PNG, or WebP · {{size}} MB max per photo · {{max}} photos max",
+    "limitReached": "You've reached the {{max}}-photo limit.",
+    "limitReachedDelete": "You've reached the {{max}}-photo limit. Delete a photo to add another.",
+    "rejectedFile": "<name>{{name}}</name>: {{message}}",
+    "skipped_one": "{{count}} file was not uploaded: a listing can have {{max}} photos at most.",
+    "skipped_other": "{{count}} files were not uploaded: a listing can have {{max}} photos at most.",
+    "moved": "Photo moved to position {{position}} of {{total}}.",
+    "finish": "Finish",
+    "cover": "Cover",
+    "makeCover": "Make cover",
+    "coverFailed": "Couldn't change the cover. Please try again.",
+    "moveEarlier": "Move photo {{position}} earlier",
+    "moveLater": "Move photo {{position}} later",
+    "deleteLabel": "Delete {{alt}}",
+    "previewAlt": "Preview of {{name}}",
+    "uploading": "Uploading {{name}}…",
+    "remove": "Remove",
+    "coverRequired": "Choose another cover before deleting this photo.",
+    "orderConflict": "Your photos changed elsewhere. They've been reloaded.",
+    "orderFailed": "Couldn't save the new order. Please try again.",
+    "deleteTitle": "Delete this photo?",
+    "deleteText": "This photo will be permanently deleted.",
+    "deleteConfirm": "Delete photo",
+    "deleteFailed": "Couldn't delete the photo. Please try again.",
+    "problems": {
+      "format": "Unsupported format. Choose a JPEG, PNG, or WebP image.",
+      "size": "Image too large. Maximum size is {{size}} MB.",
+      "quota": "This listing already has {{max}} photos.",
+      "listingGone": "This listing no longer exists.",
+      "generic": "Upload failed. Please try again."
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "brand": {
+    "admin": "ADMIN"
+  },
+  "loading": "Loading…",
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "save": "Save",
+    "delete": "Delete",
+    "back": "Back"
+  },
+  "language": {
+    "switcherLabel": "Language: {{language}}. Change language",
+    "menuLabel": "Choose a language",
+    "short": {
+      "en": "EN",
+      "fr": "FR"
+    },
+    "name": {
+      "en": "English",
+      "fr": "Français"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "listings": "Listings",
+    "search": "Search",
+    "about": "About",
+    "contact": "Contact",
+    "myProperties": "My properties",
+    "logIn": "Log in",
+    "postProperty": "Post a property",
+    "addProperty": "Add a property",
+    "becomeOwner": "Become an owner",
+    "ownerRequestPending": "Owner request pending",
+    "verifiedOwner": "Verified owner",
+    "adminDashboard": "Admin dashboard",
+    "myProfile": "My profile",
+    "signOut": "Sign out",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "userMenu": "Account menu",
+    "admin": {
+      "ownerRequests": "Owner requests",
+      "users": "Users",
+      "properties": "Properties"
+    }
+  },
+  "footer": {
+    "tagline": "Direct contact between owners and renters, across France and French-speaking Africa.",
+    "explore": "Explore",
+    "company": "Company",
+    "owners": "Owners",
+    "legal": "Legal",
+    "becomeVerifiedOwner": "Become a verified owner",
+    "legalNotice": "Legal notice",
+    "termsOfUse": "Terms of use",
+    "reportListing": "Report a listing",
+    "copyright": "© {{year}} My House. All prices in {{currency}}."
+  },
+  "price": {
+    "perMonth": "{{currency}} / month"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "toast": {
+    "close": "Close notification"
+  },
+  "dropzone": {
+    "label": "Drag and drop a file here, or click to select"
+  },
+  "filterChip": {
+    "remove": "Remove filter: {{label}}",
+    "ownerListings": "Listings by {{name}}",
+    "ownerListingsUnnamed": "Listings by this owner"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "ACCOUNT_SUSPENDED": "This account has been suspended.",
+    "ADMIN_ACCOUNT_PROTECTED": "An administrator account can't be changed this way.",
+    "ADMIN_LOGIN_LOCKED": "Too many failed attempts. Try again later.",
+    "BAD_REQUEST": "Some fields are missing or invalid.",
+    "CONTACT_RATE_LIMITED": "You've reached the limit for now. Try again later.",
+    "COVER_PHOTO_REQUIRED": "Choose another cover before deleting this photo.",
+    "DATABASE_ERROR": "Something went wrong on our side. Please try again.",
+    "EMAIL_ALREADY_EXISTS": "An account already exists with this email.",
+    "FORBIDDEN": "You don't have access to this action.",
+    "INTERNAL_SERVER_ERROR": "Something went wrong on our side. Please try again.",
+    "INVALID_CREDENTIALS": "Incorrect email or password.",
+    "INVALID_DOCUMENT": "One of the documents is invalid.",
+    "INVALID_FILE": "Unsupported file format.",
+    "INVALID_PATH_PARAM": "This link is invalid.",
+    "INVALID_QUERY_PARAM": "Some filters are invalid.",
+    "LISTING_NOT_FOUND": "This listing no longer exists.",
+    "MEDIA_NOT_FOUND": "This photo no longer exists.",
+    "MEDIA_ORDER_CONFLICT": "Your photos changed elsewhere. They've been reloaded.",
+    "MEDIA_QUOTA_EXCEEDED": "This listing has reached its photo limit.",
+    "NOT_AN_OWNER": "This account is not an owner.",
+    "OTP_INVALID": "This code is incorrect or has expired.",
+    "OTP_RATE_LIMITED": "Too many code requests. Try again later.",
+    "OWNER_REQUEST_ALREADY_PENDING": "You already have a request pending review.",
+    "OWNER_REQUEST_ALREADY_REVIEWED": "This request has already been decided.",
+    "OWNER_REQUEST_DOCUMENT_NOT_FOUND": "This document no longer exists.",
+    "OWNER_REQUEST_NOT_FOUND": "This request no longer exists.",
+    "PAYLOAD_TOO_LARGE": "The file is too large.",
+    "PHOTO_REQUIRED": "Add at least one photo first.",
+    "RATE_LIMITED": "Too many attempts. Try again later.",
+    "REQUEST_TIMEOUT": "The request took too long. Please try again.",
+    "STORAGE_ERROR": "Something went wrong on our side. Please try again.",
+    "STORAGE_KEY_NOT_FOUND": "This file no longer exists.",
+    "TEMPLATE_RENDER_ERROR": "Something went wrong on our side. Please try again.",
+    "TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "UNAUTHORIZED": "Please sign in again.",
+    "USER_NOT_FOUND": "This account no longer exists.",
+    "VALIDATION_FAILED": "Some fields are invalid. Check the form and try again."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "maxLength": "{{max}} characters maximum."
+  }
+}

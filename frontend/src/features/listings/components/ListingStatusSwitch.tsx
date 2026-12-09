@@ -1,7 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { cn } from "../../../shared/utils/cn";
 import type { ListingStatus } from "../api";
-import { AVAILABILITY_BADGE } from "../labels";
+import { useListingLabels } from "../labels";
 
 const STATUSES: ListingStatus[] = ["available", "unavailable"];
 
@@ -25,13 +26,15 @@ function ListingStatusSwitch({
   isPending,
   onChange,
 }: ListingStatusSwitchProps) {
+  const { t } = useTranslation("listings");
+  const labels = useListingLabels();
   return (
     // aria-disabled rather than `disabled`: disabling the focused radio sends keyboard focus to <body>.
     <fieldset
       aria-disabled={isPending}
       className="flex rounded-sm border border-border text-xs font-semibold aria-disabled:opacity-60"
     >
-      <legend className="sr-only">Availability of {listingTitle}</legend>
+      <legend className="sr-only">{t("owner.availabilityOf", { title: listingTitle })}</legend>
       {STATUSES.map((value) => (
         <label
           key={value}
@@ -55,7 +58,7 @@ function ListingStatusSwitch({
           />
           {/* Shows the selection without relying on color. */}
           {status === value && <Check className="size-3.5" aria-hidden="true" />}
-          {AVAILABILITY_BADGE[value].label}
+          {labels.availability(value)}
         </label>
       ))}
     </fieldset>

@@ -18,28 +18,30 @@ describe("validateContactMessage", () => {
   });
 
   it("asks for a name, and bounds its length", () => {
-    expect(validateContactMessage({ ...VALID, name: "  " }).name).toBeDefined();
+    expect(validateContactMessage({ ...VALID, name: "  " }).name).toBe("nameRequired");
     expect(
       validateContactMessage({ ...VALID, name: "a".repeat(NAME_MAX_CHARS) }).name
     ).toBeUndefined();
-    expect(
-      validateContactMessage({ ...VALID, name: "a".repeat(NAME_MAX_CHARS + 1) }).name
-    ).toBeDefined();
+    expect(validateContactMessage({ ...VALID, name: "a".repeat(NAME_MAX_CHARS + 1) }).name).toBe(
+      "tooLong"
+    );
   });
 
   it("rejects an address without a domain", () => {
     for (const email of ["", "awa", "awa@", "awa@example", "a b@example.com"]) {
-      expect(validateContactMessage({ ...VALID, email }).email).toBeDefined();
+      expect(validateContactMessage({ ...VALID, email }).email).toBe("emailInvalid");
     }
   });
 
   it("bounds the message length in characters, after trimming", () => {
-    expect(validateContactMessage({ ...VALID, message: "   short   " }).message).toBeDefined();
+    expect(validateContactMessage({ ...VALID, message: "   short   " }).message).toBe(
+      "messageTooShort"
+    );
     expect(
       validateContactMessage({ ...VALID, message: "é".repeat(MESSAGE_MAX_CHARS) }).message
     ).toBeUndefined();
     expect(
       validateContactMessage({ ...VALID, message: "é".repeat(MESSAGE_MAX_CHARS + 1) }).message
-    ).toBeDefined();
+    ).toBe("tooLong");
   });
 });

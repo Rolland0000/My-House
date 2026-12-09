@@ -2,15 +2,10 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../../shared/api/client";
 import { MAX_IMAGE_SIZE_BYTES } from "../../shared/api/constants";
 import {
-  FORMAT_MESSAGE,
-  GENERIC_UPLOAD_MESSAGE,
-  LISTING_GONE_MESSAGE,
-  QUOTA_MESSAGE,
-  SIZE_MESSAGE,
   freePhotoSlots,
   isCoverRequiredError,
   isMediaOrderConflict,
-  photoUploadErrorMessage,
+  photoUploadProblem,
   planPhotoSelection,
 } from "./listingPhotos";
 
@@ -73,33 +68,27 @@ describe("planPhotoSelection", () => {
   });
 });
 
-describe("photoUploadErrorMessage", () => {
+describe("photoUploadProblem", () => {
   it("maps INVALID_FILE to the format message", () => {
-    expect(photoUploadErrorMessage(new ApiError(422, "INVALID_FILE", "x"))).toBe(FORMAT_MESSAGE);
+    expect(photoUploadProblem(new ApiError(422, "INVALID_FILE", "x"))).toBe("format");
   });
 
   it("maps a 413 to the size message, with or without an error code", () => {
-    expect(photoUploadErrorMessage(new ApiError(413, "PAYLOAD_TOO_LARGE", "x"))).toBe(SIZE_MESSAGE);
-    expect(photoUploadErrorMessage(new ApiError(413, "UNKNOWN_ERROR", "x"))).toBe(SIZE_MESSAGE);
+    expect(photoUploadProblem(new ApiError(413, "PAYLOAD_TOO_LARGE", "x"))).toBe("size");
+    expect(photoUploadProblem(new ApiError(413, "UNKNOWN_ERROR", "x"))).toBe("size");
   });
 
   it("maps MEDIA_QUOTA_EXCEEDED to the quota message", () => {
-    expect(photoUploadErrorMessage(new ApiError(409, "MEDIA_QUOTA_EXCEEDED", "x"))).toBe(
-      QUOTA_MESSAGE
-    );
+    expect(photoUploadProblem(new ApiError(409, "MEDIA_QUOTA_EXCEEDED", "x"))).toBe("quota");
   });
 
   it("maps a 404 to the listing-gone message", () => {
-    expect(photoUploadErrorMessage(new ApiError(404, "LISTING_NOT_FOUND", "x"))).toBe(
-      LISTING_GONE_MESSAGE
-    );
+    expect(photoUploadProblem(new ApiError(404, "LISTING_NOT_FOUND", "x"))).toBe("listingGone");
   });
 
   it("falls back to a generic message for a network error or an unmapped code", () => {
-    expect(photoUploadErrorMessage(new TypeError("Failed to fetch"))).toBe(GENERIC_UPLOAD_MESSAGE);
-    expect(photoUploadErrorMessage(new ApiError(500, "INTERNAL_ERROR", "raw text"))).toBe(
-      GENERIC_UPLOAD_MESSAGE
-    );
+    expect(photoUploadProblem(new TypeError("Failed to fetch"))).toBe("generic");
+    expect(photoUploadProblem(new ApiError(500, "INTERNAL_ERROR", "raw text"))).toBe("generic");
   });
 });
 

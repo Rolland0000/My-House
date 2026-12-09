@@ -29,6 +29,9 @@ export type { FormFieldProps } from "./FormField";
 export { Input } from "./Input";
 export type { InputProps } from "./Input";
 
+export { LanguageSwitcher } from "./LanguageSwitcher";
+export type { LanguageSwitcherProps, LanguageSwitcherTone } from "./LanguageSwitcher";
+
 export { Modal } from "./Modal";
 export type { ModalProps, ModalSize } from "./Modal";
 

@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isNotFound } from "../../../shared/api/client";
+import { useTranslation } from "react-i18next";
 import { useToast } from "../../../shared/components";
 import { withoutRow } from "../../../shared/utils/paginatedRows";
 import {
   ADMIN_QUERY_ROOT,
   ADMIN_USERS_KEY,
-  USER_GONE_MESSAGE,
   adminUserMutationKey,
   deleteAdminUser,
   type AdminUsersResult,
@@ -14,6 +14,7 @@ import {
 /** Results are handled in the hook because the row unmounts, and `mutate()` callbacks don't fire after that. */
 export function useDeleteAdminUser(id: string) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("admin");
   const { showToast } = useToast();
 
   function removeRow() {
@@ -30,12 +31,12 @@ export function useDeleteAdminUser(id: string) {
     retry: false,
     onSuccess: () => {
       removeRow();
-      showToast("Account deleted.", { variant: "success" });
+      showToast(t("users.deleted"), { variant: "success" });
     },
     onError: (error) => {
       if (!isNotFound(error)) return;
       removeRow();
-      showToast(USER_GONE_MESSAGE, { variant: "error" });
+      showToast(t("users.gone"), { variant: "error" });
     },
   });
 }

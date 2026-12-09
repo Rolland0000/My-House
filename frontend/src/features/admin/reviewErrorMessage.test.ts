@@ -1,23 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../shared/api/client";
-import { reviewErrorMessage } from "./reviewErrorMessage";
+import { isAlreadyReviewed } from "./reviewErrorMessage";
 
-describe("reviewErrorMessage", () => {
-  it("maps a 409 conflict to the already-decided message", () => {
-    const error = new ApiError(409, "OWNER_REQUEST_ALREADY_REVIEWED", "conflict");
-    expect(reviewErrorMessage(error)).toBe(
-      "This request was already decided by another admin — status refreshed below."
+describe("isAlreadyReviewed", () => {
+  it("recognizes the 409 conflict", () => {
+    expect(isAlreadyReviewed(new ApiError(409, "OWNER_REQUEST_ALREADY_REVIEWED", "conflict"))).toBe(
+      true
     );
   });
 
-  it("falls back to a generic message for any other ApiError", () => {
-    const error = new ApiError(500, "INTERNAL_ERROR", "boom");
-    expect(reviewErrorMessage(error)).toBe("Something went wrong. Please try again.");
-  });
-
-  it("falls back to a generic message for a non-ApiError value", () => {
-    expect(reviewErrorMessage(new Error("network down"))).toBe(
-      "Something went wrong. Please try again."
-    );
+  it("rejects any other error", () => {
+    expect(isAlreadyReviewed(new ApiError(500, "INTERNAL_ERROR", "boom"))).toBe(false);
+    expect(isAlreadyReviewed(new Error("network down"))).toBe(false);
   });
 });

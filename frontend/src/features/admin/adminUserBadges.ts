@@ -1,22 +1,18 @@
 import type { BadgeTone } from "../../shared/components";
 import type { AccountState, UserRole } from "./api";
 
-interface BadgeSpec {
-  tone: BadgeTone;
-  label: string;
-}
-
-export const ROLE_BADGE: Record<UserRole, BadgeSpec> = {
-  seeker: { tone: "neutral", label: "Seeker" },
-  owner: { tone: "brass", label: "Owner" },
-  admin: { tone: "warning", label: "Admin" },
+/** Labels are under `admin:role` and `admin:accountState`. */
+export const ROLE_BADGE_TONE: Record<UserRole, BadgeTone> = {
+  seeker: "neutral",
+  owner: "brass",
+  admin: "warning",
 };
 
-export const STATE_BADGE: Record<AccountState, BadgeSpec> = {
-  active: { tone: "success", label: "Active" },
-  suspended: { tone: "error", label: "Suspended" },
+export const STATE_BADGE_TONE: Record<AccountState, BadgeTone> = {
+  active: "success",
+  suspended: "error",
 };
 
-export function userStateBadge(isActive: boolean) {
-  return STATE_BADGE[isActive ? "active" : "suspended"];
+export function userState(isActive: boolean): AccountState {
+  return isActive ? "active" : "suspended";
 }

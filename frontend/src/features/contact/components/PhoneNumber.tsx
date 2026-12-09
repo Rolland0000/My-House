@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, Copy, MessageCircle, Phone } from "lucide-react";
 import { Button, buttonClasses } from "../../../shared/components";
 import { telHref, whatsappHref } from "../phoneLinks";
@@ -15,6 +16,7 @@ interface PhoneNumberProps {
 }
 
 function PhoneNumber({ label, phone }: PhoneNumberProps) {
+  const { t } = useTranslation("contact");
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const whatsapp = whatsappHref(phone);
   const copied = copyState === "copied";
@@ -43,16 +45,20 @@ function PhoneNumber({ label, phone }: PhoneNumberProps) {
         <p className="select-all text-lg font-semibold text-ink-900">{phone}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href={telHref(phone)} aria-label={`Call ${phone}`} className={actionLinkClasses}>
+        <a
+          href={telHref(phone)}
+          aria-label={t("phone.callLabel", { phone })}
+          className={actionLinkClasses}
+        >
           <Phone className="size-4" aria-hidden="true" />
-          Call
+          {t("phone.call")}
         </a>
         <Button
           type="button"
           variant="secondary"
           size="sm"
           onClick={copy}
-          aria-label={copied ? `Copied ${phone}` : `Copy ${phone}`}
+          aria-label={copied ? t("phone.copiedLabel", { phone }) : t("phone.copyLabel", { phone })}
           leftIcon={
             copied ? (
               <Check className="size-4" aria-hidden="true" />
@@ -61,14 +67,14 @@ function PhoneNumber({ label, phone }: PhoneNumberProps) {
             )
           }
         >
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("phone.copied") : t("phone.copy")}
         </Button>
         {whatsapp && (
           <a
             href={whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Open WhatsApp chat with ${phone}`}
+            aria-label={t("phone.whatsappLabel", { phone })}
             className={actionLinkClasses}
           >
             <MessageCircle className="size-4" aria-hidden="true" />
@@ -77,9 +83,7 @@ function PhoneNumber({ label, phone }: PhoneNumberProps) {
         )}
       </div>
       {copyState === "failed" && (
-        <p className="text-sm text-error-text">
-          Copying is not available in this browser. Select the number to copy it.
-        </p>
+        <p className="text-sm text-error-text">{t("phone.copyUnavailable")}</p>
       )}
     </div>
   );

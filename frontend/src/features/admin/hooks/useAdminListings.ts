@@ -7,8 +7,6 @@ import {
   type ListAdminListingsParams,
 } from "../api";
 
-export const LISTING_GONE_MESSAGE = "This property no longer exists";
-
 export function useAdminListings(params: ListAdminListingsParams) {
   return useQuery({
     queryKey: adminListingsQueryKey(params),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../shared/api/constants";
-import { REQUIRED_MESSAGE, serverFieldError, validate } from "./profileValidation";
+import { serverFieldError, validate } from "./profileValidation";
 
 describe("validate", () => {
   it("passes with a last name and a phone", () => {
@@ -8,34 +8,33 @@ describe("validate", () => {
   });
 
   it("requires a last name", () => {
-    expect(validate("Jane", "", "0700000000")).toEqual({ lastName: REQUIRED_MESSAGE });
+    expect(validate("Jane", "", "0700000000")).toEqual({ lastName: "required" });
   });
 
   it("requires a phone", () => {
-    expect(validate("Jane", "Doe", "")).toEqual({ phone: REQUIRED_MESSAGE });
+    expect(validate("Jane", "Doe", "")).toEqual({ phone: "required" });
   });
 
   it("rejects a first name over the max length", () => {
     const errors = validate("a".repeat(MAX_NAME_LENGTH + 1), "Doe", "0700000000");
-    expect(errors.firstName).toBeDefined();
+    expect(errors.firstName).toBe("tooLong");
   });
 
   it("rejects a phone over the max length", () => {
     const errors = validate("Jane", "Doe", "0".repeat(MAX_PHONE_LENGTH + 1));
-    expect(errors.phone).toBeDefined();
+    expect(errors.phone).toBe("tooLong");
   });
 });
 
 describe("serverFieldError", () => {
   it("maps a last_name 'required' error to the last name field", () => {
     const result = serverFieldError("last_name is a required field");
-    expect(result).toEqual({ field: "lastName", text: REQUIRED_MESSAGE });
+    expect(result).toEqual({ field: "lastName", error: "required" });
   });
 
   it("maps a phone 'at most' error to a max-length message on the phone field", () => {
     const result = serverFieldError(`phone must be at most ${MAX_PHONE_LENGTH} characters`);
-    expect(result?.field).toBe("phone");
-    expect(result?.text).toContain(String(MAX_PHONE_LENGTH));
+    expect(result).toEqual({ field: "phone", error: "tooLong" });
   });
 
   it("returns null for a message naming no known field", () => {

@@ -1,5 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { Alert, Button, Modal } from "../../../shared/components";
-import { COVER_REQUIRED_MESSAGE, isCoverRequiredError } from "../listingPhotos";
+import { isCoverRequiredError } from "../listingPhotos";
 
 interface DeletePhotoModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface DeletePhotoModalProps {
 }
 
 function DeletePhotoModal({ isOpen, isPending, error, onConfirm, onClose }: DeletePhotoModalProps) {
+  const { t } = useTranslation(["listings", "common"]);
   function handleClose() {
     if (isPending) return;
     onClose();
@@ -19,25 +21,23 @@ function DeletePhotoModal({ isOpen, isPending, error, onConfirm, onClose }: Dele
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Delete this photo?"
+      title={t("photos.deleteTitle")}
       size="sm"
       footer={
         <>
           <Button variant="secondary" onClick={handleClose} disabled={isPending}>
-            Cancel
+            {t("common:actions.cancel")}
           </Button>
           <Button variant="danger" onClick={onConfirm} isLoading={isPending}>
-            Delete photo
+            {t("photos.deleteConfirm")}
           </Button>
         </>
       }
     >
-      <p className="text-sm text-text">This photo will be permanently deleted.</p>
+      <p className="text-sm text-text">{t("photos.deleteText")}</p>
       {Boolean(error) && (
         <Alert variant="error" className="mt-4">
-          {isCoverRequiredError(error)
-            ? COVER_REQUIRED_MESSAGE
-            : "Couldn't delete the photo. Please try again."}
+          {isCoverRequiredError(error) ? t("photos.coverRequired") : t("photos.deleteFailed")}
         </Alert>
       )}
     </Modal>

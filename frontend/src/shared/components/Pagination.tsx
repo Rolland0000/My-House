@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "../utils/cn";
 import { getPageItems } from "../utils/pagination";
@@ -21,15 +22,16 @@ function Pagination({
   siblingCount = 1,
   className,
 }: PaginationProps) {
+  const { t } = useTranslation();
   if (totalPages <= 1) return null;
 
   const items = getPageItems(page, totalPages, siblingCount);
 
   return (
-    <nav aria-label="Pagination" className={cn("flex items-center gap-1", className)}>
+    <nav aria-label={t("pagination.label")} className={cn("flex items-center gap-1", className)}>
       <button
         type="button"
-        aria-label="Previous page"
+        aria-label={t("pagination.previous")}
         className={navButtonClasses}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
@@ -65,7 +67,7 @@ function Pagination({
 
       <button
         type="button"
-        aria-label="Next page"
+        aria-label={t("pagination.next")}
         className={navButtonClasses}
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}

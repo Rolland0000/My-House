@@ -1,21 +1,20 @@
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../shared/api/constants";
 
-export interface ProfileFieldErrors {
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-}
+type ProfileField = "firstName" | "lastName" | "phone";
 
-const FIELDS_BY_SERVER_NAME: [string, keyof ProfileFieldErrors][] = [
+/** Translated as `common:validation.required` / `common:validation.maxLength`. */
+export type ProfileFieldError = "required" | "tooLong";
+
+export type ProfileFieldErrors = Partial<Record<ProfileField, ProfileFieldError>>;
+
+const FIELDS_BY_SERVER_NAME: [string, ProfileField][] = [
   ["first_name", "firstName"],
   ["last_name", "lastName"],
   ["phone", "phone"],
 ];
 
-export const REQUIRED_MESSAGE = "This field is required.";
-
-function maxLengthMessage(field: keyof ProfileFieldErrors): string {
-  return `${field === "phone" ? MAX_PHONE_LENGTH : MAX_NAME_LENGTH} characters maximum.`;
+export function maxLengthOf(field: ProfileField): number {
+  return field === "phone" ? MAX_PHONE_LENGTH : MAX_NAME_LENGTH;
 }
 
 /** Maps a server 400 back onto the field it names, restated in the form's own
@@ -24,24 +23,24 @@ function maxLengthMessage(field: keyof ProfileFieldErrors): string {
  *  mislabelled field error. */
 export function serverFieldError(
   message: string
-): { field: keyof ProfileFieldErrors; text: string } | null {
+): { field: ProfileField; error: ProfileFieldError } | null {
   const match = FIELDS_BY_SERVER_NAME.find(([name]) => message.includes(name));
   if (!match) return null;
   const [, field] = match;
 
-  if (message.includes("at most")) return { field, text: maxLengthMessage(field) };
+  if (message.includes("at most")) return { field, error: "tooLong" };
   if (message.includes("required") || message.includes("missing field")) {
-    return { field, text: REQUIRED_MESSAGE };
+    return { field, error: "required" };
   }
   return null;
 }
 
 export function validate(firstName: string, lastName: string, phone: string): ProfileFieldErrors {
   const errors: ProfileFieldErrors = {};
-  if (firstName.trim().length > MAX_NAME_LENGTH) errors.firstName = maxLengthMessage("firstName");
-  if (!lastName.trim()) errors.lastName = REQUIRED_MESSAGE;
-  else if (lastName.trim().length > MAX_NAME_LENGTH) errors.lastName = maxLengthMessage("lastName");
-  if (!phone.trim()) errors.phone = REQUIRED_MESSAGE;
-  else if (phone.trim().length > MAX_PHONE_LENGTH) errors.phone = maxLengthMessage("phone");
+  if (firstName.trim().length > MAX_NAME_LENGTH) errors.firstName = "tooLong";
+  if (!lastName.trim()) errors.lastName = "required";
+  else if (lastName.trim().length > MAX_NAME_LENGTH) errors.lastName = "tooLong";
+  if (!phone.trim()) errors.phone = "required";
+  else if (phone.trim().length > MAX_PHONE_LENGTH) errors.phone = "tooLong";
   return errors;
 }

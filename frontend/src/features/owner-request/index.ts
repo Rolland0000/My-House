@@ -4,6 +4,7 @@
 
 export { useSubmitOwnerRequest } from "./hooks/useSubmitOwnerRequest";
 export { useOwnerRequestStatus } from "./hooks/useOwnerRequestStatus";
+export { useOwnerRequestStatusText } from "./hooks/useOwnerRequestStatusText";
 export {
   submitOwnerRequest,
   getOwnerRequestStatus,

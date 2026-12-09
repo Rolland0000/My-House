@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { cn } from "../utils/cn";
 
@@ -24,6 +25,7 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalProps) {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // Escape closes; Tab is trapped inside the dialog so focus never escapes to
@@ -94,7 +96,7 @@ function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalP
           )}
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("actions.close")}
             onClick={onClose}
             className="ml-auto rounded-sm text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >

@@ -15,7 +15,12 @@ export { useUpdateListing } from "./hooks/useUpdateListing";
 export { useOwnerListings } from "./hooks/useOwnerListings";
 
 export { listingVisibility, type ListingVisibility } from "./listingVisibility";
-export { typeLabels, AVAILABILITY_BADGE, LISTING_STATUSES } from "./labels";
+export {
+  LISTING_TYPES,
+  LISTING_STATUSES,
+  AVAILABILITY_BADGE_TONE,
+  useListingLabels,
+} from "./labels";
 export { PRICE_MAX } from "./listingFormValidation";
 export { removeOwnerScopedQueries } from "./removeOwnerScopedQueries";
 export { invalidatePublicListingQueries } from "./invalidatePublicListingQueries";

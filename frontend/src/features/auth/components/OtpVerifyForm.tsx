@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { Alert, Button } from "../../../shared/components";
 import { ApiError, isAccountSuspended } from "../../../shared/api/client";
@@ -7,7 +8,6 @@ import { formatCountdown } from "../../../shared/utils/format";
 import { useOtpRequest } from "../hooks/useOtpRequest";
 import { useOtpVerify } from "../hooks/useOtpVerify";
 import {
-  ACCOUNT_SUSPENDED_MESSAGE,
   OTP_CODE_LENGTH,
   OTP_RATE_LIMIT_COOLDOWN_SECONDS,
   OTP_RESEND_INITIAL_COOLDOWN_SECONDS,
@@ -26,6 +26,7 @@ function emptyCode(): string[] {
 }
 
 function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
+  const { t } = useTranslation("auth");
   const [code, setCode] = useState<string[]>(emptyCode);
   const [justVerified, setJustVerified] = useState(false);
   const verifyOtp = useOtpVerify();
@@ -68,8 +69,8 @@ function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
           <Check className="size-4 text-ink-900" strokeWidth={3} aria-hidden="true" />
         </span>
         <div>
-          <p className="font-semibold text-ink-900">Email confirmed</p>
-          <p className="text-sm text-text-muted">Taking you to the next step…</p>
+          <p className="font-semibold text-ink-900">{t("verify.confirmed")}</p>
+          <p className="text-sm text-text-muted">{t("verify.nextStep")}</p>
         </div>
       </div>
     );
@@ -93,29 +94,30 @@ function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
         onClick={onBack}
         className="self-start text-sm text-text-muted hover:text-text"
       >
-        ← Edit email
+        {t("verify.editEmail")}
       </button>
 
       <div>
-        <h1 className="text-[22px] font-bold text-ink-900">Check your inbox</h1>
+        <h1 className="text-[22px] font-bold text-ink-900">{t("verify.title")}</h1>
         <p className="text-sm text-text-muted">
-          Code sent to <span className="font-semibold text-text">{email}</span>
+          <Trans
+            t={t}
+            i18nKey="verify.codeSentTo"
+            values={{ email }}
+            components={{ strong: <span className="font-semibold text-text" /> }}
+          />
         </p>
       </div>
 
-      {isInvalid && (
-        <Alert variant="error">
-          Invalid or expired code. Check the code you received by email, or request a new one.
-        </Alert>
-      )}
+      {isInvalid && <Alert variant="error">{t("verify.invalidCode")}</Alert>}
 
       {isAccountSuspended(verifyOtp.error) && (
-        <Alert variant="error">{ACCOUNT_SUSPENDED_MESSAGE}</Alert>
+        <Alert variant="error">{t("accountSuspended")}</Alert>
       )}
 
       {isResendRateLimited && (
         <Alert variant="warning">
-          Too many resend requests. Try again in {formatCountdown(resendCooldown)}.
+          {t("verify.tooManyResends", { time: formatCountdown(resendCooldown) })}
         </Alert>
       )}
 
@@ -133,18 +135,20 @@ function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
         isLoading={verifyOtp.isPending}
         disabled={code.some((digit) => !digit)}
       >
-        Verify
+        {t("verify.submit")}
       </Button>
 
       <p className="text-sm text-text-muted">
-        Didn't receive anything?{" "}
+        {t("verify.noCode")}{" "}
         <button
           type="button"
           onClick={handleResend}
           disabled={resendDisabled}
           className="font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {resendCooldown > 0 ? `Resend code (${formatCountdown(resendCooldown)})` : "Resend code"}
+          {resendCooldown > 0
+            ? t("verify.resendIn", { time: formatCountdown(resendCooldown) })
+            : t("verify.resend")}
         </button>
       </p>
     </div>

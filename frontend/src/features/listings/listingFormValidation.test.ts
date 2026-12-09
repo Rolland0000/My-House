@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "../../shared/api/client";
 import type { ListingDetail } from "./api";
 import {
-  GENERIC_ERROR_MESSAGE,
-  ROLE_NOT_ACTIVE_MESSAGE,
-  VALIDATION_FAILED_MESSAGE,
   integerFieldRule,
   listingDetailToFormValues,
+  listingRequestProblem,
   normalizePlaceName,
   placeNameFieldRule,
-  requestErrorMessage,
   serverFieldToFormField,
   toListingPayload,
   trimmedTextFieldRule,
@@ -125,7 +122,7 @@ describe("listingDetailToFormValues", () => {
 });
 
 describe("integerFieldRule", () => {
-  const rule = integerFieldRule(1, 100, " m²");
+  const rule = integerFieldRule(1, 100);
 
   it("accepts an empty (NaN) value", () => {
     expect(rule.validate(NaN)).toBe(true);
@@ -136,31 +133,31 @@ describe("integerFieldRule", () => {
   });
 
   it("rejects a non-integer value", () => {
-    expect(rule.validate(35.5)).toBe("Must be a whole number.");
+    expect(rule.validate(35.5)).toBe("wholeNumber");
   });
 
-  it("formats bound messages with the given unit", () => {
-    expect(rule.min.message).toBe("At least 1 m².");
-    expect(rule.max.message).toBe("At most 100 m².");
+  it("carries the bounds and their error codes", () => {
+    expect(rule.min).toEqual({ value: 1, message: "belowMin" });
+    expect(rule.max).toEqual({ value: 100, message: "aboveMax" });
   });
 });
 
 describe("trimmedTextFieldRule", () => {
-  const rule = trimmedTextFieldRule("Title", 5, 10);
+  const rule = trimmedTextFieldRule(5, 10);
 
   it("requires a value", () => {
-    expect(rule.required).toBe("Title is required.");
+    expect(rule.required).toBe("required");
   });
 
   it("rejects a value made only of whitespace", () => {
-    expect(rule.validate("     ")).toBe("Title is required.");
+    expect(rule.validate("     ")).toBe("required");
   });
 
   it("checks both bounds on the trimmed length", () => {
-    expect(rule.validate("  abcd  ")).toBe("5 characters minimum.");
+    expect(rule.validate("  abcd  ")).toBe("tooShort");
     expect(rule.validate("  abcde  ")).toBe(true);
     expect(rule.validate("a".repeat(10))).toBe(true);
-    expect(rule.validate("a".repeat(11))).toBe("10 characters maximum.");
+    expect(rule.validate("a".repeat(11))).toBe("tooLong");
   });
 
   it("counts characters, not UTF-16 units", () => {
@@ -170,14 +167,18 @@ describe("trimmedTextFieldRule", () => {
 });
 
 describe("placeNameFieldRule", () => {
-  const rule = placeNameFieldRule("City");
+  const rule = placeNameFieldRule();
 
   it("requires a value", () => {
-    expect(rule.required).toBe("City is required.");
+    expect(rule.required).toBe("required");
   });
 
   it("rejects a value made only of whitespace", () => {
-    expect(rule.validate("   ")).toBe("City is required.");
+    expect(rule.validate("   ")).toBe("required");
+  });
+
+  it("bounds the length", () => {
+    expect(rule.maxLength.message).toBe("tooLong");
   });
 
   it("accepts a normal value", () => {
@@ -199,26 +200,21 @@ describe("serverFieldToFormField", () => {
   });
 });
 
-describe("requestErrorMessage", () => {
-  it("maps VALIDATION_FAILED to the field-fix banner message", () => {
-    expect(requestErrorMessage(new ApiError(422, "VALIDATION_FAILED", "Invalid"))).toBe(
-      VALIDATION_FAILED_MESSAGE
+describe("listingRequestProblem", () => {
+  it("maps VALIDATION_FAILED to the field-fix banner", () => {
+    expect(listingRequestProblem(new ApiError(422, "VALIDATION_FAILED", "Invalid"))).toBe(
+      "validationFailed"
     );
   });
 
-  it("maps FORBIDDEN to the role-not-active message", () => {
-    expect(requestErrorMessage(new ApiError(403, "FORBIDDEN", "Forbidden"))).toBe(
-      ROLE_NOT_ACTIVE_MESSAGE
+  it("maps FORBIDDEN to the role-not-active banner", () => {
+    expect(listingRequestProblem(new ApiError(403, "FORBIDDEN", "Forbidden"))).toBe(
+      "roleNotActive"
     );
   });
 
-  it("falls back to a generic message for an unmapped code", () => {
-    expect(requestErrorMessage(new ApiError(500, "INTERNAL_ERROR", "Boom"))).toBe(
-      GENERIC_ERROR_MESSAGE
-    );
-  });
-
-  it("falls back to a generic message for a non-ApiError", () => {
-    expect(requestErrorMessage(new Error("network down"))).toBe(GENERIC_ERROR_MESSAGE);
+  it("leaves other codes and non-API errors to the shared messages", () => {
+    expect(listingRequestProblem(new ApiError(500, "INTERNAL_ERROR", "Boom"))).toBeNull();
+    expect(listingRequestProblem(new Error("network down"))).toBeNull();
   });
 });

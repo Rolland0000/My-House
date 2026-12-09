@@ -1,3 +1,4 @@
+import type { AppLanguage } from "../../shared/i18n/language";
 import { formatPrice, PRICE_CURRENCY } from "../../shared/utils/format";
 import { PRICE_MAX } from "../listings";
 
@@ -49,6 +50,10 @@ export function toPriceBounds(min: number, max: number): PriceBounds {
   };
 }
 
-export function formatPriceLabel(amount: number, isOpenEnded = false): string {
-  return `${formatPrice(amount)}${isOpenEnded ? "+" : ""} ${PRICE_CURRENCY}`;
+export function formatPriceLabel(
+  amount: number,
+  language: AppLanguage,
+  isOpenEnded = false
+): string {
+  return `${formatPrice(amount, language)}${isOpenEnded ? "+" : ""} ${PRICE_CURRENCY}`;
 }
