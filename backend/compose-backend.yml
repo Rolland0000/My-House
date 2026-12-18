@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # ── dev — hot-reload: source bind-mounted, cargo-watch ────────────────────────
   backend-dev:
@@ -34,6 +40,7 @@ services:
       - backend_cargo_registry:/usr/local/cargo/registry
       - backend_target:/app/target
       - storage_data:/app/storage
+    logging: *default-logging
 
   # ── prod — built image: release binary ─────────────────────────────────────────
   backend-prod:
@@ -53,12 +60,16 @@ services:
       # See backend-dev — same reasoning, "db" not "localhost", and
       # built from POSTGRES_* so credentials can't drift out of sync.
       DATABASE_URL: postgresql://${POSTGRES_USER:? Set POSTGRES_USER in .env or environment}:${POSTGRES_PASSWORD:? Set POSTGRES_PASSWORD in .env or environment}@db:5432/${POSTGRES_DB:? Set POSTGRES_DB in .env or environment}
+      # Overrides env_file: a loopback value there would hide /metrics from
+      # Prometheus. Port 9000 is not published, only the compose network sees it.
+      METRICS_ADDR: 0.0.0.0:9000
     # Not published: nginx reaches it over the compose network, as the only entry point.
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - storage_data:/app/storage
+    logging: *default-logging
 
 volumes:
   backend_cargo_registry:

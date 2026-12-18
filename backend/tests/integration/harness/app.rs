@@ -128,6 +128,7 @@ impl TestApp {
 fn test_config(storage_dir: &TempDir) -> AppConfig {
     AppConfig {
         app_port: 0,
+        metrics_addr: SocketAddr::from(([127, 0, 0, 1], 0)),
         app_env: AppEnv::Development,
         database_url: String::new(),
         allowed_origins: vec!["http://localhost:5173".to_string()],

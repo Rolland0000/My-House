@@ -1,6 +1,13 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 include:
   - backend/compose-backend.yml
   - frontend/compose-frontend.yml
+  - monitoring/compose-monitoring.yml
 
 services:
   adminer:
@@ -12,6 +19,7 @@ services:
       - "127.0.0.1:8081:8080"
     depends_on:
       - db
+    logging: *default-logging
   db:
     image: postgres:16.16-alpine@sha256:81e77a4833487b8132fe4b00bedd39dc3f74b8641e387f19312a48f7de218c2e
     container_name: mh-db
@@ -30,6 +38,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    logging: *default-logging
   # Local dev SMTP catcher — accepts any mail on 1025, no real delivery.
   # UI at http://localhost:8025 to inspect what Mailer::send actually sent.
   mailhog:
@@ -40,6 +49,7 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
+    logging: *default-logging
 
 volumes:
   postgres_data:

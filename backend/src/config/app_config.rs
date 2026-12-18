@@ -1,5 +1,6 @@
 //! General-purpose settings and the root [`AppConfig`] that joins every group.
 
+use std::net::SocketAddr;
 use std::{env, fmt};
 
 use axum::http::HeaderValue;
@@ -74,6 +75,8 @@ impl fmt::Display for AppEnv {
 pub struct AppConfig {
     /// TCP port to listen on (defaults to 3000 when `APP_PORT` is absent).
     pub app_port: u16,
+    /// Address of the internal `/metrics` listener (`METRICS_ADDR`), kept off the public port.
+    pub metrics_addr: SocketAddr,
     /// Runtime environment — governs logging verbosity and security settings.
     pub app_env: AppEnv,
     /// Full PostgreSQL DSN: `postgresql://user:pass@host:port/db`.
@@ -104,6 +107,7 @@ impl AppConfig {
     /// expected to print the error and exit; there is no partial configuration.
     pub fn from_env(app_env: AppEnv) -> Result<Self, ConfigError> {
         let app_port = optional_u16_or("APP_PORT", DEFAULT_APP_PORT)?;
+        let metrics_addr = require_socket_addr("METRICS_ADDR")?;
         let database_url = require("DATABASE_URL")?;
         let auth = AuthConfig::from_env()?;
         let storage = StorageConfig::from_env()?;
@@ -114,6 +118,7 @@ impl AppConfig {
 
         Ok(AppConfig {
             app_port,
+            metrics_addr,
             app_env,
             database_url,
             allowed_origins,
@@ -124,6 +129,15 @@ impl AppConfig {
             rate_limit,
         })
     }
+}
+
+/// Parse a required `host:port` socket address (e.g. `127.0.0.1:9000`).
+fn require_socket_addr(key: &str) -> Result<SocketAddr, ConfigError> {
+    require_parsed(key, |raw| {
+        raw.parse::<SocketAddr>().map_err(|_| {
+            format!("expected an IP address and port such as 127.0.0.1:9000, got \"{raw}\"")
+        })
+    })
 }
 
 /// Parse a required comma-separated origin list (e.g. `http://localhost,http://localhost:5173`).
@@ -288,6 +302,30 @@ mod tests {
         env::set_var("APP_PORT", "70000");
         let err = AppConfig::from_env(AppEnv::Development).expect_err("port is out of range");
         assert!(matches!(err, ConfigError::Invalid { key, .. } if key == "APP_PORT"));
+    }
+
+    #[test]
+    fn parses_metrics_addr() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        set_valid_env();
+        let cfg = AppConfig::from_env(AppEnv::Development).expect("should load");
+        assert_eq!(cfg.metrics_addr, "127.0.0.1:9000".parse().unwrap());
+    }
+
+    #[test]
+    fn rejects_missing_or_invalid_metrics_addr() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        set_valid_env();
+        env::remove_var("METRICS_ADDR");
+        let err = AppConfig::from_env(AppEnv::Development).expect_err("METRICS_ADDR is required");
+        assert!(matches!(err, ConfigError::Missing(key) if key == "METRICS_ADDR"));
+
+        for invalid in ["9000", "localhost:9000", "127.0.0.1"] {
+            env::set_var("METRICS_ADDR", invalid);
+            let err = AppConfig::from_env(AppEnv::Development)
+                .expect_err("METRICS_ADDR needs an IP and a port");
+            assert!(matches!(err, ConfigError::Invalid { key, .. } if key == "METRICS_ADDR"));
+        }
     }
 
     #[test]

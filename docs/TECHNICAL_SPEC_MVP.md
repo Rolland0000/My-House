@@ -1,8 +1,8 @@
 # My House — Technical Specification MVP
 
-> **Version :** 1.8
+> **Version :** 1.9
 > **Statut :** En validation
-> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.8 — validé
+> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.9 — validé
 > **Scope :** Spécifications d'implémentation complètes pour le périmètre MVP
 
 ---
@@ -63,6 +63,7 @@ backend/
     │   ├── mod.rs
     │   ├── cors.rs                    # CorsLayer (tower-http), origines lues dans ALLOWED_ORIGINS
     │   ├── logging.rs                 # tracing + request_id
+    │   ├── metrics.rs                 # Compteur et durée des requêtes HTTP, couche la plus externe
     │   ├── rate_limit.rs              # Limite générique par IP, IPv6 comptée par /64 (complète le rate-limit OTP)
     │   └── timeout.rs                 # Durée maximale d'une requête (408) et inactivité du corps
     │
@@ -70,7 +71,8 @@ backend/
     │   ├── mod.rs
     │   ├── db.rs                      # Pool sqlx::PgPool
     │   ├── health.rs                  # GET /health (PostgreSQL)
-    │   ├── mailer.rs                  # Client SMTP (lettre)
+    │   ├── mailer.rs                  # Client SMTP (lettre), compteur des envois par template et résultat
+    │   ├── metrics.rs                 # Recorder Prometheus, écoute /metrics sur METRICS_ADDR, échantillonnage du pool
     │   ├── cache/
     │   │   ├── mod.rs
     │   │   ├── provider.rs            # trait AppCacheProvider
@@ -1789,7 +1791,9 @@ TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer 
 
 ### 7.4 `docker-compose.yml`
 
-Le fichier racine inclut `backend/compose-backend.yml` et `frontend/compose-frontend.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod` et `frontend-prod`. `db` n'a pas de profil.
+Le fichier racine inclut `backend/compose-backend.yml`, `frontend/compose-frontend.yml` et `monitoring/compose-monitoring.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod`, `frontend-prod`, `prometheus`, `node-exporter` et `grafana`. `db` n'a pas de profil.
+
+En production, seul nginx publie un port joignable depuis l'extérieur de l'hôte. `db` et `grafana` ne publient que sur `127.0.0.1`.
 
 | Service | Port publié | Raison |
 | ------- | ----------- | ------ |
@@ -1799,6 +1803,24 @@ Le fichier racine inclut `backend/compose-backend.yml` et `frontend/compose-fron
 | `frontend-dev` | `127.0.0.1:5173` | Serveur Vite |
 | `backend-prod` | aucun | nginx le joint par le réseau compose. Publié, il contournerait nginx et ses en-têtes |
 | `frontend-prod` | `80` vers `8080` | Seul point d'entrée |
+| `prometheus`, `node-exporter` | aucun | Joints par le réseau compose |
+| `grafana` | `127.0.0.1:3001` | Consulté par tunnel SSH, jamais depuis le réseau |
+
+**Métriques.** Le backend sert `GET /metrics` sur `METRICS_ADDR` (`0.0.0.0:9000` dans `backend-prod`), un port distinct de l'API que nginx ne proxifie pas. Exposé :
+
+| Métrique | Type | Labels |
+| -------- | ---- | ------ |
+| `http_requests_total` | compteur | `method`, `route`, `status` |
+| `http_request_duration_seconds` | histogramme (5 ms à 30 s) | `method`, `route` |
+| `email_sends_total` | compteur, à 0 dès le démarrage pour chaque paire | `template`, `outcome` (`sent`, `failed`) |
+| `db_pool_connections` | jauge, échantillonnée toutes les 10 s | `state` (`idle`, `in_use`) |
+| `process_start_time_seconds` | jauge | — |
+
+`route` vaut le modèle de route (`/api/v1/listings/{id}`), ou `unmatched` si aucune route ne correspond. Une méthode hors des neuf méthodes standard vaut `OTHER`. Aucun label ne porte d'identifiant d'utilisateur, d'e-mail ou de requête. La couche est la plus externe : les `429` du rate limit et les réponses de la CORS sont comptés. `sent` signifie que le relais a accepté le message ; un échec de rendu, une adresse invalide, un refus du relais ou un délai dépassé comptent `failed`.
+
+**Monitoring.** Prometheus interroge le backend, `node-exporter` et lui-même toutes les 15 s. Il garde 30 jours de données, 2 GB au plus. `node-exporter` lit l'espace de noms PID et la racine de l'hôte en lecture seule (`--path.rootfs`) : CPU, mémoire et disques de l'hôte, dont celui du volume `storage_data`. Grafana reçoit sa source Prometheus par provisioning (`monitoring/grafana/provisioning/`) et ses identifiants admin par `monitoring/grafana.env`.
+
+**Logs.** Chaque conteneur utilise le pilote `json-file` avec rotation : 10 MB par fichier, 3 fichiers.
 
 `postgres` est épinglé par tag et digest, `adminer` et `mailhog` par tag de version. Chaque mois, Dependabot (`.github/dependabot.yml`) propose la mise à jour des images et des actions CI, épinglées par SHA.
 
@@ -1813,6 +1835,8 @@ Fichier de référence : `backend/.env.example`
 APP_PORT=3000
 APP_ENV=development           # obligatoire : development | staging | production
 RUST_LOG=info
+METRICS_ADDR=127.0.0.1:9000   # obligatoire ; IP:port de GET /metrics, distinct d'APP_PORT ;
+                                # backend-prod le force à 0.0.0.0:9000, non publié (cf. §7.4)
 
 # ── Base de données ──────────────────────────────────────────
 DATABASE_URL=postgresql://myhouse:myhouse@postgres:5432/myhouse
@@ -1873,6 +1897,13 @@ CONTACT_REVEAL_MAX_PER_WINDOW=30      # obligatoire, > 0 ; biens distincts rév�
 CONTACT_REVEAL_WINDOW_SECONDS=28800   # obligatoire, > 0 ; 8 heures
 ```
 
+Grafana lit ses identifiants admin dans `monitoring/grafana.env` (modèle : `monitoring/grafana.env.example`), chargé par le seul service `grafana` :
+
+```bash
+GF_SECURITY_ADMIN_USER=admin          # obligatoire
+GF_SECURITY_ADMIN_PASSWORD=<secret>   # obligatoire ; vide, le conteneur refuse de démarrer
+```
+
 `APP_ENV` n'a pas de valeur par défaut : sans elle, le backend refuse de démarrer. `cargo run` et `cargo test` reçoivent `development` par `backend/.cargo/config.toml`, et l'image runtime fixe `production`. Swagger UI et `/api/docs/openapi.json` ne sont servis qu'en `development`.
 
 La CORS autorise les méthodes `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, les en-têtes `Authorization` et `Content-Type`, et les credentials (cookie `refresh_token`). Seules les origines d'`ALLOWED_ORIGINS` sont acceptées.
@@ -1913,3 +1944,4 @@ La CORS autorise les méthodes `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, les en-t
 | 1.6     | Novembre 2026 | MH-76, livraison de l'EP-12 (modération admin). §1.1 : routes admin dans `listings` et `users`, `admin` limité aux demandes owner. §1.2 : pages et hooks admin dans `features/admin/`, redirection du compte suspendu, helpers déplacés vers `shared/`. §2.2 : renvoi à la règle de visibilité. §4.1 : `ACCOUNT_SUSPENDED` sur `/auth/otp/verify` et `/auth/refresh`. §4.3, §4.4 et §4.6 : la visibilité publique exige un owner actif au rôle `owner`. §4.7 : contrat complet des sept routes de modération (filtres, valeurs de `visibility`, `ADMIN_ACCOUNT_PROTECTED`, `NOT_AN_OWNER`) et des quatre routes de demandes owner. §4.2bis : rôles réellement admis pour `POST /owner-requests`. §9 : signalement d'un bien en V2 |
 | 1.7     | Novembre 2026 | MH-77, corrections de l'audit de sécurité du 12 novembre 2026. §1.1 : `middleware/timeout.rs`, `shared/image_processing.rs`, `shared/pii.rs`, `AppPath`, nouvelles migrations, `/health/storage` retiré, Swagger UI en `development` seulement. §2.2 et §2.3 : contrainte `users_email_canonical`, rétention et index de `refresh_tokens`. §3.1 : `local` seule valeur de `STORAGE_PROVIDER`, ré-encodage des images publiques, remplacement d'avatar sous verrou. §3bis.1 : e-mails envoyés en tâche de fond, adresse masquée dans les logs. §4 : erreurs communes, délais du serveur, caractères de contrôle. §4.1 : normalisation de l'e-mail, `422` sur `/auth/otp/request`, délai OTP croissant. §4.2 et §4.5 : extension des images ré-encodées. §4.2bis : dimensions des images et nom d'origine des pièces d'identité. §4.3 : la route cover renvoie l'enveloppe `error`. §7 : renvoi aux fichiers du dépôt, règles nginx (en-têtes, CSP, `11m`, non root), ports publiés, TLS en amont. §8 : `APP_ENV` obligatoire, `s3` refusé, `TRUSTED_PROXIES` en production |
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §6.1 : tests unitaires sans repository mocké, tests d'intégration derrière la feature `integration` avec une base par test, fichier de test par ticket de flux. §6.2 : lignes « repository mocké via trait » et `axum::test` remplacées, seuil de couverture à 90 % de lignes. §6.3 : chaque cas critique renvoie à son fichier de test. §6.4 : lancer la suite en local |
+| 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §1.1 : `middleware/metrics.rs` et `infra/metrics.rs`. §7.4 : services `prometheus`, `node-exporter` et `grafana` du profil `prod`, ports publiés, métriques exposées, rétention, rotation des logs. §8 : `METRICS_ADDR` et identifiants Grafana |

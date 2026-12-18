@@ -1,0 +1,76 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  prometheus:
+    profiles: ["prod"]
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    container_name: mh-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      # Whichever limit is reached first drops the oldest data.
+      - --storage.tsdb.retention.size=2GB
+    # Not published: Grafana queries it over the compose network.
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    logging: *default-logging
+
+  node-exporter:
+    profiles: ["prod"]
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    container_name: mh-node-exporter
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+    # Host PID namespace and read-only host root give host-wide CPU, memory and
+    # disk figures, including the disk that holds the storage_data volume.
+    # It stays on the compose network, so no host port is opened.
+    pid: host
+    # rslave lets mounts made on the host after start show up. Docker Desktop
+    # (macOS) refuses it because its VM root is not a shared mount: set
+    # NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS=ro in the root .env there.
+    volumes:
+      - /:/host:${NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS:-ro,rslave}
+    logging: *default-logging
+
+  grafana:
+    profiles: ["prod"]
+    image: grafana/grafana-oss:13.0.2@sha256:5dad0df181cb644a14e13617b913b261a54f7d4fd4510721dba420929f35bea2
+    container_name: mh-grafana
+    restart: unless-stopped
+    # Admin credentials. An env_file is read only when this profile runs,
+    # so the dev profile starts without them.
+    env_file:
+      - path: ./grafana.env
+        required: true
+    environment:
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    # Without both values Grafana would create the default admin/admin account.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        [ -n "$$GF_SECURITY_ADMIN_USER" ] && [ -n "$$GF_SECURITY_ADMIN_PASSWORD" ]
+        || { echo "Set GF_SECURITY_ADMIN_USER and GF_SECURITY_ADMIN_PASSWORD in monitoring/grafana.env" >&2; exit 1; };
+        exec /run.sh
+    # Loopback only: reached through an SSH tunnel, never from the network.
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    logging: *default-logging
+
+volumes:
+  prometheus_data:
+  grafana_data:

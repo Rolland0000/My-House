@@ -11,6 +11,7 @@ pub(crate) static ENV_LOCK: Mutex<()> = Mutex::new(());
 /// Must be called while holding `ENV_LOCK`.
 pub(crate) fn set_valid_env() {
     env::set_var("APP_PORT", "3000");
+    env::set_var("METRICS_ADDR", "127.0.0.1:9000");
     env::set_var("APP_ENV", "development");
     env::set_var(
         "DATABASE_URL",

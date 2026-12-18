@@ -39,6 +39,8 @@ ipnet = "2.12.1"
 infer = "0.22"
 argon2 = "0.5"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
 
 [features]
 # Compiles the `tests/integration` suite, which needs a reachable PostgreSQL

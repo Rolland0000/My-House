@@ -12,6 +12,7 @@ use crate::app_state::AppState;
 use crate::infra::health;
 use crate::middleware::cors::build_cors_layer;
 use crate::middleware::logging::request_id;
+use crate::middleware::metrics::record_http_metrics;
 use crate::middleware::rate_limit::{rate_limit, RateLimitState};
 use crate::middleware::timeout::{request_deadline, REQUEST_BODY_IDLE_TIMEOUT};
 use crate::modules::{admin, auth, contact, listings, media, owner_requests, users};
@@ -78,6 +79,7 @@ pub fn build_router(state: AppState) -> Router {
         .layer(RequestBodyTimeoutLayer::new(REQUEST_BODY_IDLE_TIMEOUT))
         .layer(axum::middleware::from_fn(request_id))
         .layer(cors)
+        .layer(axum::middleware::from_fn(record_http_metrics))
         .with_state(state)
 }
 
@@ -87,4 +89,87 @@ pub fn build_router(state: AppState) -> Router {
 /// `docs/openapi.json` and the router's route annotations.
 pub fn openapi_spec() -> utoipa::openapi::OpenApi {
     merged_router().1
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::SocketAddr;
+    use std::sync::Arc;
+
+    use axum::body::Body;
+    use axum::extract::connect_info::MockConnectInfo;
+    use axum::http::{Request, StatusCode};
+    use metrics_exporter_prometheus::PrometheusBuilder;
+    use sqlx::PgPool;
+    use tower::ServiceExt;
+
+    use super::*;
+    use crate::config::test_support::{set_valid_env, ENV_LOCK};
+    use crate::config::{AppConfig, AppEnv};
+    use crate::infra::cache::{
+        build_auth_challenge_cache, build_cache_provider, build_contact_reveal_rate_limit_cache,
+        build_ip_rate_limit_cache, build_otp_attempt_cache, build_otp_rate_limit_cache,
+        build_refresh_replay_cache, AppCache,
+    };
+    use crate::infra::mailer::Mailer;
+    use crate::infra::storage::LocalFsStorage;
+
+    const WINDOW: Duration = Duration::from_secs(60);
+
+    /// The real router with a rate limit of two requests and a pool that never connects.
+    fn router_allowing_two_requests() -> Router {
+        let config = {
+            let _guard = ENV_LOCK.lock().unwrap();
+            set_valid_env();
+            std::env::set_var("RATE_LIMIT_MAX_REQUESTS", "2");
+            AppConfig::from_env(AppEnv::Development).expect("valid test config")
+        };
+        let mailer = Mailer::new(&config.smtp).expect("valid test SMTP config");
+        let cache = AppCache::new(
+            build_cache_provider(),
+            build_refresh_replay_cache(),
+            build_auth_challenge_cache(WINDOW),
+            build_otp_rate_limit_cache(WINDOW),
+            build_otp_attempt_cache(),
+            build_ip_rate_limit_cache(WINDOW),
+            build_contact_reveal_rate_limit_cache(WINDOW),
+        );
+        let state = AppState::new(
+            config,
+            PgPool::connect_lazy("postgres://localhost/unused").unwrap(),
+            Arc::new(mailer),
+            Arc::new(LocalFsStorage::new(std::env::temp_dir(), "/media")),
+            cache,
+        );
+        build_router(state).layer(MockConnectInfo(SocketAddr::from(([127, 0, 0, 1], 4000))))
+    }
+
+    #[test]
+    fn metrics_layer_sits_outside_the_rate_limit() {
+        let recorder = PrometheusBuilder::new().build_recorder();
+        let handle = recorder.handle();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let statuses = metrics::with_local_recorder(&recorder, || {
+            runtime.block_on(async {
+                let app = router_allowing_two_requests();
+                let mut statuses = Vec::new();
+                for uri in ["/api/v1/listings/not-a-uuid", "/nope", "/nope"] {
+                    let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+                    statuses.push(app.clone().oneshot(request).await.unwrap().status());
+                }
+                statuses
+            })
+        });
+
+        assert_eq!(statuses[2], StatusCode::TOO_MANY_REQUESTS);
+        let output = handle.render();
+        assert!(output.contains(r#"route="/api/v1/listings/{id}""#));
+        assert!(output
+            .contains(r#"http_requests_total{method="GET",route="unmatched",status="404"} 1"#));
+        assert!(output
+            .contains(r#"http_requests_total{method="GET",route="unmatched",status="429"} 1"#));
+    }
 }

@@ -511,6 +511,36 @@ graph TB
 
 > **Déploiement compose (MVP) :** nginx (`frontend-prod`) est le seul point d'entrée ; `backend-prod` et la base ne sont pas joignables depuis l'extérieur. TLS est terminé en amont de nginx, obligatoire puisque le cookie `refresh_token` est `Secure` (cf. TECHNICAL_SPEC §7.3).
 
+**Vue compose de production (MVP), monitoring compris (ADR-14) :**
+
+```mermaid
+graph TB
+    USERS["Utilisateurs Web"] -->|"HTTPS (TLS en amont)"| FE
+    OPS["Équipe (tunnel SSH)"] -->|"127.0.0.1:3001"| GF
+
+    subgraph Host["Serveur de production"]
+        subgraph Compose["Réseau compose"]
+            FE["frontend-prod\nnginx · :80 publié"]
+            BE["backend-prod\nAPI :3000 · /metrics :9000"]
+            PG[("db\nPostgreSQL 16")]
+            VOL[("storage_data")]
+            PR["prometheus\nrétention 30 j / 2 GB"]
+            NE["node-exporter\nPID et racine de l'hôte (RO)"]
+            GF["grafana\nsource provisionnée"]
+        end
+    end
+
+    FE -->|"/api, /health"| BE
+    FE -->|"/media (RO)"| VOL
+    BE --> PG
+    BE --> VOL
+    PR -->|"scrape 15 s"| BE
+    PR -->|"scrape 15 s"| NE
+    GF --> PR
+```
+
+Seul nginx publie un port joignable depuis le réseau. `/metrics` écoute sur un port distinct que nginx ne proxifie pas et qui n'est pas publié. Grafana n'écoute que sur la boucle locale de l'hôte.
+
 > **Note MVP :** ce diagramme représente la cible V2. Si une mise en production a lieu avant la migration S3, le filesystem local (volume persistant monté sur l'instance backend) reste utilisable sans changement de code métier — seule la variable `STORAGE_PROVIDER` change au moment de la migration (cf. §7.3).
 
 ### 7.3 Abstraction Storage — Portabilité Dev/Prod
@@ -672,6 +702,7 @@ Le plafond s'applique après la lecture en base, donc un 404 ne compte pas et n'
 | ADR-10 | **Refresh token en cookie `httpOnly` + `SameSite=Strict`** | Refresh token retourné en JSON body                  | Protection contre le vol via XSS (non accessible en JS) ;`SameSite=Strict` neutralise le CSRF sans token dédié, suffisant pour un MVP mono-domaine                       |
 | ADR-12 | **Recherche hébergée dans le module `listings`** (`GET /search`, MH-64) | Module `search` séparé, avec son handler, son service et son repository | La recherche lit les mêmes lignes que le feed, avec la même règle de visibilité (TECHNICAL_SPEC §4.3) et les mêmes filtres. Feed et recherche partagent donc `ListingFilters` et une seule paire de requêtes (comptage + page) : `total` reste aligné sur les pages, et une règle ne peut pas diverger entre les deux. Un module séparé aurait dû dupliquer ces requêtes ou importer le repository de `listings`, ce que la règle de dépendance (§5.3) interdit. Conséquence : une extraction vers un moteur dédié (R-02) passera par un découpage de `listings::repository`, pas par le remplacement d'un module |
 | ADR-13 | **Routes admin de modération hébergées dans le module qui possède les données** (`/admin/listings*` dans `listings`, `/admin/users*` dans `users`, MH-72 à MH-75) | Module `admin` avec ses propres requêtes sur `listings` et `users` ; module `admin` déléguant aux services de ces modules | Même raisonnement que ADR-12 : la liste admin réutilise les filtres et le fragment SQL de visibilité du feed, la suppression d'un bien réutilise le verrou et le nettoyage du storage, la suppression d'un compte celui de `users`. Un module `admin` séparé aurait dû dupliquer ces règles, au risque de les voir diverger, ou importer les modules concernés, ce qui aurait étendu l'écart suivi en R-11. Conséquences : le préfixe `/admin/*` ne désigne pas un module, le contrôle du rôle reste dans chaque handler (`require_role`), le tag OpenAPI `admin` regroupe les routes, et le module `admin` ne porte plus que les demandes owner |
+| ADR-14 | **Monitoring auto-hébergé : `metrics` + `metrics-exporter-prometheus`, Prometheus, node_exporter et Grafana dans le compose de production** (MH-87) | Service SaaS (Grafana Cloud, Datadog) ; métriques déduites des logs ; OpenTelemetry avec un collecteur | Aucune donnée ne quitte le serveur et le coût reste nul sur un seul serveur. La façade `metrics` garde l'instrumentation indépendante de l'exporter. `/metrics` écoute sur un port à part, jamais proxifié par nginx. Les labels de route sont des modèles bornés (`unmatched`, `OTHER`), sans identifiant. Conséquence : le monitoring tombe avec le serveur qu'il surveille (R-15) |
 
 ---
 
@@ -739,6 +770,7 @@ La CI mesure les deux niveaux ensemble et échoue sous 90 % de lignes couvertes.
 | R-12 | **Compte des révélations du contact en mémoire** (§8.8) : il repart de zéro à chaque redémarrage du backend et n'est pas partagé entre instances, donc un utilisateur peut dépasser le plafond en profitant d'un redéploiement ou de plusieurs instances | Faible (MVP mono-instance, redémarrages rares) | Faible au MVP / Moyen si scaling horizontal | Même mitigation que R-01 : passer le cache sur Redis via le trait `AppCacheProvider`, sans toucher au module `contact` |
 | R-13 | **Numéro secondaire non modifiable** : `secondary_phone` est saisi dans la demande owner et aucune route ne le change après approbation ; un owner qui change de numéro secondaire continue d'exposer l'ancien | Moyenne | Faible produit / Moyen confiance des seekers | Ajouter la modification du numéro secondaire au profil owner (V2) ; d'ici là, le téléphone de profil reste modifiable via `PUT /users/me` |
 | R-14 | **Retrait du rôle owner appliqué avec jusqu'à 15 minutes de délai** : le rôle est porté par le JWT et `AuthUser` relit `is_active`, pas `role`. Jusqu'à l'expiration de l'access token (15 min au plus) ou au prochain refresh, la personne garde les droits owner sur l'API. Ses écritures aboutissent et répondent normalement, mais restent masquées | Certaine à chaque retrait de rôle | Faible : ses biens sont déjà masqués, et ce qu'elle crée ou publie pendant le délai reste masqué par la règle de visibilité | Accepté au MVP. Si le délai devient gênant, relire le rôle dans `AuthUser` sur le modèle de `is_active` (cache court invalidé par l'action admin) |
+| R-15 | **Pas de sonde externe** : Prometheus et Grafana tournent sur le serveur qu'ils surveillent. Si le serveur, Docker ou le réseau de l'hôte tombe, plus rien ne mesure ni ne signale la panne | Moyenne | Élevé : une indisponibilité totale passe inaperçue jusqu'au signalement d'un utilisateur | Sonde Uptime Kuma sur une autre machine, qui vérifie le site public et `GET /health` (MH-89, en attente d'un second serveur) |
 
 ---
 
@@ -773,3 +805,4 @@ La CI mesure les deux niveaux ensemble et échoue sous 90 % de lignes couvertes.
 | 1.6     | Novembre 2026 | MH-76, livraison de l'EP-12 (modération admin). §5.2 : le module `admin` ne porte que les demandes owner, routes de modération dans `listings` et `users`. §5.3 : tables partagées mises à jour, dépendances réelles de `contact`, écarts complétés. §6.3 : visibilité publique avec owner éligible. §8.1 : cache `is_active`, suspension (connexion, refresh, sessions ouvertes, biens) et retrait du rôle owner (rôle, biens, nouvelle demande), suppression d'un compte par l'admin. §9 : ADR-13 (routes admin dans le module qui possède les données), ADR-12 renvoie à la règle de visibilité. §11 : R-14 (délai du retrait de rôle) ajouté, R-11 complété |
 | 1.7     | Novembre 2026 | MH-77, corrections de l'audit de sécurité du 12 novembre 2026. §7.1 et §7.2 : ports de dev en loopback, nginx seul point d'entrée en production, TLS en amont. §7.3 : `STORAGE_PROVIDER=s3` refusé au démarrage. §8.1 : délai OTP croissant, limite IPv6 par /64, purge des refresh tokens expirés, suppression de compte sous verrou, invalidation du cache `is_active` sur `DELETE /users/me`. §8.2 : enveloppe d'erreur pour les rejets d'extracteurs. §8.4 : e-mails masqués, `X-Request-Id` borné. §8.6 : Swagger UI en `development` seulement. §8.7 : délais du serveur et arrêt borné à 30 s. §10.1 : scénario brute-force OTP |
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §10.2 : tests unitaires et d'intégration, seuil de couverture à 90 % des lignes. §10.3 : stratégie de tests ajoutée (pas de repository mocké, une base par test d'intégration, seuil appliqué en CI) |
+| 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §7.2 : vue compose de production avec Prometheus, node_exporter et Grafana, ports publiés. §9 : ADR-14 (monitoring auto-hébergé). §11 : R-15 (pas de sonde externe) ajouté |
