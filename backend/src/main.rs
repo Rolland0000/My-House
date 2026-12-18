@@ -27,7 +27,7 @@ async fn main() {
         std::process::exit(1);
     });
 
-    // ── 2. Load .env ONLY in dev 
+    // ── 2. Load .env ONLY in dev
     //
     // In staging/prod, variables are injected by the orchestrator; loading a
     // .env file would silently override them — a security and ops hazard.
@@ -99,7 +99,7 @@ async fn main() {
     tracing::info!("Connected to PostgreSQL — migrations applied");
     metrics::spawn_sampler(metrics_handle, db_pool.clone());
 
-    // ── 5b. Bootstrap the admin account 
+    // ── 5b. Bootstrap the admin account
     users::service::bootstrap_admin(&db_pool, &config)
         .await
         .unwrap_or_else(|err| {
@@ -107,13 +107,13 @@ async fn main() {
             std::process::exit(1);
         });
 
-    // ── 6. Build the SMTP mailer 
+    // ── 6. Build the SMTP mailer
     let mailer = Mailer::new(&config.smtp).unwrap_or_else(|err| {
         eprintln!("FATAL — mailer configuration error: {err}");
         std::process::exit(1);
     });
 
-    // ── 7. Select infra providers (storage, cache) 
+    // ── 7. Select infra providers (storage, cache)
     //
     // Engine choice happens once, here, at process startup — not inside
     // `AppState::new`, so swapping `STORAGE_PROVIDER` or a future cache

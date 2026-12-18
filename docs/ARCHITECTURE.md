@@ -519,11 +519,13 @@ graph TB
     OPS["Équipe (tunnel SSH)"] -->|"127.0.0.1:3001"| GF
 
     subgraph Host["Serveur de production"]
-        subgraph Compose["Réseau compose"]
+        BE["backend-prod (sur les deux réseaux)\nAPI :3000 · /metrics :9000"]
+        VOL[("storage_data")]
+        subgraph Compose["Réseau par défaut"]
             FE["frontend-prod\nnginx · :80 publié"]
-            BE["backend-prod\nAPI :3000 · /metrics :9000"]
             PG[("db\nPostgreSQL 16")]
-            VOL[("storage_data")]
+        end
+        subgraph Monitoring["Réseau monitoring"]
             PR["prometheus\nrétention 30 j / 2 GB"]
             NE["node-exporter\nPID et racine de l'hôte (RO)"]
             GF["grafana\nsource provisionnée"]
@@ -539,7 +541,7 @@ graph TB
     GF --> PR
 ```
 
-Seul nginx publie un port joignable depuis le réseau. `/metrics` écoute sur un port distinct que nginx ne proxifie pas et qui n'est pas publié. Grafana n'écoute que sur la boucle locale de l'hôte.
+Seul nginx publie un port joignable depuis le réseau. `/metrics` écoute sur un port distinct que nginx ne proxifie pas et qui n'est pas publié. Grafana n'écoute que sur la boucle locale de l'hôte. Le réseau `monitoring` sépare Prometheus de nginx et Grafana de PostgreSQL.
 
 > **Note MVP :** ce diagramme représente la cible V2. Si une mise en production a lieu avant la migration S3, le filesystem local (volume persistant monté sur l'instance backend) reste utilisable sans changement de code métier — seule la variable `STORAGE_PROVIDER` change au moment de la migration (cf. §7.3).
 

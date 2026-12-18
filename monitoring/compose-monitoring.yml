@@ -4,6 +4,8 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+# Every service here drops all capabilities and has a memory ceiling: on a single
+# server, a heavy query must not starve the backend or PostgreSQL.
 services:
   prometheus:
     profiles: ["prod"]
@@ -16,10 +18,17 @@ services:
       - --storage.tsdb.retention.time=30d
       # Whichever limit is reached first drops the oldest data.
       - --storage.tsdb.retention.size=2GB
-    # Not published: Grafana queries it over the compose network.
+    # Not published: Grafana queries it over the monitoring network.
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
+    networks:
+      - monitoring
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *default-logging
 
   node-exporter:
@@ -31,18 +40,27 @@ services:
       - --path.rootfs=/host
     # Host PID namespace and read-only host root give host-wide CPU, memory and
     # disk figures, including the disk that holds the storage_data volume.
-    # It stays on the compose network, so no host port is opened.
+    # It stays on the monitoring network, so no host port is opened.
     pid: host
     # rslave lets mounts made on the host after start show up. Docker Desktop
     # (macOS) refuses it because its VM root is not a shared mount: set
     # NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS=ro in the root .env there.
     volumes:
       - /:/host:${NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS:-ro,rslave}
+    networks:
+      - monitoring
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *default-logging
 
   grafana:
     profiles: ["prod"]
-    image: grafana/grafana-oss:13.0.2@sha256:5dad0df181cb644a14e13617b913b261a54f7d4fd4510721dba420929f35bea2
+    # Same open source build as grafana/grafana-oss, a repository that no longer
+    # receives releases, security fixes included.
+    image: grafana/grafana:13.0.15@sha256:29019833a04e907bfcf9f1e02a5f17aaed87398718a8612529a9b80c4980e00c
     container_name: mh-grafana
     restart: unless-stopped
     # Admin credentials. An env_file is read only when this profile runs,
@@ -53,6 +71,13 @@ services:
     environment:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # On by default, each of these calls grafana.com or gravatar.com.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
     # Without both values Grafana would create the default admin/admin account.
     entrypoint:
       - /bin/sh
@@ -69,7 +94,19 @@ services:
       - grafana_data:/var/lib/grafana
     depends_on:
       - prometheus
+    networks:
+      - monitoring
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     logging: *default-logging
+
+# Kept apart from the default network: nginx cannot reach Prometheus, which has
+# no login, and Grafana cannot reach PostgreSQL.
+networks:
+  monitoring:
 
 volumes:
   prometheus_data:

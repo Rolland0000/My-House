@@ -28,9 +28,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:? Set POSTGRES_USER in .env or environment}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:? Set POSTGRES_PASSWORD in .env or environment}
       POSTGRES_DB: ${POSTGRES_DB:? Set POSTGRES_DB in .env or environment}
-    # Loopback only: a host-side `cargo run` reaches it, other machines don't.
-    ports:
-      - "127.0.0.1:5432:5432"
+    # Not published here: docker-compose.dev.yml opens it on loopback in development.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

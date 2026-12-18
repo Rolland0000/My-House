@@ -1,10 +1,10 @@
-//! Counts every HTTP response by method, route template and status, and times
-//! every request, including responses that inner layers build themselves.
+//! Counts every HTTP request by method, route template and status, and times it,
+//! including responses that inner layers build and requests that never get one.
 
 use std::time::Instant;
 
 use axum::extract::{MatchedPath, Request};
-use axum::http::Method;
+use axum::http::{Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 
@@ -14,6 +14,11 @@ use crate::infra::metrics::{HTTP_REQUESTS_TOTAL, HTTP_REQUEST_DURATION_SECONDS};
 const UNMATCHED_ROUTE: &str = "unmatched";
 /// Method label of any method outside the standard set.
 const OTHER_METHOD: &str = "OTHER";
+/// Status label of a request dropped before its response, as nginx logs a client
+/// that closed the connection. It also covers nginx giving up on a slow response.
+const CLIENT_CLOSED_REQUEST: &str = "499";
+/// Status label of a panicking handler. No response leaves; nginx answers 502.
+const PANICKED: &str = "500";
 
 /// Keeps the label set bounded: a client can send any method token.
 fn method_label(method: &Method) -> &'static str {
@@ -39,24 +44,46 @@ fn route_label(matched_path: Option<&MatchedPath>) -> String {
     )
 }
 
+/// Records one request when dropped, so a panic or a closed connection, which
+/// both end the middleware before it sees a response, still count.
+struct RequestRecorder {
+    method: &'static str,
+    route: String,
+    started: Instant,
+    status: Option<StatusCode>,
+}
+
+impl Drop for RequestRecorder {
+    fn drop(&mut self) {
+        let status = match &self.status {
+            Some(status) => status.as_str().to_owned(),
+            None if std::thread::panicking() => PANICKED.to_owned(),
+            None => CLIENT_CLOSED_REQUEST.to_owned(),
+        };
+        let route = std::mem::take(&mut self.route);
+        metrics::histogram!(HTTP_REQUEST_DURATION_SECONDS, "method" => self.method, "route" => route.clone())
+            .record(self.started.elapsed().as_secs_f64());
+        metrics::counter!(
+            HTTP_REQUESTS_TOTAL,
+            "method" => self.method,
+            "route" => route,
+            "status" => status,
+        )
+        .increment(1);
+    }
+}
+
 /// Axum middleware: records [`HTTP_REQUESTS_TOTAL`] and [`HTTP_REQUEST_DURATION_SECONDS`].
 pub async fn record_http_metrics(request: Request, next: Next) -> Response {
-    let method = method_label(request.method());
-    let route = route_label(request.extensions().get::<MatchedPath>());
-    let started = Instant::now();
+    let mut recorder = RequestRecorder {
+        method: method_label(request.method()),
+        route: route_label(request.extensions().get::<MatchedPath>()),
+        started: Instant::now(),
+        status: None,
+    };
 
     let response = next.run(request).await;
-
-    metrics::histogram!(HTTP_REQUEST_DURATION_SECONDS, "method" => method, "route" => route.clone())
-        .record(started.elapsed().as_secs_f64());
-    metrics::counter!(
-        HTTP_REQUESTS_TOTAL,
-        "method" => method,
-        "route" => route,
-        "status" => response.status().as_str().to_owned(),
-    )
-    .increment(1);
-
+    recorder.status = Some(response.status());
     response
 }
 
@@ -67,7 +94,7 @@ mod tests {
 
     use axum::body::Body;
     use axum::extract::connect_info::MockConnectInfo;
-    use axum::http::{header, HeaderValue, Request as HttpRequest, StatusCode};
+    use axum::http::{header, HeaderValue, Request as HttpRequest};
     use axum::routing::get;
     use axum::Router;
     use metrics_exporter_prometheus::PrometheusBuilder;
@@ -189,5 +216,60 @@ mod tests {
         assert!(output.contains(
             r#"http_request_duration_seconds_count{method="GET",route="/listings/{id}"} 1"#
         ));
+    }
+
+    #[test]
+    fn a_panicking_handler_counts_as_500() {
+        let app = Router::new()
+            .route(
+                "/boom",
+                get(|| async {
+                    if true {
+                        panic!("test panic");
+                    }
+                }),
+            )
+            .layer(axum::middleware::from_fn(record_http_metrics));
+        let output = render_interrupted(async move {
+            let request = tokio::spawn(app.oneshot(request("GET", "/boom")));
+            assert!(request.await.unwrap_err().is_panic());
+        });
+        assert!(
+            output.contains(r#"http_requests_total{method="GET",route="/boom",status="500"} 1"#)
+        );
+        assert!(
+            output.contains(r#"http_request_duration_seconds_count{method="GET",route="/boom"} 1"#)
+        );
+    }
+
+    #[test]
+    fn a_request_dropped_before_its_response_counts_as_499() {
+        let app = Router::new()
+            .route("/slow", get(std::future::pending::<()>))
+            .layer(axum::middleware::from_fn(record_http_metrics));
+        let output = render_interrupted(async move {
+            let response = app.oneshot(request("GET", "/slow"));
+            assert!(tokio::time::timeout(Duration::from_millis(20), response)
+                .await
+                .is_err());
+        });
+        assert!(
+            output.contains(r#"http_requests_total{method="GET",route="/slow",status="499"} 1"#)
+        );
+        assert!(
+            output.contains(r#"http_request_duration_seconds_count{method="GET",route="/slow"} 1"#)
+        );
+    }
+
+    /// Runs `scenario`, whose request never yields a response, and renders what was recorded.
+    fn render_interrupted(scenario: impl std::future::Future<Output = ()>) -> String {
+        let recorder = PrometheusBuilder::new().build_recorder();
+        let handle = recorder.handle();
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        metrics::with_local_recorder(&recorder, || runtime.block_on(scenario));
+        handle.render()
     }
 }

@@ -25,7 +25,7 @@ My House is a real estate platform connecting seekers and owners. This repositor
    ```
 
 ### Backend Tests
-The integration suite needs PostgreSQL, and the `DATABASE_URL` role must be allowed to create databases (one per test):
+The integration suite needs PostgreSQL, and the `DATABASE_URL` role must be allowed to create databases (one per test). On a dev machine, the root `.env` must contain `COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml`, which publishes PostgreSQL on `127.0.0.1:5432`. Never set it on the production server.
 ```bash
 docker compose up -d db
 cd backend

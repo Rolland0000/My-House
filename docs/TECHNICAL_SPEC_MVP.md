@@ -1744,7 +1744,7 @@ Les chemins des fichiers d'intégration sont relatifs à `backend/tests/integrat
 
 ### 6.4 Lancer la Suite en Local
 
-La suite d'intégration a besoin d'un PostgreSQL joignable. Le rôle de `DATABASE_URL` doit pouvoir créer des bases, car `#[sqlx::test]` en crée une par test. Le conteneur `db` de `docker-compose.yml` convient, avec le `DATABASE_URL` de `backend/.env`.
+La suite d'intégration a besoin d'un PostgreSQL joignable. Le rôle de `DATABASE_URL` doit pouvoir créer des bases, car `#[sqlx::test]` en crée une par test. Le conteneur `db` de `docker-compose.yml` convient, avec le `DATABASE_URL` de `backend/.env`, si `docker-compose.dev.yml` est activé pour publier son port (cf. §7.4).
 
 ```bash
 docker compose up -d db
@@ -1793,17 +1793,19 @@ TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer 
 
 Le fichier racine inclut `backend/compose-backend.yml`, `frontend/compose-frontend.yml` et `monitoring/compose-monitoring.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod`, `frontend-prod`, `prometheus`, `node-exporter` et `grafana`. `db` n'a pas de profil.
 
-En production, seul nginx publie un port joignable depuis l'extérieur de l'hôte. `db` et `grafana` ne publient que sur `127.0.0.1`.
+En production, seul nginx publie un port joignable depuis l'extérieur de l'hôte. `grafana` ne publie que sur `127.0.0.1`, et `db` ne publie rien.
+
+`docker-compose.dev.yml` publie le port de `db` sur un poste de développement. Il s'active par `COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml` dans le `.env` racine, jamais sur le serveur de production. Il ne s'appelle pas `docker-compose.override.yml`, que Compose chargerait aussi en production.
 
 | Service | Port publié | Raison |
 | ------- | ----------- | ------ |
-| `db` | `127.0.0.1:5432` | Joignable par un `cargo run` sur l'hôte, pas par les autres machines |
+| `db` | `127.0.0.1:5432` en dev, aucun en production | Publié par `docker-compose.dev.yml`. Joignable par un `cargo run` sur l'hôte, pas par les autres machines |
 | `adminer`, `mailhog` | `127.0.0.1:8081`, `127.0.0.1:8025`, `127.0.0.1:1025` | Mailhog affiche les codes OTP : ouvert sur le réseau, il donnerait accès à tous les comptes de dev |
 | `backend-dev` | `127.0.0.1`, port aléatoire | `frontend-dev` le joint par le réseau compose |
 | `frontend-dev` | `127.0.0.1:5173` | Serveur Vite |
 | `backend-prod` | aucun | nginx le joint par le réseau compose. Publié, il contournerait nginx et ses en-têtes |
 | `frontend-prod` | `80` vers `8080` | Seul point d'entrée |
-| `prometheus`, `node-exporter` | aucun | Joints par le réseau compose |
+| `prometheus`, `node-exporter` | aucun | Joints par le réseau `monitoring` |
 | `grafana` | `127.0.0.1:3001` | Consulté par tunnel SSH, jamais depuis le réseau |
 
 **Métriques.** Le backend sert `GET /metrics` sur `METRICS_ADDR` (`0.0.0.0:9000` dans `backend-prod`), un port distinct de l'API que nginx ne proxifie pas. Exposé :
@@ -1814,15 +1816,18 @@ En production, seul nginx publie un port joignable depuis l'extérieur de l'hôt
 | `http_request_duration_seconds` | histogramme (5 ms à 30 s) | `method`, `route` |
 | `email_sends_total` | compteur, à 0 dès le démarrage pour chaque paire | `template`, `outcome` (`sent`, `failed`) |
 | `db_pool_connections` | jauge, échantillonnée toutes les 10 s | `state` (`idle`, `in_use`) |
+| `db_pool_max_connections` | jauge, limite du pool | — |
 | `process_start_time_seconds` | jauge | — |
 
-`route` vaut le modèle de route (`/api/v1/listings/{id}`), ou `unmatched` si aucune route ne correspond. Une méthode hors des neuf méthodes standard vaut `OTHER`. Aucun label ne porte d'identifiant d'utilisateur, d'e-mail ou de requête. La couche est la plus externe : les `429` du rate limit et les réponses de la CORS sont comptés. `sent` signifie que le relais a accepté le message ; un échec de rendu, une adresse invalide, un refus du relais ou un délai dépassé comptent `failed`.
+`route` vaut le modèle de route (`/api/v1/listings/{id}`), ou `unmatched` si aucune route ne correspond. Une méthode hors des neuf méthodes standard vaut `OTHER`. Aucun label ne porte d'identifiant d'utilisateur, d'e-mail ou de requête. La couche est la plus externe : les `429` du rate limit et les réponses de la CORS sont comptés. Une requête sans réponse l'est aussi : `499` si la connexion se ferme avant (client parti, ou nginx qui abandonne une réponse trop lente), `500` si le handler panique. Le pool ouvre ses connexions à la demande : il est saturé quand `in_use` atteint `db_pool_max_connections`, pas dès que `idle` vaut 0. `sent` signifie que le relais a accepté le message ; un échec de rendu, une adresse invalide, un refus du relais ou un délai dépassé comptent `failed`.
 
-**Monitoring.** Prometheus interroge le backend, `node-exporter` et lui-même toutes les 15 s. Il garde 30 jours de données, 2 GB au plus. `node-exporter` lit l'espace de noms PID et la racine de l'hôte en lecture seule (`--path.rootfs`) : CPU, mémoire et disques de l'hôte, dont celui du volume `storage_data`. Grafana reçoit sa source Prometheus par provisioning (`monitoring/grafana/provisioning/`) et ses identifiants admin par `monitoring/grafana.env`.
+**Monitoring.** Prometheus interroge le backend, `node-exporter` et lui-même toutes les 15 s. Il garde 30 jours de données, 2 GB au plus. `node-exporter` lit l'espace de noms PID et la racine de l'hôte en lecture seule (`--path.rootfs`) : CPU, mémoire et disques de l'hôte, dont celui du volume `storage_data`. La racine est montée en `ro,rslave` par défaut ; Docker Desktop (macOS) refuse `rslave`, on y met `NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS=ro` dans le `.env` racine. Grafana reçoit sa source Prometheus par provisioning (`monitoring/grafana/provisioning/`) et ses identifiants admin par `monitoring/grafana.env`.
+
+**Isolation du monitoring.** `prometheus`, `node-exporter` et `grafana` sont sur un réseau `monitoring` distinct ; seul `backend-prod` est aussi sur le réseau par défaut. nginx ne joint donc pas Prometheus, qui n'a pas d'authentification, et Grafana ne joint pas PostgreSQL. Les trois services tournent sans capability Linux, avec `no-new-privileges` et un plafond mémoire (512 MB pour Prometheus et Grafana, 128 MB pour `node-exporter`), pour qu'une requête lourde ne prive pas le backend ou la base de mémoire. Grafana n'envoie ni statistiques d'usage, ni recherche de mises à jour, ni requête Gravatar. L'image est `grafana/grafana` : le dépôt `grafana/grafana-oss` ne reçoit plus de versions.
 
 **Logs.** Chaque conteneur utilise le pilote `json-file` avec rotation : 10 MB par fichier, 3 fichiers.
 
-`postgres` est épinglé par tag et digest, `adminer` et `mailhog` par tag de version. Chaque mois, Dependabot (`.github/dependabot.yml`) propose la mise à jour des images et des actions CI, épinglées par SHA.
+`postgres` et les images du monitoring sont épinglés par tag et digest, `adminer` et `mailhog` par tag de version. Chaque mois, Dependabot (`.github/dependabot.yml`) propose la mise à jour des images et des actions CI, épinglées par SHA.
 
 ---
 
@@ -1903,6 +1908,8 @@ Grafana lit ses identifiants admin dans `monitoring/grafana.env` (modèle : `mon
 GF_SECURITY_ADMIN_USER=admin          # obligatoire
 GF_SECURITY_ADMIN_PASSWORD=<secret>   # obligatoire ; vide, le conteneur refuse de démarrer
 ```
+
+Ces valeurs ne servent qu'à la création du volume `grafana_data`. Ensuite, le mot de passe se change dans Grafana ou par `grafana cli admin reset-admin-password`.
 
 `APP_ENV` n'a pas de valeur par défaut : sans elle, le backend refuse de démarrer. `cargo run` et `cargo test` reçoivent `development` par `backend/.cargo/config.toml`, et l'image runtime fixe `production`. Swagger UI et `/api/docs/openapi.json` ne sont servis qu'en `development`.
 

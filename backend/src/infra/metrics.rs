@@ -3,6 +3,7 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use axum::http::header;
 use axum::routing::get;
 use axum::Router;
 use metrics_exporter_prometheus::{BuildError, Matcher, PrometheusBuilder, PrometheusHandle};
@@ -16,6 +17,9 @@ pub const HTTP_REQUESTS_TOTAL: &str = "http_requests_total";
 pub const HTTP_REQUEST_DURATION_SECONDS: &str = "http_request_duration_seconds";
 /// Gauge of database pool connections, labelled by `state` (`idle`, `in_use`).
 pub const DB_POOL_CONNECTIONS: &str = "db_pool_connections";
+/// Gauge of the pool's connection limit. The pool opens connections on demand, so
+/// zero idle means exhausted only once `in_use` reaches this limit.
+pub const DB_POOL_MAX_CONNECTIONS: &str = "db_pool_max_connections";
 /// Unix time at which the process started, in seconds.
 pub const PROCESS_START_TIME_SECONDS: &str = "process_start_time_seconds";
 
@@ -24,6 +28,10 @@ pub const PROCESS_START_TIME_SECONDS: &str = "process_start_time_seconds";
 const HTTP_DURATION_BUCKETS_SECONDS: [f64; 12] = [
     0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0,
 ];
+
+/// Content type of the Prometheus text format. Prometheus 3 fails a scrape whose
+/// type it does not recognise, so the format version is stated explicitly.
+const EXPOSITION_CONTENT_TYPE: &str = "text/plain; version=0.0.4; charset=utf-8";
 
 /// How often the recorder runs its upkeep and the pool gauges are sampled.
 const SAMPLE_INTERVAL: Duration = Duration::from_secs(10);
@@ -54,18 +62,27 @@ fn record_process_start_time() {
 
 /// Serves the current metrics at `GET /metrics` on `listener`. Returns only on an I/O error.
 pub async fn serve_metrics(listener: TcpListener, handle: PrometheusHandle) -> std::io::Result<()> {
-    let router = Router::new().route(
+    axum::serve(listener, metrics_router(handle)).await
+}
+
+fn metrics_router(handle: PrometheusHandle) -> Router {
+    Router::new().route(
         "/metrics",
         get(move || {
             let handle = handle.clone();
-            async move { handle.render() }
+            async move {
+                (
+                    [(header::CONTENT_TYPE, EXPOSITION_CONTENT_TYPE)],
+                    handle.render(),
+                )
+            }
         }),
-    );
-    axum::serve(listener, router).await
+    )
 }
 
 /// Every [`SAMPLE_INTERVAL`], runs the recorder's upkeep and samples the pool.
 pub fn spawn_sampler(handle: PrometheusHandle, pool: PgPool) {
+    metrics::gauge!(DB_POOL_MAX_CONNECTIONS).set(pool.options().get_max_connections());
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(SAMPLE_INTERVAL);
         interval.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -86,7 +103,25 @@ fn record_pool_connections(size: u32, idle: usize) {
 
 #[cfg(test)]
 mod tests {
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
     use super::*;
+
+    #[tokio::test]
+    async fn metrics_endpoint_states_the_exposition_format_version() {
+        let handle = recorder_builder().unwrap().build_recorder().handle();
+        let request = Request::builder()
+            .uri("/metrics")
+            .body(Body::empty())
+            .unwrap();
+        let response = metrics_router(handle).oneshot(request).await.unwrap();
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            EXPOSITION_CONTENT_TYPE
+        );
+    }
 
     fn render_with(record: impl FnOnce()) -> String {
         let recorder = recorder_builder()

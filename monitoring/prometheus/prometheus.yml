@@ -3,7 +3,7 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  # Internal metrics listener (METRICS_ADDR), reachable only on the compose network.
+  # Internal metrics listener (METRICS_ADDR), never published on the host.
   - job_name: backend
     static_configs:
       - targets: ["backend-prod:9000"]
