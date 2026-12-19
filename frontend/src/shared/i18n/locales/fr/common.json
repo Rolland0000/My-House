@@ -3,6 +3,11 @@
     "admin": "ADMIN"
   },
   "loading": "Chargement…",
+  "pageNotFound": {
+    "title": "Page introuvable",
+    "text": "Cette adresse ne correspond à aucune page de MyHouse.",
+    "backHome": "Retour à l'accueil"
+  },
   "actions": {
     "close": "Fermer",
     "cancel": "Annuler",

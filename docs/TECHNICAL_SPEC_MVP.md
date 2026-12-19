@@ -1784,6 +1784,7 @@ En production, nginx est le seul point d'entrée. Il sert le build du frontend, 
 | Médias | Un `alias` par préfixe public. Le volume contient aussi `owner-requests/*`, donc sa racine n'est jamais aliasée |
 | Taille de corps | `client_max_body_size 11m` sur `/api/`, au-dessus de la plus grande limite backend (demande owner, deux documents de 5 MiB). Le backend applique ensuite la limite de chaque route |
 | Version | `server_tokens off` |
+| Cache | Pages en `no-cache`, donc revalidées à chaque visite : un `index.html` périmé pointerait vers des fichiers supprimés par le déploiement suivant. `/assets/` en cache un an, car Vite met un hash du contenu dans les noms ; un fichier absent y répond `404`, jamais `index.html` |
 | En-têtes | Déclarés au niveau `server` avec `always`, donc présents aussi sur les erreurs : `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000`. Une `location` qui déclare son propre `add_header` les perd tous |
 | CSP | `default-src 'self'`. Google Fonts est autorisé (`fonts.googleapis.com` pour la feuille de style, `fonts.gstatic.com` pour les polices). Images `'self' data: blob:` pour les aperçus d'upload. `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'` |
 

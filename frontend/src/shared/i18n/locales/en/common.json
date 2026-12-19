@@ -3,6 +3,11 @@
     "admin": "ADMIN"
   },
   "loading": "Loading…",
+  "pageNotFound": {
+    "title": "Page not found",
+    "text": "This address does not match any MyHouse page.",
+    "backHome": "Back to home"
+  },
   "actions": {
     "close": "Close",
     "cancel": "Cancel",

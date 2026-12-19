@@ -28,6 +28,12 @@ services:
       # the "mailhog" service hostname, not "localhost" (which backend/.env
       # correctly uses for a bare `cargo run` on the host instead).
       SMTP_HOST: mailhog
+      # Mailhog's own settings, fixed so that a real relay set in backend/.env for
+      # backend-prod neither breaks dev emails nor has its login sent to Mailhog.
+      SMTP_PORT: "1025"
+      SMTP_SECURITY: none
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
     depends_on:
       db:
         condition: service_healthy
