@@ -1,5 +1,7 @@
 import enCommon from "./locales/en/common.json";
 import frCommon from "./locales/fr/common.json";
+import enHome from "./locales/en/home.json";
+import frHome from "./locales/fr/home.json";
 import enAbout from "./locales/en/about.json";
 import frAbout from "./locales/fr/about.json";
 import enContact from "./locales/en/contact.json";
@@ -20,6 +22,7 @@ import frAdmin from "./locales/fr/admin.json";
 export const resources = {
   en: {
     common: enCommon,
+    home: enHome,
     about: enAbout,
     contact: enContact,
     listings: enListings,
@@ -31,6 +34,7 @@ export const resources = {
   },
   fr: {
     common: frCommon,
+    home: frHome,
     about: frAbout,
     contact: frContact,
     listings: frListings,

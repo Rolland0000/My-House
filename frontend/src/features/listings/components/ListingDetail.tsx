@@ -73,7 +73,7 @@ function ListingDetail() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-6">
       <Link
-        to="/"
+        to="/listings"
         className="flex w-fit items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />

@@ -29,9 +29,6 @@
     }
   },
   "nav": {
-    "home": "Home",
-    "listings": "Listings",
-    "search": "Search",
     "about": "About",
     "contact": "Contact",
     "myProperties": "My properties",
@@ -51,19 +48,59 @@
       "ownerRequests": "Owner requests",
       "users": "Users",
       "properties": "Properties"
+    },
+    "rent": "Rent",
+    "services": "Services",
+    "ownersMenu": "Owners",
+    "main": "Main navigation",
+    "byType": "By property type",
+    "byCity": "By city",
+    "allListings": "All listings",
+    "advancedSearch": "Detailed search",
+    "browse": "Browse",
+    "followRequest": "Track my request",
+    "ownerSpace": "Owner area",
+    "rentCard": {
+      "title": "Your next home",
+      "text": "The latest homes posted by verified owners.",
+      "link": "See the listings"
+    },
+    "servicesCard": {
+      "title": "Estate agent, hotelier, mover?",
+      "text": "These areas are on their way. Meanwhile, tell us about your business.",
+      "link": "Write to us"
+    },
+    "ownersCard": {
+      "title": "Why do we verify owners?",
+      "text": "So renters know who they are dealing with. Our team reviews every request.",
+      "link": "Learn more"
     }
   },
+  "upcoming": {
+    "badge": "Soon",
+    "offersHeading": "Sales and stays",
+    "servicesHeading": "Around the home",
+    "homesForSale": "Homes for sale",
+    "landForSale": "Land for sale",
+    "hotels": "Hotels",
+    "moving": "Moving",
+    "cleaning": "Cleaning and small repairs",
+    "photography": "Professional photos",
+    "agents": "Estate agent area"
+  },
   "footer": {
-    "tagline": "Direct contact between owners and renters, across France and French-speaking Africa.",
-    "explore": "Explore",
-    "company": "Company",
+    "tagline": "Renting directly between owners and renters, in Cameroon.",
+    "company": "My House",
     "owners": "Owners",
     "legal": "Legal",
     "becomeVerifiedOwner": "Become a verified owner",
     "legalNotice": "Legal notice",
     "termsOfUse": "Terms of use",
     "reportListing": "Report a listing",
-    "copyright": "© {{year}} My House. All prices in {{currency}}."
+    "copyright": "© {{year}} My House. All prices in {{currency}}.",
+    "rent": "Rent",
+    "cities": "Cities",
+    "rentIn": "Rent in {{city}}"
   },
   "price": {
     "perMonth": "{{currency}} / month"

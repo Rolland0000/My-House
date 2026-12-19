@@ -11,7 +11,7 @@ function ListingNotFound() {
       <EmptyState
         title={t("notFound.title")}
         description={t("notFound.text")}
-        secondaryAction={{ label: t("detail.back"), onClick: () => navigate("/") }}
+        secondaryAction={{ label: t("detail.back"), onClick: () => navigate("/listings") }}
       />
     </div>
   );

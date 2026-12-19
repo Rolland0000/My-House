@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "title": "Location de logements au Cameroun, sans intermédiaire | My House",
+    "description": "Appartements, studios, maisons et chambres à louer à Douala, Yaoundé et Kribi. Des propriétaires vérifiés, que vous contactez directement."
+  },
+  "hero": {
+    "title": "Votre logement au Cameroun, sans intermédiaire",
+    "text": "Appartements, studios, maisons et chambres à louer. Vous choisissez, puis vous appelez vous-même le propriétaire.",
+    "measure": "chez vous",
+    "photoAlt": "Maison contemporaine entourée de palmiers"
+  },
+  "search": {
+    "label": "Rechercher un logement à louer",
+    "city": "Ville",
+    "cityPlaceholder": "Douala, Yaoundé, Kribi…",
+    "type": "Type de bien",
+    "anyType": "Tous les types",
+    "budget": "Loyer maximum",
+    "anyBudget": "Sans limite",
+    "budgetOption": "{{amount}} {{currency}} / mois",
+    "submit": "Rechercher"
+  },
+  "trust": {
+    "label": "Nos engagements",
+    "owners": {
+      "title": "Propriétaires vérifiés",
+      "text": "Notre équipe contrôle l'identité de chaque propriétaire avant sa première annonce."
+    },
+    "direct": {
+      "title": "Contact direct",
+      "text": "Connectez-vous pour voir son numéro, puis appelez ou écrivez sur WhatsApp."
+    },
+    "clear": {
+      "title": "Annonces complètes",
+      "text": "Vous voyez les photos, le loyer, la ville et le quartier avant de vous déplacer."
+    }
+  },
+  "latest": {
+    "title": "Dernières annonces",
+    "text": "Des logements disponibles, publiés par leurs propriétaires.",
+    "all": "Toutes les annonces",
+    "previous": "Annonces précédentes",
+    "next": "Annonces suivantes",
+    "errorTitle": "Impossible de charger les annonces",
+    "emptyTitle": "Les premières annonces arrivent",
+    "emptyText": "Vous avez un logement à louer ? Soyez le premier à le publier."
+  },
+  "cities": {
+    "title": "Louer à Douala, Yaoundé ou Kribi",
+    "text": "Choisissez une ville, ou allez droit au quartier qui vous plaît.",
+    "see": "Logements à louer à {{city}}",
+    "douala": "La capitale économique, au bord du Wouri",
+    "yaounde": "La capitale politique, dans les collines",
+    "kribi": "La ville balnéaire, sur l'Atlantique",
+    "credits": "Photos recadrées :"
+  },
+  "how": {
+    "title": "Comment ça marche",
+    "audience": "Votre profil",
+    "renter": {
+      "tab": "Je cherche un logement",
+      "search": {
+        "title": "Cherchez",
+        "text": "Filtrez par ville, quartier, type de bien et loyer."
+      },
+      "call": {
+        "title": "Appelez",
+        "text": "Connectez-vous avec votre e-mail, sans mot de passe, et affichez le numéro du propriétaire."
+      },
+      "visit": {
+        "title": "Visitez",
+        "text": "Voyez le logement avant de vous engager. Ne versez jamais d'argent avant la visite."
+      }
+    },
+    "owner": {
+      "tab": "J'ai un bien à louer",
+      "apply": {
+        "title": "Faites votre demande",
+        "text": "Un seul formulaire : votre téléphone, votre identité et vos justificatifs."
+      },
+      "review": {
+        "title": "Nous vérifions",
+        "text": "Notre équipe étudie votre dossier et vous répond par e-mail."
+      },
+      "publish": {
+        "title": "Publiez",
+        "text": "Ajoutez jusqu'à cinq photos, fixez votre loyer et gérez vous-même la disponibilité."
+      }
+    }
+  },
+  "soon": {
+    "title": "Bientôt sur My House",
+    "text": "Pour l'instant, My House s'occupe de location. Voici ce que nous préparons.",
+    "sale": {
+      "title": "Acheter une maison ou un terrain",
+      "text": "Des biens à vendre, publiés par leurs propriétaires."
+    },
+    "hotels": {
+      "title": "Réserver une chambre d'hôtel",
+      "text": "Chaque hôtel aura son espace pour présenter ses chambres."
+    },
+    "services": "Des services autour de votre logement",
+    "contact": "Proposer mes services"
+  },
+  "owner": {
+    "title": "Votre bien mérite de bons locataires",
+    "text": "Publiez votre logement et recevez les appels directement, sans intermédiaire.",
+    "cta": "Publier un bien",
+    "photoAlt": "Une main tend un trousseau de clés devant une porte ouverte"
+  }
+}

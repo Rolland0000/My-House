@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Alert, Button, Card, FormField, Input, TextArea } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
-import { COMPANY_INFO } from "../companyInfo";
+import { COMPANY_INFO } from "../../../shared/utils/companyInfo";
 import {
   EMAIL_MAX_CHARS,
   MESSAGE_MAX_CHARS,

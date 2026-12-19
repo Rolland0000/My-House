@@ -48,6 +48,23 @@ services:
       - storage_data:/app/storage
     logging: *default-logging
 
+  # ── prod — storage ownership, runs once before backend-prod ────────────────────
+  # backend-dev runs as root and shares this volume, so the files it creates are
+  # read-only for backend-prod's unprivileged user until they are handed over.
+  storage-init:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    restart: "no"
+    user: root
+    network_mode: none
+    command: ["find", "/app/storage", "!", "-user", "backend", "-exec", "chown", "backend:backend", "{}", "+"]
+    volumes:
+      - storage_data:/app/storage
+    logging: *default-logging
+
   # ── prod — built image: release binary ─────────────────────────────────────────
   backend-prod:
     profiles: ["prod"]
@@ -77,6 +94,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
     volumes:
       - storage_data:/app/storage
     logging: *default-logging

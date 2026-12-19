@@ -10,6 +10,9 @@ import { AdminLayout } from "./layout/AdminLayout";
 import { Spinner } from "../shared/components";
 import { ADMIN_LOGIN_PATH, LOGIN_PATH } from "../shared/utils/returnTo";
 
+const HomePage = lazy(() =>
+  import("../features/home/components/HomePage").then((m) => ({ default: m.HomePage }))
+);
 const ListingFeed = lazy(() =>
   import("../features/listings/components/ListingFeed").then((m) => ({ default: m.ListingFeed }))
 );
@@ -108,7 +111,8 @@ export const router = createBrowserRouter([
     path: "/",
     Component: RootLayout,
     children: [
-      { index: true, element: withSuspense(ListingFeed) },
+      { index: true, element: withSuspense(HomePage) },
+      { path: "listings", element: withSuspense(ListingFeed) },
       { path: "search", element: withSuspense(SearchPage) },
       { path: "listings/:id", element: withSuspense(ListingDetail) },
       { path: "about", element: withSuspense(AboutPage) },

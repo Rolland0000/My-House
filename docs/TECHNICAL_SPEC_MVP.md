@@ -229,9 +229,24 @@ frontend/
     │   │   ├── api.ts
     │   │   └── index.ts
     │   │
+    │   ├── home/                      # Page d'accueil (/)
+    │   │   ├── assets/                    # Photos WebP, empaquetées par Vite
+    │   │   ├── components/
+    │   │   │   ├── HomePage.tsx               # Assemble les sections, titre et description de la page
+    │   │   │   ├── HeroSection.tsx
+    │   │   │   ├── HeroSearch.tsx             # Ville, type, loyer maximum → /search
+    │   │   │   ├── TrustStrip.tsx
+    │   │   │   ├── LatestListingsSection.tsx  # Carrousel des 8 derniers biens disponibles
+    │   │   │   ├── CitiesSection.tsx          # Liens vers /search par ville et par quartier
+    │   │   │   ├── HowItWorksSection.tsx
+    │   │   │   ├── UpcomingSection.tsx        # Vente, hôtels et services annoncés « Bientôt »
+    │   │   │   ├── OwnerCallSection.tsx
+    │   │   │   └── SectionHeading.tsx
+    │   │   └── index.ts
+    │   │
     │   ├── listings/
     │   │   ├── components/
-    │   │   │   ├── ListingFeed.tsx            # Feed public : grille de covers + filtres (ville, quartier, type, statut)
+    │   │   │   ├── ListingFeed.tsx            # Page /listings, feed public : grille de covers + filtres (ville, quartier, type, statut)
     │   │   │   ├── ListingCard.tsx
     │   │   │   ├── ListingPrice.tsx
     │   │   │   ├── ListingDetail.tsx          # Détail public, ou vue owner avec OwnerBar
@@ -361,6 +376,7 @@ frontend/
         │   ├── Select.tsx
         │   ├── SiteFooter.tsx
         │   ├── SiteHeader.tsx
+        │   ├── SiteNav.tsx            # Méga-menu du header et sa version mobile
         │   ├── Skeleton.tsx
         │   ├── Spinner.tsx
         │   ├── TextArea.tsx
@@ -385,6 +401,9 @@ frontend/
             ├── pageParam.ts
             ├── paginatedRows.ts
             ├── pagination.ts
+            ├── companyInfo.ts         # Coordonnées affichées sur la page Contact et dans le footer
+            ├── searchPath.ts          # Liens vers /search avec filtres
+            ├── siteLinks.ts           # Villes, types et routes mis en avant (accueil, menu, footer)
             ├── returnTo.ts            # Paramètre ?redirect= de /login, limité aux chemins internes (MH-70)
             └── uuid.ts
 ```
@@ -1793,6 +1812,8 @@ TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer 
 ### 7.4 `docker-compose.yml`
 
 Le fichier racine inclut `backend/compose-backend.yml`, `frontend/compose-frontend.yml` et `monitoring/compose-monitoring.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod`, `frontend-prod`, `prometheus`, `node-exporter` et `grafana`. `db` n'a pas de profil.
+
+`storage-init` s'exécute une fois avant `backend-prod`, puis s'arrête. `backend-dev` tourne en `root` et partage le volume `storage_data` : sans ce passage, `backend-prod` (utilisateur `backend`) ne pourrait pas écrire dans les dossiers créés en dev.
 
 En production, seul nginx publie un port joignable depuis l'extérieur de l'hôte. `grafana` ne publie que sur `127.0.0.1`, et `db` ne publie rien.
 

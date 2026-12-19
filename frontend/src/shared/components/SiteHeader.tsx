@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, NavLink } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { ChevronDown, LayoutDashboard, Menu, X } from "lucide-react";
 import { Badge } from "./Badge";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { DesktopNav, MobileNav } from "./SiteNav";
 import { cn } from "../utils/cn";
 import { useLoginPath } from "../hooks/useLoginPath";
+import { ADD_PROPERTY_PATH, OWNER_REQUEST_PATH } from "../utils/siteLinks";
 
 type SiteHeaderRole = "public" | "seeker" | "owner" | "admin";
 
@@ -33,12 +34,6 @@ interface SiteHeaderProps {
   onSignOut?: () => void;
 }
 
-interface NavLinkSpec {
-  label: string;
-  to?: string;
-  current?: boolean;
-}
-
 const wordmark = (
   <Link to="/" className="flex flex-none items-baseline gap-1.5">
     <span className="text-[19px] font-extrabold tracking-tight text-ink-900">MY HOUSE</span>
@@ -46,67 +41,22 @@ const wordmark = (
   </Link>
 );
 
-const ABOUT_PATH = "/about";
-const CONTACT_PATH = "/contact";
 const ADMIN_HOME_PATH = "/admin";
 
-/** A nav item with no real route yet renders as inert text — never a dead link. */
-function NavItem({ to, current, children }: { to?: string; current?: boolean; children: string }) {
-  const classes = cn(
-    "border-b-2 py-1.5 text-sm",
-    current
-      ? "border-ink-900 font-semibold text-ink-900"
-      : "border-transparent font-medium text-ink-500"
-  );
-
-  if (!to) {
-    return <span className={cn(classes, "cursor-default")}>{children}</span>;
-  }
-  return (
-    <Link to={to} className={classes}>
-      {children}
-    </Link>
-  );
-}
-
-/** Below `sm`, the nav/actions row would overflow — collapse it into a hamburger
- *  toggle instead (matches the mockup's mobile header, id `1c`). */
+/** Holds the nav and the account actions on screens narrower than `lg`. */
 function MobileMenu({
-  links,
+  isOwner,
   onClose,
   children,
 }: {
-  links: NavLinkSpec[];
+  isOwner?: boolean;
   onClose: () => void;
   children?: ReactNode;
 }) {
   return (
-    <div className="border-t border-border bg-surface px-7 py-4 sm:hidden">
-      <nav className="flex flex-col">
-        {links.map((link) =>
-          link.to ? (
-            <Link
-              key={link.label}
-              to={link.to}
-              onClick={onClose}
-              className={cn(
-                "border-b border-[#E7E8E4] py-3 text-sm",
-                link.current ? "font-semibold text-ink-900" : "font-medium text-ink-500"
-              )}
-            >
-              {link.label}
-            </Link>
-          ) : (
-            <span
-              key={link.label}
-              className="border-b border-[#E7E8E4] py-3 text-sm font-medium text-ink-500"
-            >
-              {link.label}
-            </span>
-          )
-        )}
-      </nav>
-      {children && <div className="flex flex-col gap-2.5 pt-3.5">{children}</div>}
+    <div className="max-h-[calc(100dvh-66px)] overflow-y-auto border-t border-border bg-surface px-4 pt-1 pb-6 sm:px-7 lg:hidden">
+      <MobileNav isOwner={isOwner} onNavigate={onClose} />
+      {children && <div className="flex flex-col gap-2.5 pt-4">{children}</div>}
     </div>
   );
 }
@@ -159,7 +109,7 @@ function UserMenu({
         <span className="flex size-8 items-center justify-center bg-ink-900 text-sm font-semibold text-white">
           {user.initials}
         </span>
-        <span className="hidden text-sm font-semibold text-ink-900 md:inline">{user.name}</span>
+        <span className="hidden text-sm font-semibold text-ink-900 xl:inline">{user.name}</span>
         <ChevronDown className="size-3.5 text-ink-500" aria-hidden="true" />
       </button>
 
@@ -197,7 +147,7 @@ function HamburgerButton({ isOpen, onClick }: { isOpen: boolean; onClick: () => 
       onClick={onClick}
       aria-label={isOpen ? t("nav.closeMenu") : t("nav.openMenu")}
       aria-expanded={isOpen}
-      className="flex size-11 flex-none items-center justify-center text-ink-900 sm:hidden"
+      className="flex size-11 flex-none items-center justify-center text-ink-900 lg:hidden"
     >
       {isOpen ? (
         <X className="size-5" aria-hidden="true" />
@@ -208,20 +158,8 @@ function HamburgerButton({ isOpen, onClick }: { isOpen: boolean; onClick: () => 
   );
 }
 
-const SEARCH_PATH = "/search";
-
-function publicLinks(pathname: string, t: TFunction): NavLinkSpec[] {
-  return [
-    { label: t("nav.home"), to: "/" },
-    { label: t("nav.listings"), to: "/", current: pathname === "/" },
-    { label: t("nav.search"), to: SEARCH_PATH, current: pathname === SEARCH_PATH },
-    { label: t("nav.about"), to: ABOUT_PATH, current: pathname === ABOUT_PATH },
-    { label: t("nav.contact"), to: CONTACT_PATH, current: pathname === CONTACT_PATH },
-  ];
-}
-
 const adminLinkClass =
-  "flex flex-none items-center gap-1.5 rounded-sm bg-ink-900 px-3 py-2 text-sm font-semibold text-white hover:bg-ink-600";
+  "flex flex-none items-center gap-1.5 rounded-sm bg-ink-900 px-3 py-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-ink-600";
 
 function AdminDashboardLink({ onClick }: { onClick?: () => void }) {
   const { t } = useTranslation();
@@ -236,26 +174,15 @@ function AdminDashboardLink({ onClick }: { onClick?: () => void }) {
 function PublicHeader() {
   const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const links = publicLinks(useLocation().pathname, t);
-  // Sign-in and sign-up both bring the user back to this page.
+  // Signing in brings the user back to this page.
   const signInPath = useLoginPath();
 
   return (
     <>
       <div className="mx-auto flex h-[66px] max-w-[1112px] items-center gap-7 px-4 sm:px-7">
         {wordmark}
-        <nav className="hidden flex-1 items-center gap-5 sm:flex">
-          {links.map((link) =>
-            link.to ? (
-              <NavItem key={link.label} to={link.to} current={link.current}>
-                {link.label}
-              </NavItem>
-            ) : (
-              <NavItem key={link.label}>{link.label}</NavItem>
-            )
-          )}
-        </nav>
-        <div className="hidden flex-1 items-center justify-end gap-3 sm:flex">
+        <DesktopNav />
+        <div className="hidden flex-1 items-center justify-end gap-3 lg:flex">
           <Link
             to={signInPath}
             className="px-1 py-2.5 text-sm font-medium whitespace-nowrap text-ink-600"
@@ -263,18 +190,18 @@ function PublicHeader() {
             {t("nav.logIn")}
           </Link>
           <Link
-            to={signInPath}
+            to={OWNER_REQUEST_PATH}
             className="rounded-sm border border-brass-600 bg-primary px-4.5 py-3 text-sm font-semibold whitespace-nowrap text-ink-900"
           >
             {t("nav.postProperty")}
           </Link>
         </div>
-        <span className="flex-1 sm:hidden" />
+        <span className="flex-1 lg:hidden" />
         <LanguageSwitcher />
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
-        <MobileMenu links={links} onClose={() => setIsMenuOpen(false)}>
+        <MobileMenu onClose={() => setIsMenuOpen(false)}>
           <Link
             to={signInPath}
             onClick={() => setIsMenuOpen(false)}
@@ -283,7 +210,7 @@ function PublicHeader() {
             {t("nav.logIn")}
           </Link>
           <Link
-            to={signInPath}
+            to={OWNER_REQUEST_PATH}
             onClick={() => setIsMenuOpen(false)}
             className="rounded-sm border border-brass-600 bg-primary px-4 py-3 text-center text-sm font-semibold text-ink-900"
           >
@@ -313,34 +240,23 @@ function SeekerHeader({
 }) {
   const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const links = publicLinks(useLocation().pathname, t);
 
   return (
     <>
-      <div className="mx-auto flex h-[66px] max-w-[1112px] items-center gap-7 px-4 sm:px-7">
+      <div className="mx-auto flex h-[66px] max-w-[1112px] items-center gap-4 px-4 sm:px-7 xl:gap-7">
         {wordmark}
-        <nav className="hidden flex-1 items-center gap-5 sm:flex">
-          {links.map((link) =>
-            link.to ? (
-              <NavItem key={link.label} to={link.to} current={link.current}>
-                {link.label}
-              </NavItem>
-            ) : (
-              <NavItem key={link.label}>{link.label}</NavItem>
-            )
-          )}
-        </nav>
-        <span className="flex-1 sm:hidden" />
+        <DesktopNav />
+        <span className="flex-1 lg:hidden" />
         {ownerRequestStatus === "pending" && (
-          <Badge tone="warning" className="hidden flex-none sm:inline-flex">
+          <Badge tone="warning" className="hidden flex-none xl:inline-flex">
             {t("nav.ownerRequestPending")}
           </Badge>
         )}
         {ownerRequestCta && (
           <Link
-            to="/owner-request"
+            to={OWNER_REQUEST_PATH}
             className={cn(
-              "hidden flex-none px-4.5 py-3 whitespace-nowrap sm:inline-flex",
+              "hidden flex-none px-4.5 py-3 whitespace-nowrap lg:inline-flex",
               ownerRequestCtaClass
             )}
           >
@@ -348,12 +264,12 @@ function SeekerHeader({
           </Link>
         )}
         {user && (
-          <div className="hidden sm:block">
+          <div className="hidden lg:block">
             <UserMenu user={user} profileHref="/profile" onSignOut={onSignOut} />
           </div>
         )}
         {showAdminLink && (
-          <div className="hidden sm:block">
+          <div className="hidden lg:block">
             <AdminDashboardLink />
           </div>
         )}
@@ -361,14 +277,14 @@ function SeekerHeader({
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
-        <MobileMenu links={links} onClose={() => setIsMenuOpen(false)}>
+        <MobileMenu onClose={() => setIsMenuOpen(false)}>
           {showAdminLink && <AdminDashboardLink onClick={() => setIsMenuOpen(false)} />}
           {ownerRequestStatus === "pending" && (
             <Badge tone="warning">{t("nav.ownerRequestPending")}</Badge>
           )}
           {ownerRequestCta && (
             <Link
-              to="/owner-request"
+              to={OWNER_REQUEST_PATH}
               onClick={() => setIsMenuOpen(false)}
               className={cn("px-4 py-3 text-center", ownerRequestCtaClass)}
             >
@@ -402,23 +318,6 @@ function SeekerHeader({
   );
 }
 
-const OWNER_LISTINGS_PATH = "/owner/listings";
-const ADD_PROPERTY_PATH = "/owner/listings/new";
-
-function ownerLinks(pathname: string, t: TFunction): NavLinkSpec[] {
-  return [
-    { label: t("nav.listings"), to: "/", current: pathname === "/" },
-    { label: t("nav.search"), to: SEARCH_PATH, current: pathname === SEARCH_PATH },
-    {
-      label: t("nav.myProperties"),
-      to: OWNER_LISTINGS_PATH,
-      current: pathname === OWNER_LISTINGS_PATH,
-    },
-    { label: t("nav.about"), to: ABOUT_PATH, current: pathname === ABOUT_PATH },
-    { label: t("nav.contact"), to: CONTACT_PATH, current: pathname === CONTACT_PATH },
-  ];
-}
-
 const addPropertyClass =
   "rounded-sm border border-brass-600 bg-primary px-4 py-3 text-sm font-semibold text-ink-900";
 
@@ -433,37 +332,26 @@ function OwnerHeader({
 }) {
   const { t } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const links = ownerLinks(useLocation().pathname, t);
 
   return (
     <>
       <div className="mx-auto flex h-[66px] max-w-[1112px] items-center gap-6 px-4 sm:px-7">
         {wordmark}
-        <nav className="hidden flex-1 items-center gap-5 sm:flex">
-          {links.map((link) =>
-            link.to ? (
-              <NavItem key={link.label} to={link.to} current={link.current}>
-                {link.label}
-              </NavItem>
-            ) : (
-              <NavItem key={link.label}>{link.label}</NavItem>
-            )
-          )}
-        </nav>
-        <span className="flex-1 sm:hidden" />
+        <DesktopNav isOwner />
+        <span className="flex-1 lg:hidden" />
         {verified && (
-          <Badge tone="brass" className="hidden flex-none sm:inline-flex">
+          <Badge tone="brass" className="hidden flex-none lg:inline-flex">
             {t("nav.verifiedOwner")}
           </Badge>
         )}
         <Link
           to={ADD_PROPERTY_PATH}
-          className={cn("hidden flex-none whitespace-nowrap sm:inline-flex", addPropertyClass)}
+          className={cn("hidden flex-none whitespace-nowrap lg:inline-flex", addPropertyClass)}
         >
           {t("nav.addProperty")}
         </Link>
         {user && (
-          <div className="hidden sm:block">
+          <div className="hidden lg:block">
             <UserMenu user={user} profileHref="/profile" onSignOut={onSignOut} />
           </div>
         )}
@@ -471,7 +359,7 @@ function OwnerHeader({
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
-        <MobileMenu links={links} onClose={() => setIsMenuOpen(false)}>
+        <MobileMenu isOwner onClose={() => setIsMenuOpen(false)}>
           {verified && <Badge tone="brass">{t("nav.verifiedOwner")}</Badge>}
           <Link
             to={ADD_PROPERTY_PATH}
@@ -586,7 +474,7 @@ function SiteHeader({
   }
 
   return (
-    <header className="border-b border-border bg-surface">
+    <header className="sticky top-0 z-30 border-b border-border bg-surface">
       {role === "public" && <PublicHeader />}
       {role === "seeker" && (
         <SeekerHeader
