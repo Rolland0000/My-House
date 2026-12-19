@@ -1,24 +1,24 @@
-# Graph Report - My-House  (2026-12-18)
+# Graph Report - My-House  (2026-12-19)
 
 ## Corpus Check
-- 518 files · ~297,390 words
+- 519 files · ~298,918 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 25 file(s) not represented in the graph (top: (none) 15, .toml 5, .example 3)
 
 ## Summary
-- 4228 nodes · 10619 edges · 243 communities (190 shown, 53 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 839 edges (avg confidence: 0.92)
+- 4230 nodes · 10626 edges · 235 communities (184 shown, 51 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 840 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `810ff940`
+- Built from commit: `5627a837`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - resources.ts
 - owner_requests/dto.rs
-- TestRequest
+- client.ts
 - set_valid_env
 - owner_requests/service.rs
 - users/service.rs
@@ -46,7 +46,7 @@
 - storage_key.rs
 - ConfigError
 - compilerOptions
-- PaginatedResponse
+- pagination.rs
 - owner_requests/handler.rs
 - owner-request/api.ts
 - media/service.rs
@@ -57,11 +57,11 @@
 - auth/index.ts
 - /graphify
 - MH-75 : retrait du rôle owner, plan d'implémentation (BE + FE)
-- profile/api.ts
+- @tanstack/react-query
 - dependencies
 - harness_checks.rs
 - My House — Technical Specification MVP
-- LanguageSwitcher.tsx
+- createI18n.ts
 - Alert
 - rate_limit.rs
 - scripts
@@ -71,10 +71,10 @@
 - config_smtp.rs
 - CI Backend Workflow
 - info
-- router.tsx
+- react-i18next
 - infra/metrics.rs
 - sqlx::query! / query_as! compile-time checked queries
-- listings/model.rs
+- useToast
 - listings/service.rs
 - mh-15-owner-request.html wireframe
 - moka.rs
@@ -90,11 +90,11 @@
 - CI Job: Frontend OpenAPI Codegen
 - CLAUDE.md — MyHouse project instructions
 - ARCHITECTURE.md
-- listings/dto.rs
+- AvatarUpload.tsx
 - graphify reference: extra exports and benchmark
 - K
 - 8. Concepts Transverses
-- Result
+- PriceRangeFilter.tsx
 - Owner Request Approved Email Template
 - Embedded React/TypeScript Rules Content
 - graphify reference: extra exports and benchmark
@@ -103,7 +103,7 @@
 - /graphify
 - notifications/service.rs
 - middleware/metrics.rs
-- MH-69 — Révélation des numéros de l'owner : plan d'implémentation (BE + FE)
+- PhoneNumber.tsx
 - app.rs
 - What You Must Do When Invoked
 - sqlx
@@ -112,7 +112,7 @@
 - analyze job (rust + javascript-typescript matrix)
 - Root Docker Compose
 - pre-tool-use.sh
-- MH-54 — Garder les brouillons privés jusqu'à publication : plan d'implémentation (BE + FE)
+- create_listing
 - mh-13-feed-detail.html wireframe
 - tsconfig.json
 - adminListingsCriteria.ts
@@ -133,12 +133,12 @@
 - config_auth.rs
 - graphify Slash Command Trigger (.claude/CLAUDE.md)
 - Backend Review Checklist Reference
-- upload
+- adminUsersCriteria.ts
 - config_storage.rs
 - searchCriteria.ts
 - MH-53 — Créer un bien : plan d'implémentation (BE + FE)
 - Audit de sécurité et de qualité — MyHouse
-- logging.rs
+- apiGet
 - contact/service.rs
 - OtpCodeInput
 - 2. Findings code (triés par sévérité)
@@ -146,9 +146,9 @@
 - auth/repository.rs
 - 6. Annexe — commandes exécutées et sorties brutes
 - config_rate_limit.rs
-- FieldErrors
+- MH-59 — Écran de gestion des photos d'un bien : plan d'implémentation (FE)
 - MH-57 — Changer le statut d'un bien : plan d'implémentation (BE + FE)
-- useAuth
+- RootLayout.tsx
 - Modern Villa Night Exterior with Pool (OIP 10)
 - Bedroom Interior Reference Photo (OIP 11)
 - Green Bedroom Design Reference Photo
@@ -176,72 +176,64 @@
 - graphify reference: transcribe video and audio
 - graphify reference: GitHub clone and cross-repo merge
 - graphify reference: transcribe video and audio
-- .upload
+- useUrlDraft
 - MH-58 — Supprimer un bien : plan d'implémentation (BE + FE)
 - .claude/skills/graphify/references/extraction-spec.md
 - .codex/skills/graphify/references/extraction-spec.md
 - delete_storage_objects
 - auth/dto.rs
 - mailer.rs
-- user_profile.rs
+- OwnerBar
 - Mailer
 - super
 - Api
 - PublishListingAction.tsx
 - 6. Stratégie de Tests
-- infra/health.rs
+- MH-72-FE
 - 2.3 Info
 - backend-my-house
 - MH-74 : suspension et réactivation d'un compte, plan d'implémentation (BE + FE)
-- model
+- 4. Points d'intégration avec l'existant
 - route.rs
-- media_order.rs
+- ListingForm
 - LanguageSwitcher
-- rbac.rs
-- client.ts
+- 2.3 MH-55-FE — Fichiers, dans l'ordre (un fichier à la fois)
+- ListingPhotosPage.tsx
 - ordering
 - images.rs
 - .request
-- providers.tsx
+- router.tsx
 - admin_bootstrap_password
 - reencode_public_image
 - .new
-- RecordingStorage
-- contact/api.ts
+- MH-64 — Recherche par mots-clés et filtres : plan d'implémentation (BE + FE)
+- vite.config.ts
 - tokenRole.ts
 - MH-67 — Lien vers les autres annonces d'un owner : plan d'implémentation (FE)
-- timeout.rs
+- Pagination.tsx
 - Ticket implementation: $ARGUMENTS
-- serde
-- storage/mod.rs
+- 2. Découpage BE / FE et dépendances
 - admin/handler.rs
 - MH-55 — Les biens du propriétaire (« My properties ») : plan d'implémentation (BE + FE)
 - ValidatedFile
-- MediaRow
-- ErrorBody
 - appenv
 - unimplementedstorage
-- StorageProvider
 - MyHouse Backend Review Invariants
 - ContactPage.tsx
 - 6. Vue Runtime — Flux Critiques
 - 7. Vue Déploiement
-- UserMenu
-- MH-60 — Réordonner les photos d'un bien : plan d'implémentation (BE + FE)
+- SiteHeader.tsx
+- listings/api.ts
 - 3bis. Stack de Notification
-- profileValidation.ts
 - std
 - OwnerRequestForm.tsx
-- .fmt
-- set_listing_status
-- check_upload_slot
 - keyParity.test.ts
 - EmailOutcome
 
 ## God Nodes (most connected - your core abstractions)
 1. `AppError` - 268 edges
 2. `AppState` - 85 edges
-3. `react-i18next` - 70 edges
+3. `react-i18next` - 71 edges
 4. `cn()` - 67 edges
 5. `react` - 65 edges
 6. `set_valid_env()` - 63 edges
@@ -251,10 +243,10 @@
 10. `AppCacheProvider` - 49 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `2.1 MH-54-BE — Fichiers, dans l'ordre (un fichier à la fois)` --references--> `create_listing()`  [INFERRED]
-  docs/plans/MH-54-plan.md → backend/seed/seed_demo_data.py
 - `5. Risques et inconnues` --references--> `RootLayout()`  [INFERRED]
   docs/plans/MH-72-plan.md → frontend/src/app/layout/RootLayout.tsx
+- `6. Vérifications` --references--> `AccountState`  [INFERRED]
+  docs/plans/MH-73-plan.md → frontend/src/features/admin/api.ts
 - `5. Risques et inconnues` --references--> `AdminUserRow()`  [INFERRED]
   docs/plans/MH-75-plan.md → frontend/src/features/admin/components/AdminUserRow.tsx
 - `A1-04 — La fenêtre de grâce du refresh (5 s) réémet une session après logout ou révocation de famille` --references--> `logout()`  [INFERRED]
@@ -282,19 +274,19 @@
 - **Owner Request Approval Notification Flow** — backend_src_modules_notifications_templates_owner_request_received, backend_src_modules_notifications_templates_owner_request_approved, backend_src_modules_notifications_templates_owner_request_rejected [INFERRED 0.85]
 - **Refresh Token Handling Invariants Across Review Skills** — claude_skills_code_review_backend_skill_refresh_token_rotation_invariant, claude_skills_code_review_frontend_skill_refresh_token_cookie_invariant, claude_skills_code_review_backend_skill_myhouse_invariants, claude_skills_code_review_frontend_skill_myhouse_invariants [INFERRED 0.85]
 
-## Communities (243 total, 53 thin omitted)
+## Communities (235 total, 51 thin omitted)
 
 ### Community 0 - "resources.ts"
-Cohesion: 0.10
-Nodes (19): frontend_src_shared_i18n_locales_en_about, frontend_src_shared_i18n_locales_en_admin, frontend_src_shared_i18n_locales_en_auth, frontend_src_shared_i18n_locales_en_common, frontend_src_shared_i18n_locales_en_contact, frontend_src_shared_i18n_locales_en_listings, frontend_src_shared_i18n_locales_en_ownerrequest, frontend_src_shared_i18n_locales_en_profile (+11 more)
+Cohesion: 0.09
+Nodes (23): CustomTypeOptions, i18next, frontend_src_shared_i18n_locales_en_about, frontend_src_shared_i18n_locales_en_admin, frontend_src_shared_i18n_locales_en_auth, frontend_src_shared_i18n_locales_en_common, frontend_src_shared_i18n_locales_en_contact, frontend_src_shared_i18n_locales_en_listings (+15 more)
 
 ### Community 1 - "owner_requests/dto.rs"
 Cohesion: 0.12
 Nodes (28): admin_detail_dto_falls_back_to_empty_documents_on_malformed_json(), admin_detail_dto_never_exposes_storage_key(), admin_detail_row(), admin_list_dto_omits_identity_data_and_documents(), admin_row(), AdminOwnerRequestDetailDto, AdminOwnerRequestDetailResponse, AdminOwnerRequestDocumentDto (+20 more)
 
-### Community 2 - "TestRequest"
-Cohesion: 0.18
-Nodes (7): Body, Method, PgPool, Request, Self, Vec, TestRequest
+### Community 2 - "client.ts"
+Cohesion: 0.12
+Nodes (19): A3-04 — Rejets d'extracteurs axum en `text/plain`, hors enveloppe `{ "error": … }`, isAlreadyReviewed(), contactErrorKind, isAlreadyDeleted(), AccessTokenGetter, ApiError, apiGetBlob(), ErrorEnvelope (+11 more)
 
 ### Community 3 - "set_valid_env"
 Cohesion: 0.24
@@ -309,52 +301,52 @@ Cohesion: 0.15
 Nodes (31): Value, UpdateAccountStateDto, bootstrap_admin(), db_err(), delete_account(), delete_for_admin(), delete_previous_avatar(), delete_user_and_files() (+23 more)
 
 ### Community 6 - "AppCacheProvider"
-Cohesion: 0.14
-Nodes (33): AppCache, AUTH_CHALLENGE_MAX_ENTRIES, build_auth_challenge_cache(), build_cache_provider(), build_contact_reveal_rate_limit_cache(), build_ip_rate_limit_cache(), build_otp_attempt_cache(), build_otp_rate_limit_cache() (+25 more)
+Cohesion: 0.15
+Nodes (32): AppCache, AUTH_CHALLENGE_MAX_ENTRIES, build_auth_challenge_cache(), build_cache_provider(), build_contact_reveal_rate_limit_cache(), build_ip_rate_limit_cache(), build_otp_attempt_cache(), build_otp_rate_limit_cache() (+24 more)
 
 ### Community 7 - "auth/service.rs"
 Cohesion: 0.09
-Nodes (54): a_new_code_does_not_reset_the_attempt_count(), admin_login(), ADMIN_LOGIN_LOCK_MINUTES, ADMIN_LOGIN_MAX_ATTEMPTS, ADMIN_PASSWORD_MAX_LENGTH, an_expired_code_is_refused_even_when_right(), CODE, concurrent_guesses_never_exceed_the_budget() (+46 more)
+Nodes (56): a_new_code_does_not_reset_the_attempt_count(), admin_login(), ADMIN_LOGIN_LOCK_MINUTES, ADMIN_LOGIN_MAX_ATTEMPTS, ADMIN_PASSWORD_MAX_LENGTH, an_expired_code_is_refused_even_when_right(), CODE, concurrent_guesses_never_exceed_the_budget() (+48 more)
 
 ### Community 8 - "components/index.ts"
-Cohesion: 0.04
-Nodes (98): Décisions, RequireAdminProps, AuthFlow, AboutPage(), STEPS, AdminDeleteListingActionProps, COLUMNS, AdminSearchBox() (+90 more)
+Cohesion: 0.05
+Nodes (81): 2. Existant sur lequel on s'appuie, 4.2 Fichiers, dans l'ordre (un fichier à la fois), 4. Points d'intégration avec l'existant, 2.4 MH-64-FE : tests unitaires (vitest, logique pure), 3. Ordre d'implémentation recommandé, 4. Points d'intégration avec l'existant, 4. Points d'intégration avec l'existant, 4. Points d'intégration avec l'existant (+73 more)
 
 ### Community 9 - "fixtures.rs"
-Cohesion: 0.21
-Nodes (25): admin(), ADMIN_PASSWORD, ADMIN_PASSWORD_HASH, COVER_PHOTO_SIDE, draft_listing(), insert_listing(), insert_user(), load_user() (+17 more)
+Cohesion: 0.20
+Nodes (26): admin(), ADMIN_PASSWORD, ADMIN_PASSWORD_HASH, COVER_PHOTO_SIDE, draft_listing(), insert_listing(), insert_user(), load_user() (+18 more)
 
 ### Community 10 - "owner_onboarding.rs"
-Cohesion: 0.12
-Nodes (42): MultipartPart, Option, String, a_pdf_submission_creates_one_pending_request_and_stores_the_pdf(), a_second_submission_while_one_is_pending_is_refused(), a_two_image_submission_stores_both_sides_as_front_then_back(), admin_documents(), an_invalid_document_is_refused_and_leaves_no_row_and_no_file() (+34 more)
+Cohesion: 0.14
+Nodes (39): a_pdf_submission_creates_one_pending_request_and_stores_the_pdf(), a_second_submission_while_one_is_pending_is_refused(), a_two_image_submission_stores_both_sides_as_front_then_back(), admin_documents(), an_invalid_document_is_refused_and_leaves_no_row_and_no_file(), APPLICANT_PHONE, approval_makes_the_user_an_owner_and_the_next_refresh_carries_the_role(), assert_stored_documents() (+31 more)
 
 ### Community 11 - "MyHouse Project Instructions (Agents)"
 Cohesion: 0.06
 Nodes (36): Cascade and Filesystem Cleanup Ordering, Migration Conventions, MyHouse Database Rules (sqlx/PostgreSQL), Listings/Search Index Performance Rules, sqlx Query Conventions (query!/query_as!), Schema Conventions (UUID PK, timestamps, enums, partial unique indexes), SQL Injection Prevention / Sensitive Column Exclusion, Repository Test Transaction Rollback Pattern (+28 more)
 
 ### Community 12 - "listings/index.ts"
-Cohesion: 0.07
-Nodes (63): 2. Existant sur lequel on s'appuie, 2.3 MH-55-FE — Fichiers, dans l'ordre (un fichier à la fois), 3. Ordre d'implémentation recommandé, Décisions de conception prises pendant l'analyse, 4. Points d'intégration avec l'existant, Décisions prises, 2.3 MH-63-FE : fichiers, dans l'ordre (un fichier à la fois), 3. Ordre d'implémentation recommandé (+55 more)
+Cohesion: 0.08
+Nodes (41): 1. Contexte et objectif, 2.1 MH-63-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-63-BE : tests unitaires (logique pure, sans DB), 2.3 MH-63-FE : fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-63-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications (+33 more)
 
 ### Community 13 - "local_fs.rs"
-Cohesion: 0.30
-Nodes (14): delete_on_missing_key_returns_typed_error_not_panic(), delete_removes_existing_file(), OWNER_REQUESTS_PREFIX, presigned_url_returns_not_implemented_error(), read_on_missing_key_returns_not_found_not_generic_storage_error(), read_rejects_key_with_parent_dir_component(), read_returns_previously_uploaded_bytes(), Path (+6 more)
+Cohesion: 0.07
+Nodes (42): async_trait, delete_on_missing_key_returns_typed_error_not_panic(), delete_removes_existing_file(), LocalFsStorage, OWNER_REQUESTS_PREFIX, presigned_url_returns_not_implemented_error(), read_on_missing_key_returns_not_found_not_generic_storage_error(), read_rejects_key_with_parent_dir_component() (+34 more)
 
 ### Community 14 - "AppError"
-Cohesion: 0.14
-Nodes (39): multipart_error(), MultipartError, multipart_error(), MultipartError, multipart_error(), MultipartError, admin_exists(), admin_without_password_exists() (+31 more)
+Cohesion: 0.17
+Nodes (35): db_err(), Error, admin_exists(), admin_without_password_exists(), count_for_admin(), db_err(), delete_by_id(), demote_owner() (+27 more)
 
 ### Community 15 - "AuthUser"
-Cohesion: 0.21
-Nodes (23): AdminUserResponse, AVATAR_FIELD_NAME, delete_me(), delete_user(), get_me(), list_users(), read_file_field(), revoke_owner() (+15 more)
+Cohesion: 0.19
+Nodes (25): AdminUserResponse, AVATAR_FIELD_NAME, delete_me(), delete_user(), get_me(), list_users(), multipart_error(), read_file_field() (+17 more)
 
 ### Community 16 - "extractors.rs"
-Cohesion: 0.12
-Nodes (26): AppJson<T>, AppPath<T>, AppQuery<T>, AuthState, bearer_token(), MaybeAuthUser, optional_bearer_token(), resolve_identity() (+18 more)
+Cohesion: 0.11
+Nodes (29): AppJson<T>, AppPath<T>, AppQuery<T>, AuthState, bearer_token(), MaybeAuthUser, optional_bearer_token(), resolve_identity() (+21 more)
 
 ### Community 17 - "validation.rs"
 Cohesion: 0.06
-Nodes (18): keyword_filter_counts_characters_not_bytes(), MAX_ADMIN_NOTE_LENGTH, MAX_EMAIL_LENGTH, MAX_KEYWORD_LENGTH, MAX_NAME_LENGTH, MAX_PHONE_LENGTH, normalize_email_rejects_non_ascii_and_over_length(), NUL (+10 more)
+Nodes (31): FieldErrors, finish_reports_one_entry_per_recorded_violation(), keyword_filter(), keyword_filter_counts_characters_not_bytes(), MAX_ADMIN_NOTE_LENGTH, MAX_EMAIL_LENGTH, MAX_KEYWORD_LENGTH, MAX_NAME_LENGTH (+23 more)
 
 ### Community 18 - "20260729041038_baseline_schema.sql"
 Cohesion: 0.10
@@ -362,15 +354,15 @@ Nodes (28): idx_listing_media_listing, idx_listing_media_one_cover, idx_listings
 
 ### Community 19 - "jwt.rs"
 Cohesion: 0.06
-Nodes (50): Algorithm, argon2, hash_otp_code(), hash_refresh_token(), hashes_deterministically_to_a_64_char_hex_digest(), String, sha256_hex(), Claims (+42 more)
+Nodes (51): Algorithm, argon2, hash_otp_code(), hash_refresh_token(), hashes_deterministically_to_a_64_char_hex_digest(), String, sha256_hex(), Claims (+43 more)
 
 ### Community 20 - "auth_session.rs"
-Cohesion: 0.10
-Nodes (46): a_failing_refresh_token_insert_rolls_the_new_user_back(), a_suspended_user_is_refused_at_refresh(), a_suspended_user_is_refused_at_verify(), a_valid_access_token_is_refused_within_the_is_active_ttl_of_a_suspension(), admin_login(), admin_login_locks_after_five_wrong_passwords_even_for_the_right_one(), ADMIN_LOGIN_MAX_ATTEMPTS, admin_login_with_the_right_password_opens_a_session() (+38 more)
+Cohesion: 0.09
+Nodes (47): a_failing_refresh_token_insert_rolls_the_new_user_back(), a_suspended_user_is_refused_at_refresh(), a_suspended_user_is_refused_at_verify(), a_valid_access_token_is_refused_within_the_is_active_ttl_of_a_suspension(), admin_login(), admin_login_locks_after_five_wrong_passwords_even_for_the_right_one(), ADMIN_LOGIN_MAX_ATTEMPTS, admin_login_with_the_right_password_opens_a_session() (+39 more)
 
 ### Community 21 - "AppState"
-Cohesion: 0.09
-Nodes (33): AppState, Inner, Arc, PgPool, Self, StorageProvider, router(), OpenApiRouter (+25 more)
+Cohesion: 0.10
+Nodes (29): AppState, Inner, Arc, PgPool, Self, StorageProvider, router(), OpenApiRouter (+21 more)
 
 ### Community 22 - "compilerOptions"
 Cohesion: 0.10
@@ -381,8 +373,8 @@ Cohesion: 0.12
 Nodes (21): fn_set_updated_at trigger, Partial unique indexes for 'at most one active X' invariants, Repository tests in rolled-back transaction (integration feature flag), Schema conventions (UUID PK, timestamps, enums), Backend Review Checklist (reference/checklist.md), Code Review — Backend Skill, Four-Phase Backend Review Process, Backend Review Severity Labels (+13 more)
 
 ### Community 24 - "app_server.rs"
-Cohesion: 0.11
-Nodes (20): ACCEPT_ERROR_BACKOFF, AppServer, HEADER_READ_TIMEOUT, Duration, Error, Result, Self, SocketAddr (+12 more)
+Cohesion: 0.10
+Nodes (21): ACCEPT_ERROR_BACKOFF, AppServer, HEADER_READ_TIMEOUT, Duration, Error, Result, Self, SocketAddr (+13 more)
 
 ### Community 25 - "devDependencies"
 Cohesion: 0.11
@@ -393,36 +385,36 @@ Cohesion: 0.21
 Nodes (22): AdminLoginResponse, admin_login(), logout(), otp_request(), otp_verify(), refresh(), register(), CookieJar (+14 more)
 
 ### Community 27 - "storage_key.rs"
-Cohesion: 0.16
-Nodes (17): deletes_the_key_behind_the_previous_avatar_url(), assert_key_shape(), avatar_key(), avatar_key_from_url(), avatar_key_from_url_round_trips_a_generated_key(), avatar_key_has_expected_shape(), extension_is_preserved_verbatim(), generated_keys_are_unique_across_calls() (+9 more)
+Cohesion: 0.07
+Nodes (36): generates_a_valid_uuid_when_header_is_absent(), HEALTH_PATHS, is_acceptable_request_id(), MAX_REQUEST_ID_LENGTH, propagates_incoming_x_request_id_header_verbatim(), replaces_an_unsafe_or_over_long_request_id(), request_id(), REQUEST_ID_HEADER (+28 more)
 
 ### Community 28 - "ConfigError"
 Cohesion: 0.11
-Nodes (26): Self, ConfigError, Display, Error, Formatter, Result, String, KEY (+18 more)
+Nodes (24): Self, ConfigError, Display, Error, Formatter, Result, String, KEY (+16 more)
 
 ### Community 29 - "compilerOptions"
 Cohesion: 0.11
 Nodes (17): compilerOptions, allowImportingTsExtensions, lib, module, moduleDetection, moduleResolution, noEmit, noFallthroughCasesInSwitch (+9 more)
 
-### Community 30 - "PaginatedResponse"
-Cohesion: 0.14
-Nodes (18): list_listings(), DEFAULT_PER_PAGE, MAX_PER_PAGE, PaginatedResponse, PaginatedResponse<T>, PaginationMeta, Option, Self (+10 more)
+### Community 30 - "pagination.rs"
+Cohesion: 0.10
+Nodes (23): check(), HealthStatus, Json, State, StatusCode, DEFAULT_PER_PAGE, MAX_PER_PAGE, PaginatedResponse<T> (+15 more)
 
 ### Community 31 - "owner_requests/handler.rs"
-Cohesion: 0.26
-Nodes (12): DOCUMENTS_FIELD_NAME, get_owner_request_status(), read_submission(), Json, Multipart, Result, State, StatusCode (+4 more)
+Cohesion: 0.16
+Nodes (17): DOCUMENTS_FIELD_NAME, get_owner_request_status(), multipart_error(), read_submission(), Json, Multipart, MultipartError, Result (+9 more)
 
 ### Community 32 - "owner-request/api.ts"
-Cohesion: 0.18
-Nodes (17): getOwnerRequestStatus(), OwnerRequest, OwnerRequestResponse, ownerRequestStatusQueryKey, OwnerRequestStatusResponse, submitOwnerRequest(), OwnerRequestStatus(), useOwnerRequestStatus() (+9 more)
+Cohesion: 0.21
+Nodes (12): getOwnerRequestStatus(), OwnerRequest, OwnerRequestResponse, ownerRequestStatusQueryKey, OwnerRequestStatusResponse, submitOwnerRequest(), useSubmitOwnerRequest(), BaseView (+4 more)
 
 ### Community 33 - "media/service.rs"
-Cohesion: 0.07
-Nodes (16): a_duplicated_id_is_a_conflict(), a_missing_id_is_a_conflict(), an_extra_id_is_a_conflict(), an_unknown_id_of_the_same_length_is_a_conflict(), another_owners_photo_is_reported_as_not_found(), db_err(), exact_match_stores_the_sent_order_with_the_cover_first(), MAX_PHOTOS_PER_LISTING (+8 more)
+Cohesion: 0.05
+Nodes (63): Self, MediaForDeletion, MediaRow, OrderedMediaRow, Bytes, String, Uuid, UploadMediaSubmission (+55 more)
 
 ### Community 34 - "errors.rs"
-Cohesion: 0.21
-Nodes (20): parse_envelope(), Response, StatusCode, Value, test_admin_account_protected_is_403_distinct_from_forbidden(), test_admin_login_locked_produces_429_with_retry_after(), test_bad_request_carries_detail(), test_contact_rate_limited_produces_429_with_retry_after() (+12 more)
+Cohesion: 0.10
+Nodes (34): apperror, axum, REQUEST_BODY_IDLE_TIMEOUT, REQUEST_DEADLINE, Duration, Next, Request, Response (+26 more)
 
 ### Community 35 - ".mcp.json"
 Cohesion: 0.15
@@ -437,8 +429,8 @@ Cohesion: 0.14
 Nodes (16): MyHouse Design Tokens (Plan & Brass), Dimension Rule Signature Device, MH-17 Superseded Cream/Terracotta Palette, Design Handoff Repo Sync Log & Screen Map, My House - Plan & Laiton Design Mockup, My House - Screens Design Mockup, Design Handoff README, Admin Approve as Sole Solid Semantic Button (+8 more)
 
 ### Community 38 - "auth/index.ts"
-Cohesion: 0.10
-Nodes (32): 6. Contrat qualité (à appliquer sur chaque branche), adminLogin(), AdminLoginResponse, OtpRequestResponse, OtpVerifyResponse, OtpVerifyToken, RefreshResponse, refreshSession() (+24 more)
+Cohesion: 0.06
+Nodes (58): AuthFlow, adminLogin(), AdminLoginResponse, OtpRequestResponse, OtpVerifyResponse, OtpVerifyToken, RefreshResponse, refreshSession() (+50 more)
 
 ### Community 39 - "/graphify"
 Cohesion: 0.20
@@ -448,29 +440,29 @@ Nodes (9): For /graphify add and --watch, For /graphify query, For the commit ho
 Cohesion: 0.20
 Nodes (9): 1. Contexte et objectif, 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 4. Points d'intégration avec l'existant, 5. Risques et inconnues, 6. Contrat qualité (à appliquer sur chaque branche), MH-75-BE, MH-75-FE (+1 more)
 
-### Community 41 - "profile/api.ts"
-Cohesion: 0.25
-Nodes (12): deleteAccount(), getMe(), Profile, profileQueryKey, updateMe(), UpdateProfilePayload, uploadAvatar(), OwnerRequestStatusBlockProps (+4 more)
+### Community 41 - "@tanstack/react-query"
+Cohesion: 0.32
+Nodes (10): deleteAccount(), getMe(), profileQueryKey, updateMe(), UpdateProfilePayload, uploadAvatar(), useDeleteAccount(), useUpdateProfile() (+2 more)
 
 ### Community 42 - "dependencies"
 Cohesion: 0.18
 Nodes (11): dependencies, clsx, i18next, i18next-browser-languagedetector, lucide-react, react, react-dom, react-hook-form (+3 more)
 
 ### Community 43 - "harness_checks.rs"
-Cohesion: 0.14
-Nodes (18): appcacheprovider, generated_images_upload_through_multipart(), listing_fixtures_match_their_publication_state(), OTP_CODE, PgPool, Vec, seeded_otp_for_an_unknown_email_asks_for_registration(), seeded_otp_opens_a_session_whose_cookie_refreshes() (+10 more)
+Cohesion: 0.09
+Nodes (27): app, appcacheprovider, generated_images_upload_through_multipart(), listing_fixtures_match_their_publication_state(), OTP_CODE, PgPool, Vec, seeded_otp_for_an_unknown_email_asks_for_registration() (+19 more)
 
 ### Community 44 - "My House — Technical Specification MVP"
 Cohesion: 0.10
 Nodes (20): 1.1 Backend, 1.2 Frontend, 1. Structure du Projet, 2.1 Schéma Relationnel, 2.2 DDL Complet, 2.3 Notes de Conception, 2. Modèle de Données, 5. Génération des Types TypeScript (+12 more)
 
-### Community 45 - "LanguageSwitcher.tsx"
-Cohesion: 0.16
-Nodes (18): LanguageSwitcherProps, LanguageSwitcherTone, triggerToneClasses, AppI18n, createI18n(), STORED_CHOICE_CACHE, appI18n, currentLanguage() (+10 more)
+### Community 45 - "createI18n.ts"
+Cohesion: 0.19
+Nodes (15): AppI18n, createI18n(), STORED_CHOICE_CACHE, appI18n, currentLanguage(), i18n, syncDocumentLanguage(), AppLanguage (+7 more)
 
 ### Community 46 - "Alert"
 Cohesion: 0.07
-Nodes (39): 4. Points d'intégration avec l'existant, 2.1 MH-58-BE : fichiers, dans l'ordre (un fichier à la fois), Décisions prises, 2.1 MH-60-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-60-BE : tests unitaires (logique pure, sans DB), 2. Découpage BE / FE et dépendances, 1. Contexte et objectif, 2.1 Fichiers, dans l'ordre (un fichier à la fois) (+31 more)
+Nodes (36): 4. Points d'intégration avec l'existant, 1. Contexte et objectif, Décisions prises, 2.3 MH-58-FE : fichiers, dans l'ordre (un fichier à la fois), 4. Points d'intégration avec l'existant, Décisions prises, 2.3 MH-61-FE : fichiers, dans l'ordre (un fichier à la fois), 1. Contexte et objectif (+28 more)
 
 ### Community 47 - "rate_limit.rs"
 Cohesion: 0.10
@@ -482,7 +474,7 @@ Nodes (13): scripts, build, dev, format, generate:types, generate:types:ci, lint
 
 ### Community 49 - "TestApp"
 Cohesion: 0.10
-Nodes (50): error_code(), upload_avatar(), upload_photo(), error_code(), error_code(), Bytes, HeaderMap, StatusCode (+42 more)
+Nodes (49): error_code(), upload_avatar(), error_code(), retry_after_seconds(), error_code(), HeaderMap, StatusCode, TestApp (+41 more)
 
 ### Community 50 - "users/dto.rs"
 Cohesion: 0.11
@@ -493,16 +485,16 @@ Cohesion: 0.30
 Nodes (18): count_media(), db_err(), delete_media(), demote_other_covers(), find_listing_media(), insert_media(), list_listing_media(), lock_listing_owner() (+10 more)
 
 ### Community 52 - "config_smtp.rs"
-Cohesion: 0.14
-Nodes (22): dev_allows_credentials_over_plaintext(), dev_without_credentials_sends_plaintext_unauthenticated(), empty_credentials_count_as_absent(), loads_host_port_and_sender(), production_loads_authenticated_encrypted_relay(), production_rejects_credentials_over_plaintext(), rejects_invalid_smtp_port(), rejects_password_without_username() (+14 more)
+Cohesion: 0.13
+Nodes (24): dev_allows_credentials_over_plaintext(), dev_without_credentials_sends_plaintext_unauthenticated(), empty_credentials_count_as_absent(), loads_host_port_and_sender(), production_loads_authenticated_encrypted_relay(), production_rejects_credentials_over_plaintext(), rejects_invalid_smtp_port(), rejects_password_without_username() (+16 more)
 
 ### Community 53 - "CI Backend Workflow"
 Cohesion: 0.27
 Nodes (11): CI Backend Workflow, backend_audit job (cargo-audit), backend_build job, backend_clippy job, backend_coverage job (cargo-llvm-cov + nextest), backend_deny job (cargo-deny), backend_doc job (cargo doc), backend_docker job (+3 more)
 
-### Community 55 - "router.tsx"
-Cohesion: 0.05
-Nodes (50): AuthLayout(), RequireAuth(), RequireAuthProps, AboutPage, AdminListingsPage, AdminUsersPage, ListingDetail, ListingFeed (+42 more)
+### Community 55 - "react-i18next"
+Cohesion: 0.08
+Nodes (44): Décisions de conception prises pendant l'analyse, 4. Points d'intégration avec l'existant, 2.1 Fichiers, dans l'ordre (un fichier à la fois), Décisions prises, AdminListing, AdminDeleteListingActionProps, AdminListingRow(), AdminListingRowProps (+36 more)
 
 ### Community 56 - "infra/metrics.rs"
 Cohesion: 0.09
@@ -512,21 +504,21 @@ Nodes (36): DB_POOL_CONNECTIONS, DB_POOL_MAX_CONNECTIONS, EXPOSITION_CONTENT_TYP
 Cohesion: 0.50
 Nodes (5): DATABASE_URL compile-time requirement, sqlx::query! / query_as! compile-time checked queries, sqlx QueryBuilder, No string-interpolated SQL rule, .sqlx/ offline cache (cargo sqlx prepare)
 
-### Community 58 - "listings/model.rs"
-Cohesion: 0.20
-Nodes (14): Self, AdminListingRow, AdminListingVisibility, ListingDetailRow, ListingFields, ListingMediaRow, ListingStatus, ListingSummaryRow (+6 more)
+### Community 58 - "useToast"
+Cohesion: 0.12
+Nodes (21): 4. Points d'intégration avec l'existant, Décisions FE, Décisions, ADMIN_QUERY_ROOT, ADMIN_USERS_KEY, AdminUsersResult, deleteAdminUser(), OwnerRequestDetail() (+13 more)
 
 ### Community 59 - "listings/service.rs"
 Cohesion: 0.07
-Nodes (30): a_valid_request_is_normalized(), admin_listing_dto(), admin_listing_visibility(), an_unknown_type_is_rejected_and_every_label_is_accepted(), db_err(), description_bounds(), DESCRIPTION_LENGTH, each_required_field_missing_is_reported() (+22 more)
+Nodes (55): a_valid_request_is_normalized(), admin_delete_listing(), an_unknown_or_missing_status_is_a_status_field_error(), an_unknown_type_is_rejected_and_every_label_is_accepted(), check_price_bounds(), create_listing(), delete_listing(), delete_locked_listing() (+47 more)
 
 ### Community 60 - "mh-15-owner-request.html wireframe"
 Cohesion: 0.20
 Nodes (10): mh-14-listing-management.html wireframe, Owner's own listings ('Mes biens') page, Photo dropzone component, Publish/edit listing form page, mh-15-owner-request.html wireframe, Owner request form page ('Devenir propriétaire'), Identity document dropzone component, Request approved status page (+2 more)
 
 ### Community 61 - "moka.rs"
-Cohesion: 0.25
-Nodes (7): MokaStore, MokaStore<K, V>, Duration, K, Self, V, Cache
+Cohesion: 0.18
+Nodes (9): MokaStore, MokaStore<K, V>, Duration, K, Self, V, Cache, hash (+1 more)
 
 ### Community 62 - "backend-dev service"
 Cohesion: 0.25
@@ -541,28 +533,28 @@ Cohesion: 0.18
 Nodes (11): 4.0 Health Check, 4.1 Auth, 4.2 Users, 4.2bis Owner Requests, 4.3 Listings, 4.4 Search, 4.5 Media, 4.6 Contact (+3 more)
 
 ### Community 65 - "media/handler.rs"
-Cohesion: 0.25
-Nodes (16): MediaResponse, delete_media(), FILE_FIELD_NAME, LISTING_ID_FIELD_NAME, promote_cover(), read_submission(), reorder_media(), Json (+8 more)
+Cohesion: 0.15
+Nodes (26): MediaDto, MediaListResponse, MediaResponse, PromoteCoverRequest, ReorderMediaRequest, From, Option, String (+18 more)
 
 ### Community 66 - "Docker Rules Skill"
 Cohesion: 0.25
 Nodes (8): Docker Rules Skill, Dockerfile Best Practices, dockerignore Rules, Docker Forbidden Practices, Docker Logging Rules, Docker Networking Rules, Docker Security Rules, Docker Volumes Rules
 
 ### Community 67 - "TestCache<K, V>"
-Cohesion: 0.15
-Nodes (15): Arc, Duration, Instant, K, Mutex, Option, Self, V (+7 more)
+Cohesion: 0.19
+Nodes (13): Arc, Duration, Instant, K, Mutex, Option, Self, V (+5 more)
 
 ### Community 68 - "types.rs"
 Cohesion: 0.10
-Nodes (15): otp_attempt_window_counts_reservations_and_resets(), OtpAttemptState, OtpAttemptWindow, PendingOtp, registration_key(), reveal_window_admits_a_known_listing_without_counting_it(), reveal_window_admits_distinct_listings_up_to_the_max(), Arc (+7 more)
+Nodes (16): otp_attempt_window_counts_reservations_and_resets(), OtpAttemptState, OtpAttemptWindow, PendingOtp, reveal_window_admits_a_known_listing_without_counting_it(), reveal_window_admits_distinct_listings_up_to_the_max(), RevealWindow, Arc (+8 more)
 
 ### Community 69 - "package.json"
-Cohesion: 0.07
-Nodes (28): name, typescript, overrides, openapi-typescript, private, type, version, MEDIA_CONTENT_TYPES (+20 more)
+Cohesion: 0.10
+Nodes (22): name, typescript, overrides, openapi-typescript, private, type, version, clsx (+14 more)
 
 ### Community 70 - "listings/repository.rs"
 Cohesion: 0.05
-Nodes (77): find_owner_contact(), OwnerContactRow, Option, PgPool, Result, String, Uuid, admin_listing_select() (+69 more)
+Nodes (97): find_owner_contact(), OwnerContactRow, Option, PgPool, Result, String, Uuid, a_draft_summary_serializes_published_at_as_null() (+89 more)
 
 ### Community 71 - "CI Job: Frontend OpenAPI Codegen"
 Cohesion: 0.43
@@ -576,9 +568,9 @@ Nodes (7): AGENTS.md — graphify trigger instructions, CLAUDE.md — MyHouse pr
 Cohesion: 0.29
 Nodes (5): GET /admin/owner-requests/:id/documents/:doc_id, ON DELETE CASCADE — relational-only cleanup rule, listings.price missing index (known gap R-07), listings/search index checklist (idx_listings_*), Sensitive columns exclusion (identity_data, identity_documents JSONB)
 
-### Community 74 - "listings/dto.rs"
-Cohesion: 0.21
-Nodes (26): a_draft_summary_serializes_published_at_as_null(), a_published_summary_keeps_its_published_at(), AdminListingDto, AdminListingOwnerDto, AdminListingsQuery, an_admin_item_nests_the_owner_and_carries_no_description_or_photo(), ListingDetailDto, ListingMediaDto (+18 more)
+### Community 74 - "AvatarUpload.tsx"
+Cohesion: 0.15
+Nodes (19): 3. Tests unitaires (vitest, logique pure, sans DB ni réseau), freePhotoSlots(), isCoverRequiredError(), MAX_IMAGE_SIZE_MB, PhotoSelectionPlan, planPhotoSelection(), AvatarProblem, preCheck() (+11 more)
 
 ### Community 75 - "graphify reference: extra exports and benchmark"
 Cohesion: 0.22
@@ -592,9 +584,9 @@ Nodes (4): MokaStore<K, V>, K, Option, V
 Cohesion: 0.22
 Nodes (9): 8.1 Authentification et Autorisation, 8.2 Gestion des Erreurs, 8.3 Pagination, 8.4 Logging, 8.5 Configuration, 8.6 Génération des Types TypeScript, 8.7 Health Check et Arrêt Propre (Graceful Shutdown), 8.8 Protection des Coordonnées des Owners (+1 more)
 
-### Community 78 - "Result"
-Cohesion: 0.21
-Nodes (24): admin_delete_listing(), check_price_bounds(), create_listing(), delete_listing(), delete_locked_listing(), get_listing_detail(), is_visible_to(), list_admin_listings() (+16 more)
+### Community 78 - "PriceRangeFilter.tsx"
+Cohesion: 0.22
+Nodes (21): 3. Tests unitaires (vitest, logique pure), PRICE_MAX, PriceRangeFilter(), clampToOtherHandle(), commit(), commitHandle(), handleFieldKeyDown(), handleRangeKeyDown() (+13 more)
 
 ### Community 79 - "Owner Request Approved Email Template"
 Cohesion: 0.67
@@ -625,16 +617,16 @@ Cohesion: 0.10
 Nodes (26): CONTACT_MESSAGE_TEMPLATE, ContactMessageTemplate, EMAIL_TEMPLATES, NotificationTemplate, OTP_TEMPLATE, OtpTemplate, OWNER_REQUEST_APPROVED_TEMPLATE, OWNER_REQUEST_RECEIVED_TEMPLATE (+18 more)
 
 ### Community 86 - "middleware/metrics.rs"
-Cohesion: 0.09
-Nodes (38): a_panicking_handler_counts_as_500(), a_request_dropped_before_its_response_counts_as_499(), app(), CLIENT_CLOSED_REQUEST, cors_preflight_answered_by_the_cors_layer_is_counted(), durations_are_labelled_by_method_and_route_only(), labels_use_the_route_template_not_the_concrete_path(), method_label() (+30 more)
+Cohesion: 0.08
+Nodes (39): a_panicking_handler_counts_as_500(), a_request_dropped_before_its_response_counts_as_499(), app(), CLIENT_CLOSED_REQUEST, cors_preflight_answered_by_the_cors_layer_is_counted(), durations_are_labelled_by_method_and_route_only(), labels_use_the_route_template_not_the_concrete_path(), method_label() (+31 more)
 
-### Community 87 - "MH-69 — Révélation des numéros de l'owner : plan d'implémentation (BE + FE)"
-Cohesion: 0.16
-Nodes (12): 1. Contexte et objectif, 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation, 5. Risques et inconnues, 6. Vérifications, 7. Contrat qualité (sur chaque branche), MH-69-BE, MH-69-FE (+4 more)
+### Community 87 - "PhoneNumber.tsx"
+Cohesion: 0.15
+Nodes (14): 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation, 5. Risques et inconnues, 6. Vérifications, 7. Contrat qualité (sur chaque branche), MH-69-BE, MH-69-FE, MH-69 — Révélation des numéros de l'owner : plan d'implémentation (BE + FE) (+6 more)
 
 ### Community 88 - "app.rs"
-Cohesion: 0.08
-Nodes (25): Drop, TempDir, closed_local_port(), MULTIPART_BOUNDARY, Duration, Path, Router, SocketAddr (+17 more)
+Cohesion: 0.06
+Nodes (36): closed_local_port(), MULTIPART_BOUNDARY, MultipartPart, Body, Bytes, Duration, Method, Option (+28 more)
 
 ### Community 89 - "What You Must Do When Invoked"
 Cohesion: 0.14
@@ -660,25 +652,25 @@ Nodes (4): CodeQL Advanced Workflow, analyze job (rust + javascript-typescript m
 Cohesion: 0.67
 Nodes (3): Backend Docker Compose Config, Root Docker Compose, Frontend Docker Compose Config
 
-### Community 96 - "MH-54 — Garder les brouillons privés jusqu'à publication : plan d'implémentation (BE + FE)"
+### Community 96 - "create_listing"
 Cohesion: 0.12
-Nodes (15): 1. Contexte et objectif, 2.1 MH-54-BE — Fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-54-BE — Tests unitaires (logique pure, sans DB), 2.3 MH-54-FE — Fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-54-FE — Tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications (+7 more)
+Nodes (17): create_listing(), multipart(), Encodes text fields and (name, filename, bytes, mime) files as multipart/form-…, 1. Contexte et objectif, 2.1 MH-54-BE — Fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-54-BE — Tests unitaires (logique pure, sans DB), 2.3 MH-54-FE — Fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-54-FE — Tests unitaires (vitest, logique pure) (+9 more)
 
 ### Community 97 - "mh-13-feed-detail.html wireframe"
 Cohesion: 0.67
 Nodes (3): mh-13-feed-detail.html wireframe, Public feed page (grid of cover photos), Listing detail page
 
 ### Community 99 - "adminListingsCriteria.ts"
-Cohesion: 0.06
-Nodes (48): 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Risques et inconnues, 6. Vérifications, 7. Contrat qualité (sur chaque branche), MH-72-BE, MH-72 — Modération des biens depuis le back-office : plan d'implémentation (BE + FE), 1. Contexte et objectif (+40 more)
+Cohesion: 0.10
+Nodes (26): 1. Contexte et objectif, 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Risques et inconnues, 6. Vérifications, 7. Contrat qualité (sur chaque branche), Décisions BE, MH-72-BE (+18 more)
 
 ### Community 100 - "graphify reference: query, path, explain"
 Cohesion: 0.33
 Nodes (5): For /graphify explain, For /graphify path, graphify reference: query, path, explain, Step 0 — Constrained query expansion (REQUIRED before traversal), Step 1 — Traversal
 
 ### Community 101 - "ListingForm.tsx"
-Cohesion: 0.06
-Nodes (69): 1. Décisions tranchées, 4.2 Fichiers, dans l'ordre (un fichier à la fois), Décisions de conception prises pendant l'analyse (sans question), 1. Contexte et objectif, 2.1 MH-56-BE — Fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-56-BE — Tests unitaires (logique pure, sans DB), 2.3 MH-56-FE — Fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-56-FE — Tests unitaires (vitest, logique pure) (+61 more)
+Cohesion: 0.15
+Nodes (21): ListingDetail, FIELD_LABEL_KEYS, FIELD_UNITS, ListingFormMode, ListingFormProps, DESCRIPTION_MAX_LENGTH, DESCRIPTION_MIN_LENGTH, FIELD_LIMITS (+13 more)
 
 ### Community 102 - "MyHouse Frontend Review Invariants"
 Cohesion: 0.50
@@ -694,15 +686,15 @@ Nodes (18): AdminOwnerRequestDetailRow, AdminOwnerRequestRow, IdentityData, Owne
 
 ### Community 105 - "token_for"
 Cohesion: 0.10
-Nodes (41): a_malformed_path_and_an_oversized_body_use_the_error_envelope(), account_deletion_removes_every_file_then_the_rows(), admin_account_deletion_removes_every_file_then_the_rows(), admin_accounts_are_protected_from_moderation(), admin_deletion_of_a_listing_removes_its_rows_and_its_files(), ADMIN_LISTINGS_URI, ADMIN_USERS_URI, assert_error_envelope() (+33 more)
+Nodes (42): a_malformed_path_and_an_oversized_body_use_the_error_envelope(), account_deletion_removes_every_file_then_the_rows(), admin_account_deletion_removes_every_file_then_the_rows(), admin_accounts_are_protected_from_moderation(), admin_deletion_of_a_listing_removes_its_rows_and_its_files(), ADMIN_LISTINGS_URI, ADMIN_USERS_URI, assert_error_envelope() (+34 more)
 
 ### Community 106 - "owner_requests/repository.rs"
 Cohesion: 0.28
 Nodes (17): count_for_admin(), db_err(), find_by_id_for_admin(), find_current_for_user(), insert_pending(), list_for_admin(), pending_exists_for_user(), review_for_admin() (+9 more)
 
 ### Community 107 - "app_config.rs"
-Cohesion: 0.11
-Nodes (29): app_env_parses_every_environment_and_displays_it_back(), app_port_defaults_to_3000_when_absent(), AppConfig, AppEnv, config_debug_does_not_leak_secrets_wrapped_by_the_groups(), DEFAULT_APP_PORT, loads_valid_config(), parses_allowed_origins_into_a_list() (+21 more)
+Cohesion: 0.09
+Nodes (31): app_env_parses_every_environment_and_displays_it_back(), app_port_defaults_to_3000_when_absent(), AppConfig, AppEnv, config_debug_does_not_leak_secrets_wrapped_by_the_groups(), DEFAULT_APP_PORT, loads_valid_config(), parses_allowed_origins_into_a_list() (+23 more)
 
 ### Community 108 - "contact/handler.rs"
 Cohesion: 0.20
@@ -710,11 +702,11 @@ Nodes (13): CONTACT_ROLES, get_owner_contact(), post_message(), Json, Result, Ro
 
 ### Community 109 - "discovery.rs"
 Cohesion: 0.12
-Nodes (39): a_demoted_owners_listings_leave_public_view_until_re_approval(), a_suspended_owners_listings_leave_public_view_until_reactivation(), a_title_match_ranks_above_a_description_only_match(), an_empty_q_returns_the_feed_rows_and_total(), an_english_type_label_finds_listings_of_that_type(), assert_public(), create_draft(), data_id() (+31 more)
+Nodes (40): a_demoted_owners_listings_leave_public_view_until_re_approval(), a_suspended_owners_listings_leave_public_view_until_reactivation(), a_title_match_ranks_above_a_description_only_match(), an_empty_q_returns_the_feed_rows_and_total(), an_english_type_label_finds_listings_of_that_type(), assert_public(), create_draft(), data_id() (+32 more)
 
 ### Community 110 - "contact_reveal.rs"
-Cohesion: 0.18
-Nodes (20): build_cors_layer(), a_seeker_gets_the_owners_phone_on_a_public_listing(), an_unavailable_public_listing_can_still_be_contacted(), contact_uri(), insert_reviewed_request(), LATEST_SECONDARY_PHONE, listings_outside_public_view_return_not_found(), OLDER_SECONDARY_PHONE (+12 more)
+Cohesion: 0.24
+Nodes (17): a_seeker_gets_the_owners_phone_on_a_public_listing(), an_unavailable_public_listing_can_still_be_contacted(), contact_uri(), insert_reviewed_request(), LATEST_SECONDARY_PHONE, listings_outside_public_view_return_not_found(), OLDER_SECONDARY_PHONE, OWNER_PHONE (+9 more)
 
 ### Community 111 - "graphify reference: add a URL and watch a folder"
 Cohesion: 0.50
@@ -725,20 +717,20 @@ Cohesion: 0.50
 Nodes (3): For git commit hook, For native CLAUDE.md integration, graphify reference: commit hook and native CLAUDE.md integration
 
 ### Community 125 - "config_auth.rs"
-Cohesion: 0.17
-Nodes (13): accepts_a_secret_of_exactly_the_minimum_length(), AuthConfig, JWT_SECRET_MIN_BYTES, loads_every_auth_setting(), rejects_missing_cookie_domain(), rejects_missing_jwt_secret(), rejects_non_numeric_otp_max_attempts(), rejects_short_jwt_secret() (+5 more)
+Cohesion: 0.15
+Nodes (15): accepts_a_secret_of_exactly_the_minimum_length(), AuthConfig, JWT_SECRET_MIN_BYTES, loads_every_auth_setting(), rejects_missing_cookie_domain(), rejects_missing_jwt_secret(), rejects_non_numeric_otp_max_attempts(), rejects_short_jwt_secret() (+7 more)
 
-### Community 130 - "upload"
-Cohesion: 0.27
-Nodes (19): apply_order(), cover_promotion(), delete(), delete_decision(), persist_media(), promote_cover(), reorder_media(), resolve_owned_media() (+11 more)
+### Community 130 - "adminUsersCriteria.ts"
+Cohesion: 0.18
+Nodes (17): ROLE_BADGE_TONE, STATE_BADGE_TONE, userState(), AdminUsersCriteria, MAX_SEARCH_CHARS, parseAdminUsersCriteria(), pickKnown(), ROLES (+9 more)
 
 ### Community 131 - "config_storage.rs"
-Cohesion: 0.18
-Nodes (12): loads_every_storage_setting(), rejects_missing_local_storage_path(), rejects_unimplemented_s3_provider(), rejects_unknown_storage_provider(), Result, Self, String, StorageConfig (+4 more)
+Cohesion: 0.21
+Nodes (10): loads_every_storage_setting(), rejects_missing_local_storage_path(), rejects_unimplemented_s3_provider(), rejects_unknown_storage_provider(), Result, Self, String, StorageConfig (+2 more)
 
 ### Community 132 - "searchCriteria.ts"
-Cohesion: 0.05
-Nodes (81): 1. Contexte et objectif, 2.1 MH-64-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-64-BE : tests unitaires (logique pure, sans DB), 2.3 MH-64-FE : fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-64-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications (+73 more)
+Cohesion: 0.12
+Nodes (30): 1. Contexte et objectif, 2. Fichiers, dans l'ordre (un fichier à la fois), 4. Points d'intégration avec l'existant, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité, 8. Hors périmètre, 9. Critères de fin (+22 more)
 
 ### Community 133 - "MH-53 — Créer un bien : plan d'implémentation (BE + FE)"
 Cohesion: 0.13
@@ -748,13 +740,13 @@ Nodes (14): 3.1 Contrat, 3.2 Fichiers, dans l'ordre (un fichier à la fois), 3.3
 Cohesion: 0.29
 Nodes (6): 1. Synthèse, 3. Points sensibles (corrects aujourd'hui mais fragiles), 5. Propositions de révision des références, Audit de sécurité et de qualité — MyHouse, Compteurs par sévérité (après vérification et dédoublonnage), Top 5 des risques
 
-### Community 135 - "logging.rs"
-Cohesion: 0.14
-Nodes (18): generates_a_valid_uuid_when_header_is_absent(), HEALTH_PATHS, is_acceptable_request_id(), MAX_REQUEST_ID_LENGTH, propagates_incoming_x_request_id_header_verbatim(), replaces_an_unsafe_or_over_long_request_id(), request_id(), REQUEST_ID_HEADER (+10 more)
+### Community 135 - "apiGet"
+Cohesion: 0.20
+Nodes (14): 2.3 MH-64-FE : fichiers, dans l'ordre (un fichier à la fois), Décisions prises, ListingSummary, ListListingsResult, ListingCardProps, OwnerListingRowProps, page(), row() (+6 more)
 
 ### Community 136 - "contact/service.rs"
-Cohesion: 0.10
-Nodes (35): ContactDto, Option, a_complete_message_is_trimmed_and_accepted(), a_listing_already_revealed_passes_once_the_cap_is_reached(), a_new_window_allows_new_listings(), cap(), concurrent_first_reveals_share_one_window(), ContactMessageInput (+27 more)
+Cohesion: 0.13
+Nodes (28): a_complete_message_is_trimmed_and_accepted(), a_listing_already_revealed_passes_once_the_cap_is_reached(), a_new_window_allows_new_listings(), cap(), concurrent_first_reveals_share_one_window(), ContactMessageInput, count_reveal(), EMAIL_MAX_LENGTH (+20 more)
 
 ### Community 137 - "OtpCodeInput"
 Cohesion: 0.57
@@ -765,8 +757,8 @@ Cohesion: 0.25
 Nodes (8): 2.1 Moyenne, 2.6 Corrections à risque de régression (relevées en Phase 3), 2. Findings code (triés par sévérité), A1-02 — Budget de devinettes OTP renouvelable sans limite, A1-03 — E-mail ni normalisé ni validé, A4-01 — Aucun timeout de lecture d'en-têtes ni de requête, A5-03 — Ports DB, backend, adminer et Mailhog publiés sur toutes les interfaces, Vue d'ensemble
 
 ### Community 139 - "admin/api.ts"
-Cohesion: 0.05
-Nodes (76): 4. Points d'intégration avec l'existant, 8. Hors périmètre, 4. Points d'intégration, Décisions, MH-72-FE, Décisions, Décisions, AdminLayout() (+68 more)
+Cohesion: 0.10
+Nodes (28): AdminListingsResponse, AdminOwnerRequest, AdminOwnerRequestDetail, AdminOwnerRequestDetailResponse, AdminOwnerRequestDocument, AdminUserResponse, adminUsersQueryKey(), getOwnerRequest() (+20 more)
 
 ### Community 140 - "auth/repository.rs"
 Cohesion: 0.19
@@ -780,17 +772,17 @@ Nodes (8): 6.1 Cartographie et outillage, 6.2 Auth & session (A1-xx), 6.3 API & 
 Cohesion: 0.21
 Nodes (15): empty_trusted_proxies_trusts_nothing(), loads_every_rate_limit_setting(), parses_trusted_proxies_as_ips_and_cidrs(), RateLimitConfig, rejects_malformed_trusted_proxies(), rejects_zero_contact_reveal_max_per_window(), rejects_zero_contact_reveal_window_seconds(), rejects_zero_max_requests() (+7 more)
 
-### Community 143 - "FieldErrors"
-Cohesion: 0.23
-Nodes (12): FieldErrors, finish_reports_one_entry_per_recorded_violation(), normalize_place_name(), optional_note(), place_filter(), Into, Option, RangeInclusive (+4 more)
+### Community 143 - "MH-59 — Écran de gestion des photos d'un bien : plan d'implémentation (FE)"
+Cohesion: 0.14
+Nodes (15): 1. Contexte et objectif, 2.1 Extraction du pré-contrôle et dropzone, 2.2 API et logique pure, 2. Fichiers, dans l'ordre (un fichier à la fois), 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité, 8. Hors périmètre (+7 more)
 
 ### Community 144 - "MH-57 — Changer le statut d'un bien : plan d'implémentation (BE + FE)"
 Cohesion: 0.12
-Nodes (15): 1. Contexte et objectif, 2.2 MH-57-BE : tests unitaires (logique pure, sans DB), 2.3 MH-57-FE : fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-57-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications, 6. Risques et inconnues (+7 more)
+Nodes (16): 1. Décisions tranchées, 2.1 MH-57-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-57-BE : tests unitaires (logique pure, sans DB), 2.3 MH-57-FE : fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-57-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications (+8 more)
 
-### Community 145 - "useAuth"
-Cohesion: 0.25
-Nodes (13): RootLayout(), signOutTo(), removeSessionQueries(), useSuspendedRedirect(), logout(), useAuth(), AuthFlow(), leaveRegistration() (+5 more)
+### Community 145 - "RootLayout.tsx"
+Cohesion: 0.10
+Nodes (33): Décisions tranchées, 4. Points d'intégration avec l'existant, 1. Contexte et objectif, 4. Points d'intégration, Décisions, Décisions, AdminLayout(), handleSignOut() (+25 more)
 
 ### Community 158 - "graphify reference: incremental update and cluster-only"
 Cohesion: 0.50
@@ -805,8 +797,8 @@ Cohesion: 0.50
 Nodes (4): Step 2 - Detect files, Step 2 - Detect files, A2-03 — Images stockées telles quelles : EXIF GPS conservé, polyglottes et « pixel bombs » acceptés, image()
 
 ### Community 161 - "listings/handler.rs"
-Cohesion: 0.23
-Nodes (24): ListingDetailResponse, admin_delete(), admin_list(), ADMIN_ROLES, create(), delete(), get_by_id(), list() (+16 more)
+Cohesion: 0.22
+Nodes (25): ListingDetailResponse, admin_delete(), admin_list(), ADMIN_ROLES, create(), delete(), get_by_id(), list() (+17 more)
 
 ### Community 162 - "MH-66 — Libellés de type anglais dans l'index de recherche : plan d'implémentation (BE)"
 Cohesion: 0.15
@@ -817,8 +809,8 @@ Cohesion: 0.50
 Nodes (4): 4.1 Pattern Architectural Central : Modular Monolith, 4.2 Layering Interne, 4.3 Stack Technique, 4. Stratégie de Solution
 
 ### Community 165 - "seed_demo_data.py"
-Cohesion: 0.12
-Nodes (15): argparse, _mailhog_time(), _otp_from_raw(), Seeds a local dev platform with demo accounts, listings and photos, through the…, calendar, email, http_client, os (+7 more)
+Cohesion: 0.13
+Nodes (14): argparse, _mailhog_time(), _otp_from_raw(), Seeds a local dev platform with demo accounts, listings and photos, through the…, calendar, email, http_client, os (+6 more)
 
 ### Community 166 - "file_validation.rs"
 Cohesion: 0.10
@@ -836,29 +828,29 @@ Nodes (3): For git commit hook, For native CLAUDE.md integration, graphify refer
 Cohesion: 0.50
 Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphify reference: incremental update and cluster-only
 
-### Community 174 - ".upload"
-Cohesion: 0.27
-Nodes (9): LocalFsStorage, Bytes, Duration, Into, PathBuf, Result, Self, StorageProvider (+1 more)
+### Community 174 - "useUrlDraft"
+Cohesion: 0.15
+Nodes (14): 1. Contexte et objectif, 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation, 5. Risques et inconnues, 6. Vérifications, 7. Contrat qualité (sur chaque branche), MH-73-BE, MH-73-FE (+6 more)
 
 ### Community 175 - "MH-58 — Supprimer un bien : plan d'implémentation (BE + FE)"
-Cohesion: 0.13
-Nodes (14): Posts a multipart upload, then lets the restart it triggers in backend-dev…, 1. Contexte et objectif, 2.2 MH-58-BE : tests unitaires (logique pure, sans DB), 2.4 MH-58-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications, 6. Risques et inconnues (+6 more)
+Cohesion: 0.15
+Nodes (12): Posts a multipart upload, then lets the restart it triggers in backend-dev…, 1. Contexte et objectif, 3. Ordre d'implémentation recommandé, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité (sur chaque branche, BE puis FE), 8. Hors périmètre, 9. Critères de fin (+4 more)
 
 ### Community 178 - "delete_storage_objects"
 Cohesion: 0.39
 Nodes (7): a_missing_or_failing_key_does_not_abort_the_remaining_keys(), delete_storage_objects(), deletes_every_enumerated_key(), no_keys_is_a_no_op(), StorageProvider, String, recordingstorage
 
 ### Community 179 - "auth/dto.rs"
-Cohesion: 0.21
-Nodes (16): AdminLoginDto, AdminLoginResponse, OtpRequestDto, OtpRequestMessageDto, OtpRequestResponse, OtpVerifyDto, OtpVerifyResponse, OtpVerifyTokenDto (+8 more)
+Cohesion: 0.08
+Nodes (30): AdminLoginDto, AdminLoginResponse, OtpRequestDto, OtpRequestMessageDto, OtpRequestResponse, OtpVerifyDto, OtpVerifyResponse, OtpVerifyTokenDto (+22 more)
 
 ### Community 180 - "mailer.rs"
 Cohesion: 0.15
 Nodes (14): authenticates_with_configured_credentials(), builds_successfully_with_valid_config(), builds_with_credentials_and_each_security_mode(), EMAIL_SENDS_TOTAL, every_template_and_outcome_starts_at_zero(), register_email_send_counters(), Duration, SMTP_CONNECT_TIMEOUT (+6 more)
 
-### Community 181 - "user_profile.rs"
-Cohesion: 0.18
-Nodes (12): app, health_reports_a_reachable_database(), PgPool, avatar_key(), AVATAR_SIDE, AVATAR_URI, replacing_the_avatar_deletes_the_previous_file(), PgPool (+4 more)
+### Community 181 - "OwnerBar"
+Cohesion: 0.19
+Nodes (16): 3. Ordre d'implémentation recommandé, 1. Contexte et objectif, 2.1 MH-56-BE — Fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-56-BE — Tests unitaires (logique pure, sans DB), 2. Découpage BE / FE et dépendances, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité (à appliquer sur chaque branche, BE puis FE) (+8 more)
 
 ### Community 184 - "Mailer"
 Cohesion: 0.25
@@ -869,52 +861,52 @@ Cohesion: 0.20
 Nodes (4): masked_email(), String, fmt, super
 
 ### Community 186 - "Api"
-Cohesion: 0.24
-Nodes (14): Api, create_listing(), ensure_owner(), existing_titles(), main(), multipart(), Encodes text fields and (name, filename, bytes, mime) files as multipart/form-…, OTP sign-in, registering the account on first use. Returns (access token,… (+6 more)
+Cohesion: 0.30
+Nodes (11): Api, ensure_owner(), existing_titles(), main(), OTP sign-in, registering the account on first use. Returns (access token,…, Submits an owner request with two photos as identity documents. Returns its id,…, Returns an access token carrying the owner role, approving a fresh request when…, role_of() (+3 more)
 
 ### Community 188 - "PublishListingAction.tsx"
-Cohesion: 0.29
-Nodes (7): 2.3 MH-61-FE : fichiers, dans l'ordre (un fichier à la fois), publishListing(), PublishListingAction(), handlePublish(), PublishListingActionProps, usePublishListing(), isPhotoRequired()
+Cohesion: 0.12
+Nodes (18): 2.1 MH-61-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-61-BE : tests unitaires (logique pure, sans DB), 2.4 MH-61-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité (sur chaque branche, BE puis FE) (+10 more)
 
 ### Community 189 - "6. Stratégie de Tests"
 Cohesion: 0.40
 Nodes (5): 6.1 Règle Générale, 6.2 Ce qu'on Teste par Couche, 6.3 Cas à Couvrir par Module, 6.4 Lancer la Suite en Local, 6. Stratégie de Tests
 
-### Community 192 - "infra/health.rs"
-Cohesion: 0.22
-Nodes (8): axum, check(), HealthStatus, Json, State, StatusCode, serialize, toschema
+### Community 192 - "MH-72-FE"
+Cohesion: 0.21
+Nodes (11): MH-72-FE, ADMIN_LISTINGS_KEY, adminListingActionKey(), adminListingsQueryKey(), deleteAdminListing(), listAdminListings(), AdminDeleteListingAction(), refreshModeratedListing() (+3 more)
 
 ### Community 193 - "2.3 Info"
 Cohesion: 0.29
 Nodes (7): 2.3 Info, A2-04 — `GET /health/storage` répond toujours `{"status":"ok"}`, A2-05 — Swagger UI et `openapi.json` publics hors production, A3-03 (+ A4-06) — `STORAGE_PROVIDER=s3` accepté au démarrage puis `todo!()`, A5-06 — Commentaire d'ignore RUSTSEC-2023-0071 incomplet, A5-07 — 17 vulnérabilités npm, toutes en devDependencies, H-01 — `backend/.env` présent dans l'historique d'une branche distante
 
 ### Community 195 - "MH-74 : suspension et réactivation d'un compte, plan d'implémentation (BE + FE)"
-Cohesion: 0.22
-Nodes (8): 1. Contexte et objectif, 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 4. Points d'intégration avec l'existant, 5. Risques et inconnues, MH-74-BE, MH-74-FE, MH-74 : suspension et réactivation d'un compte, plan d'implémentation (BE + FE)
+Cohesion: 0.20
+Nodes (9): 1. Contexte et objectif, 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 4. Points d'intégration avec l'existant, 5. Risques et inconnues, 6. Contrat qualité (à appliquer sur chaque branche), MH-74-BE, MH-74-FE (+1 more)
 
-### Community 196 - "model"
-Cohesion: 0.26
-Nodes (11): MediaDto, MediaListResponse, PromoteCoverRequest, ReorderMediaRequest, From, Option, String, Uuid (+3 more)
+### Community 196 - "4. Points d'intégration avec l'existant"
+Cohesion: 0.25
+Nodes (12): 2.3 MH-56-FE — Fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-56-FE — Tests unitaires (vitest, logique pure), 3. Ordre d'implémentation recommandé, 4. Points d'intégration avec l'existant, CreateListingPage, createListing(), updateListing(), CreateListingPage() (+4 more)
 
 ### Community 197 - "route.rs"
-Cohesion: 0.09
-Nodes (25): apidoc, arc, backend_my_house, ApiDoc, build_router(), merged_router(), metrics_layer_sits_outside_the_rate_limit(), openapi_spec() (+17 more)
+Cohesion: 0.08
+Nodes (30): apidoc, arc, backend_my_house, ApiDoc, build_storage_provider(), Arc, StorageProvider, build_router() (+22 more)
 
-### Community 198 - "media_order.rs"
-Cohesion: 0.26
-Nodes (12): non_cover_photo_of_a_three_photo_listing_is_promoted(), photo(), promoting_the_current_cover_changes_nothing(), cover_comes_first_even_with_the_highest_position(), display_order_key(), equal_position_and_upload_time_fall_back_to_id(), equal_positions_put_the_oldest_upload_first(), other_photos_follow_ascending_position() (+4 more)
+### Community 198 - "ListingForm"
+Cohesion: 0.25
+Nodes (11): ListingForm(), fieldError(), onSubmit(), serverFieldLabel(), integerFieldRule(), listingRequestProblem(), normalizePlaceName(), placeNameFieldRule() (+3 more)
 
 ### Community 199 - "LanguageSwitcher"
 Cohesion: 0.39
 Nodes (8): LanguageSwitcher(), closeMenu(), focusItem(), handleMenuKeyDown(), handleTriggerKeyDown(), openMenu(), selectLanguage(), changeAppLanguage
 
-### Community 200 - "rbac.rs"
-Cohesion: 0.24
-Nodes (4): failed_check_maps_to_forbidden(), require_role(), Role, Result
+### Community 200 - "2.3 MH-55-FE — Fichiers, dans l'ordre (un fichier à la fois)"
+Cohesion: 0.23
+Nodes (10): 2.1 MH-55-BE — Fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-55-BE — Tests unitaires (logique pure, sans DB), 2.3 MH-55-FE — Fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-55-FE — Tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, listOwnerListings(), ListOwnerListingsParams, OwnerListings() (+2 more)
 
-### Community 201 - "client.ts"
-Cohesion: 0.03
-Nodes (119): A3-04 — Rejets d'extracteurs axum en `text/plain`, hors enveloppe `{ "error": … }`, 2.3 MH-58-FE : fichiers, dans l'ordre (un fichier à la fois), 4. Points d'intégration avec l'existant, 1. Contexte et objectif, 2.1 Extraction du pré-contrôle et dropzone, 2.2 API et logique pure, 2. Fichiers, dans l'ordre (un fichier à la fois), 3. Tests unitaires (vitest, logique pure, sans DB ni réseau) (+111 more)
+### Community 201 - "ListingPhotosPage.tsx"
+Cohesion: 0.09
+Nodes (23): DeletePhotoModal(), ListingPhotosPage(), dropPendingUpload(), handleFilesSelected(), handleMove(), startUpload(), MoveAnnouncement, MoveFocusTarget (+15 more)
 
 ### Community 204 - "images.rs"
 Cohesion: 0.24
@@ -924,9 +916,9 @@ Nodes (11): FILL, jpeg(), JPEG_QUALITY, jpeg_with_exif(), png(), Vec, solid(), i
 Cohesion: 0.24
 Nodes (7): ApiError, _json(), Returns (status, parsed JSON or None, refresh cookie or None). Waits out a 429…, _refresh_cookie(), 4. Écarts de bonnes pratiques Rust et d'architecture, Exception, UserResponse
 
-### Community 206 - "providers.tsx"
-Cohesion: 0.24
-Nodes (7): App(), Providers(), ProvidersProps, queryClient, router, frontend_src_index, react-dom
+### Community 206 - "router.tsx"
+Cohesion: 0.06
+Nodes (47): Décisions de conception prises pendant l'analyse (sans question), 2.3 Composants et intégration, App(), NotFoundPage(), Providers(), ProvidersProps, queryClient, RequireAdmin() (+39 more)
 
 ### Community 207 - "admin_bootstrap_password"
 Cohesion: 0.27
@@ -940,13 +932,13 @@ Nodes (11): check_image_dimensions(), image_format(), reader(), reencode(), reen
 Cohesion: 0.15
 Nodes (14): Address, AddressError, credentials(), hello_name(), MailerError, rejects_malformed_smtp_from(), Error, Formatter (+6 more)
 
-### Community 210 - "RecordingStorage"
-Cohesion: 0.23
-Nodes (9): RecordingStorage, Bytes, Duration, Mutex, Result, Self, StorageProvider, String (+1 more)
+### Community 210 - "MH-64 — Recherche par mots-clés et filtres : plan d'implémentation (BE + FE)"
+Cohesion: 0.17
+Nodes (11): 1. Contexte et objectif, 2.1 MH-64-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-64-BE : tests unitaires (logique pure, sans DB), 2. Découpage BE / FE et dépendances, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité (sur chaque branche, BE puis FE), 8. Hors périmètre (+3 more)
 
-### Community 211 - "contact/api.ts"
-Cohesion: 0.15
-Nodes (14): OWNER_REQUEST_STATUS_TONE, OWNER_REQUEST_STATUSES, OwnerRequestStatus, ContactMessagePayload, ContactMessageResponse, ContactResponse, getListingContact(), listingContactQueryKey() (+6 more)
+### Community 211 - "vite.config.ts"
+Cohesion: 0.22
+Nodes (7): MEDIA_CONTENT_TYPES, PUBLIC_MEDIA_PREFIXES, ref_node_fs, ref_node_path, @tailwindcss/vite, vite, @vitejs/plugin-react
 
 ### Community 212 - "tokenRole.ts"
 Cohesion: 0.36
@@ -956,53 +948,37 @@ Nodes (6): decodeBase64Url(), readTokenRole(), Role, ROLES, base64Url(), tokenWi
 Cohesion: 0.20
 Nodes (9): 1. Contexte et objectif, 2. Fichiers, dans l'ordre, 3. Tests unitaires (vitest, logique pure), 4. Points d'intégration, 5. Risques, 6. Vérifications, 7. Contrat qualité, Décisions (+1 more)
 
-### Community 214 - "timeout.rs"
-Cohesion: 0.32
-Nodes (7): apperror, REQUEST_BODY_IDLE_TIMEOUT, REQUEST_DEADLINE, Duration, Next, Request, Response
+### Community 214 - "Pagination.tsx"
+Cohesion: 0.38
+Nodes (3): PaginationProps, getPageItems(), PageItem
 
 ### Community 215 - "Ticket implementation: $ARGUMENTS"
 Cohesion: 0.29
 Nodes (6): A: Action, C: Context, F: Format, R: Role, T: Target, Ticket implementation: $ARGUMENTS
 
-### Community 216 - "serde"
-Cohesion: 0.38
-Nodes (6): ContactMessageAck, ContactMessageDto, ContactMessageResponse, ContactResponse, String, serde
-
-### Community 217 - "storage/mod.rs"
-Cohesion: 0.38
-Nodes (6): build_storage_provider(), Arc, StorageProvider, config, delete_storage_objects, localfsstorage
+### Community 216 - "2. Découpage BE / FE et dépendances"
+Cohesion: 0.50
+Nodes (4): 2.1 MH-58-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-58-BE : tests unitaires (logique pure, sans DB), 2.4 MH-58-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances
 
 ### Community 218 - "admin/handler.rs"
 Cohesion: 0.35
 Nodes (12): AdminOwnerRequestDetailResponse, get_owner_request(), get_owner_request_document(), list_owner_requests(), review_owner_request(), IntoResponse, Json, Result (+4 more)
 
 ### Community 219 - "MH-55 — Les biens du propriétaire (« My properties ») : plan d'implémentation (BE + FE)"
-Cohesion: 0.14
-Nodes (13): 1. Contexte et objectif, 2.1 MH-55-BE — Fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-55-BE — Tests unitaires (logique pure, sans DB), 2.4 MH-55-FE — Tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité (à appliquer sur chaque branche, BE puis FE) (+5 more)
+Cohesion: 0.20
+Nodes (9): 1. Contexte et objectif, 5. Vérifications, 6. Risques et inconnues, 7. Contrat qualité (à appliquer sur chaque branche, BE puis FE), 8. Hors périmètre, 9. Critères de fin, Décisions tranchées, MH-55 — Les biens du propriétaire (« My properties ») : plan d'implémentation (BE + FE) (+1 more)
 
 ### Community 220 - "ValidatedFile"
 Cohesion: 0.67
 Nodes (3): ValidatedFile, JPEG, PNG
-
-### Community 221 - "MediaRow"
-Cohesion: 0.33
-Nodes (9): Self, MediaForDeletion, MediaRow, OrderedMediaRow, Bytes, String, Uuid, UploadMediaSubmission (+1 more)
-
-### Community 223 - "ErrorBody"
-Cohesion: 0.40
-Nodes (6): ErrorBody, ErrorEnvelope, FieldError, Option, String, Vec
-
-### Community 226 - "StorageProvider"
-Cohesion: 0.24
-Nodes (8): async_trait, Bytes, Duration, Result, Send, String, Sync, StorageProvider
 
 ### Community 228 - "MyHouse Backend Review Invariants"
 Cohesion: 0.50
 Nodes (4): AuthUser is_active Re-verification Invariant, MyHouse Backend Review Invariants, Refresh Token Rotation & Family Revocation Invariant, StorageProvider Abstraction Requirement
 
 ### Community 229 - "ContactPage.tsx"
-Cohesion: 0.15
-Nodes (16): ContactPage, COMPANY_INFO, ContactPage(), handleSubmit(), DetailProps, FIELD_MAX_CHARS, isRateLimited(), ContactMessageError (+8 more)
+Cohesion: 0.10
+Nodes (24): ContactPage, ContactMessagePayload, ContactMessageResponse, ContactResponse, getListingContact(), listingContactQueryKey(), sendContactMessage(), ContactPage() (+16 more)
 
 ### Community 230 - "6. Vue Runtime — Flux Critiques"
 Cohesion: 0.50
@@ -1012,33 +988,25 @@ Nodes (4): 6.1 Authentification OTP — Login et Inscription Unifiés, 6.2 Deman
 Cohesion: 0.50
 Nodes (4): 7.1 Environnement Local (Développement), 7.2 Environnement Production (Cible), 7.3 Abstraction Storage — Portabilité Dev/Prod, 7. Vue Déploiement
 
-### Community 233 - "MH-60 — Réordonner les photos d'un bien : plan d'implémentation (BE + FE)"
-Cohesion: 0.20
-Nodes (9): 1. Contexte et objectif, 3. Ordre d'implémentation recommandé, 5. Vérifications, 7. Contrat qualité (sur chaque branche, BE puis FE), 8. Hors périmètre, 9. Critères de fin, Décisions prises, MH-60 — Réordonner les photos d'un bien : plan d'implémentation (BE + FE) (+1 more)
+### Community 232 - "SiteHeader.tsx"
+Cohesion: 0.13
+Nodes (14): AdminHeader(), adminNavClasses(), MobileMenu(), NavItem(), NavLinkSpec, OwnerHeader(), ownerLinks(), PublicHeader() (+6 more)
+
+### Community 233 - "listings/api.ts"
+Cohesion: 0.09
+Nodes (37): 1. Contexte et objectif, 2.1 MH-60-BE : fichiers, dans l'ordre (un fichier à la fois), 2.2 MH-60-BE : tests unitaires (logique pure, sans DB), 2.3 MH-60-FE : fichiers, dans l'ordre (un fichier à la fois), 2.4 MH-60-FE : tests unitaires (vitest, logique pure), 2. Découpage BE / FE et dépendances, 3. Ordre d'implémentation recommandé, 4. Points d'intégration avec l'existant (+29 more)
 
 ### Community 234 - "3bis. Stack de Notification"
 Cohesion: 0.50
 Nodes (4): 3bis.1 Chaîne technique (MVP), 3bis.2 Événements déclencheurs (MVP), 3bis.3 Hors scope MVP (déféré V2), 3bis. Stack de Notification
 
-### Community 235 - "profileValidation.ts"
-Cohesion: 0.27
-Nodes (10): ProfileFields(), fieldErrorText(), handleSubmit(), FIELDS_BY_SERVER_NAME, maxLengthOf(), ProfileField, ProfileFieldError, ProfileFieldErrors (+2 more)
-
 ### Community 237 - "OwnerRequestForm.tsx"
-Cohesion: 0.10
-Nodes (25): OwnerRequestForm, DOCUMENT_LIMIT_MB, DocumentsMissing, FileWithPreview, FormValues, ID_TYPES, ImageSlot(), ImageSlotProps (+17 more)
-
-### Community 242 - "set_listing_status"
-Cohesion: 0.38
-Nodes (7): ListingStatusRequest, an_unknown_or_missing_status_is_a_status_field_error(), parse_status(), ListingStatus, set_listing_status(), status_request(), ListingStatusDto
-
-### Community 243 - "check_upload_slot"
-Cohesion: 0.33
-Nodes (7): check_upload_slot(), first_photo_becomes_the_cover_at_position_zero(), Postgres, Transaction, second_photo_is_not_the_cover(), upload_decision(), UploadDecision
+Cohesion: 0.09
+Nodes (35): 4. Points d'intégration avec l'existant, OwnerRequestForm, DOCUMENT_LIMIT_MB, DocumentsMissing, FileWithPreview, FormValues, ID_TYPES, ImageSlot() (+27 more)
 
 ### Community 244 - "keyParity.test.ts"
-Cohesion: 0.18
-Nodes (9): CustomTypeOptions, i18next, emptyValues(), flattenKeys(), Tree, valuesByKey(), NAMESPACES, resources (+1 more)
+Cohesion: 0.29
+Nodes (5): emptyValues(), flattenKeys(), Tree, valuesByKey(), NAMESPACES
 
 ### Community 246 - "EmailOutcome"
 Cohesion: 0.50
@@ -1057,7 +1025,7 @@ Nodes (3): EmailOutcome, .ALL, Self
 ## Knowledge Gaps
 - **754 isolated node(s):** `@modelcontextprotocol/server-github`, `GITHUB_PERSONAL_ACCESS_TOKEN`, `@modelcontextprotocol/server-filesystem`, `postgres-mcp`, `DATABASE_URI` (+749 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1349 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **53 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **51 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -1070,9 +1038,9 @@ _Questions this graph is uniquely positioned to answer:_
   _Edge tagged AMBIGUOUS (relation: shares_data_with) - confidence is low._
 - **What is the exact relationship between `react-typecrypt.md Rules File` and `README Writing Rules Skill`?**
   _Edge tagged AMBIGUOUS (relation: shares_data_with) - confidence is low._
-- **Why does `AppError` connect `AppError` to `upload`, `owner_requests/service.rs`, `users/service.rs`, `auth/service.rs`, `contact/service.rs`, `auth/repository.rs`, `local_fs.rs`, `AuthUser`, `extractors.rs`, `FieldErrors`, `validation.rs`, `jwt.rs`, `AppState`, `auth/handler.rs`, `PaginatedResponse`, `owner_requests/handler.rs`, `image_processing.rs`, `listings/handler.rs`, `media/service.rs`, `errors.rs`, `file_validation.rs`, `.upload`, `media/repository.rs`, `listings/service.rs`, `media/handler.rs`, `listings/repository.rs`, `rbac.rs`, `Result`, `reencode_public_image`, `RecordingStorage`, `notifications/service.rs`, `admin/handler.rs`, `ErrorBody`, `StorageProvider`, `owner_requests/repository.rs`, `contact/handler.rs`, `set_listing_status`, `check_upload_slot`?**
-  _High betweenness centrality (0.234) - this node is a cross-community bridge._
-- **Why does `4. Points d'intégration avec l'existant` connect `listings/index.ts` to `listings/handler.rs`, `searchCriteria.ts`, `listings/repository.rs`, `components/index.ts`, `admin/api.ts`, `Alert`, `FieldErrors`?**
-  _High betweenness centrality (0.141) - this node is a cross-community bridge._
-- **Why does `Alert()` connect `Alert` to `owner-request/api.ts`, `searchCriteria.ts`, `ListingForm.tsx`, `ContactPage.tsx`, `components/index.ts`, `client.ts`, `admin/api.ts`, `listings/index.ts`, `OwnerRequestForm.tsx`, `router.tsx`, `PublishListingAction.tsx`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `AppError` connect `AppError` to `owner_requests/service.rs`, `users/service.rs`, `auth/service.rs`, `contact/service.rs`, `auth/repository.rs`, `local_fs.rs`, `AuthUser`, `extractors.rs`, `validation.rs`, `jwt.rs`, `auth/handler.rs`, `owner_requests/handler.rs`, `image_processing.rs`, `listings/handler.rs`, `media/service.rs`, `errors.rs`, `file_validation.rs`, `media/repository.rs`, `auth/dto.rs`, `listings/service.rs`, `media/handler.rs`, `listings/repository.rs`, `reencode_public_image`, `notifications/service.rs`, `admin/handler.rs`, `owner_requests/repository.rs`, `contact/handler.rs`?**
+  _High betweenness centrality (0.231) - this node is a cross-community bridge._
+- **Why does `4. Points d'intégration avec l'existant` connect `components/index.ts` to `listings/handler.rs`, `listings/repository.rs`, `apiGet`, `listings/index.ts`, `Alert`, `validation.rs`, `RootLayout.tsx`, `MH-64 — Recherche par mots-clés et filtres : plan d'implémentation (BE + FE)`, `react-i18next`?**
+  _High betweenness centrality (0.150) - this node is a cross-community bridge._
+- **Why does `place_filter()` connect `validation.rs` to `components/index.ts`, `listings/service.rs`, `AppError`?**
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
