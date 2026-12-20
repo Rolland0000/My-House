@@ -45,12 +45,9 @@ pub fn issue_access_token(
         exp,
     };
 
-    encode(
-        &Header::new(Algorithm::HS256),
-        &wire_claims,
-        &EncodingKey::from_secret(secret),
-    )
-    .map_err(|_| AppError::Internal)
+    let key = EncodingKey::from_secret(secret).map_err(|_| AppError::Internal)?;
+
+    encode(&Header::new(Algorithm::HS256), &wire_claims, &key).map_err(|_| AppError::Internal)
 }
 
 /// Verifies `token`'s HS256 signature and expiration against `secret`. The
@@ -59,8 +56,9 @@ pub fn issue_access_token(
 pub fn verify_access_token(token: &str, secret: &[u8]) -> Result<TokenClaims, AppError> {
     let validation = Validation::new(Algorithm::HS256);
 
-    let data = decode::<Claims>(token, &DecodingKey::from_secret(secret), &validation)
-        .map_err(map_jwt_error)?;
+    let key = DecodingKey::from_secret(secret).map_err(|_| AppError::Internal)?;
+
+    let data = decode::<Claims>(token, &key, &validation).map_err(map_jwt_error)?;
 
     Ok(TokenClaims {
         user_id: data.claims.sub,
@@ -125,7 +123,8 @@ mod tests {
             iat: exp.saturating_sub(900),
             exp,
         };
-        encode(&Header::new(alg), &wire, &EncodingKey::from_secret(SECRET)).unwrap()
+        let key = EncodingKey::from_secret(SECRET).unwrap();
+        encode(&Header::new(alg), &wire, &key).unwrap()
     }
 
     #[test]
@@ -189,8 +188,8 @@ mod tests {
         let token = issue_access_token(claims(Role::Owner), SECRET, 900).unwrap();
 
         let validation = Validation::new(Algorithm::HS256);
-        let data =
-            decode::<Claims>(&token, &DecodingKey::from_secret(SECRET), &validation).unwrap();
+        let key = DecodingKey::from_secret(SECRET).unwrap();
+        let data = decode::<Claims>(&token, &key, &validation).unwrap();
         assert_eq!(data.claims.exp - data.claims.iat, 900);
     }
 
