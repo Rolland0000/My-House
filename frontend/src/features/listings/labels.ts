@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { BadgeTone } from "../../shared/components";
-import type { ListingStatus, ListingType } from "./api";
+import type { ListingAmenity, ListingStatus, ListingType } from "./api";
+import type { RoomCountField } from "./listingFeatures";
 import type { ListingVisibility } from "./listingVisibility";
 
 /** In display order; each value has its label under `listings:type`. */
@@ -32,6 +33,8 @@ export function useListingLabels() {
   return {
     type: (type: ListingType) => t(`type.${type}`),
     availability: (status: ListingStatus) => t(`availability.${status}`),
+    amenity: (amenity: ListingAmenity) => t(`amenity.${amenity}`),
+    roomCount: (field: RoomCountField, count: number) => t(`roomCount.${field}`, { count }),
     visibility: (visibility: ListingVisibility) => t(`visibility.${visibility}`),
   };
 }

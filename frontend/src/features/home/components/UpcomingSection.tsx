@@ -31,14 +31,14 @@ function UpcomingSection() {
       <ul className="mh-reveal grid gap-x-5 gap-y-8 md:grid-cols-2">
         {OFFERS.map(({ key, photo }) => (
           <li key={key} className="group">
-            <div className="relative aspect-16/9 overflow-hidden bg-primary-soft">
+            <div className="relative aspect-16/9 overflow-hidden rounded-lg bg-primary-soft">
               <img
                 src={photo}
                 alt=""
                 loading="lazy"
                 className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
-              <span className="absolute top-0 left-0 bg-laterite-600 px-3 py-1.5 text-base font-semibold text-white">
+              <span className="absolute top-3 left-3 rounded-sm bg-laterite-600 px-3 py-1.5 text-base font-semibold text-white">
                 {t("common:upcoming.badge")}
               </span>
             </div>

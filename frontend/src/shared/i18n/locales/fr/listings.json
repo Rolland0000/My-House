@@ -49,7 +49,10 @@
     "ownerTitle": "Le propriétaire",
     "ownerRole": "Propriétaire",
     "otherListings": "Voir les autres annonces de {{name}}",
-    "otherListingsUnnamed": "Voir les autres annonces de ce propriétaire"
+    "otherListingsUnnamed": "Voir les autres annonces de ce propriétaire",
+    "backToSpace": "Retour à mon espace",
+    "features": "Caractéristiques",
+    "moreDetails": "Plus de détails"
   },
   "notFound": {
     "title": "Annonce introuvable",
@@ -57,23 +60,21 @@
   },
   "form": {
     "create": {
-      "title": "Publier une annonce",
-      "intro": "Renseignez les informations ci-dessous. L'annonce est enregistrée comme brouillon : vous ajouterez les photos et la publierez depuis sa page.",
-      "submit": "Créer l'annonce"
+      "title": "Ajouter une annonce",
+      "submit": "Ajouter l'annonce"
     },
     "edit": {
       "title": "Modifier l'annonce",
-      "intro": "Mettez à jour les informations ci-dessous. L'enregistrement ne change pas l'état de publication de l'annonce.",
-      "submit": "Enregistrer les modifications"
+      "submit": "Enregistrer les modifications",
+      "publicationNote": "L'enregistrement ne change pas l'état de publication de l'annonce."
     },
     "title": "Titre",
-    "description": "Description",
     "type": "Type",
     "typePlaceholder": "Choisissez un type",
     "price": "Loyer mensuel (XAF)",
+    "priceNightly": "Prix par nuit (XAF)",
     "surface": "Surface (m²)",
     "rooms": "Pièces",
-    "optional": "Facultatif",
     "city": "Ville",
     "neighborhood": "Quartier",
     "errors": {
@@ -89,21 +90,31 @@
     "requestErrors": {
       "validationFailed": "Corrigez les champs signalés ci-dessous.",
       "roleNotActive": "Votre accès propriétaire n'est pas encore actif dans cette session. Déconnectez-vous puis reconnectez-vous, et réessayez."
-    }
+    },
+    "requiredNote": "Les champs marqués d'une étoile <star>*</star> sont obligatoires. Les autres sont facultatifs.",
+    "titleExample": "Ex. : Studio meublé à Akwa",
+    "moreDetails": "Plus de détails",
+    "moreDetailsExample": "Ex. : Deuxième étage, carrelé, avec balcon. Eau et électricité comprises. À 200 m de la route principale. Deux mois de caution.",
+    "bedrooms": "Chambres",
+    "livingRooms": "Salons",
+    "showers": "Douches",
+    "kitchens": "Cuisines",
+    "amenities": "Équipements"
   },
   "owner": {
-    "title": "Mes biens",
-    "publishListing": "+ Publier une annonce",
+    "title": "Mon espace",
     "loadErrorTitle": "Impossible de charger vos biens",
     "loading": "Chargement de vos biens…",
-    "emptyTitle": "Vous n'avez encore publié aucun bien",
+    "emptyTitle": "Vous n'avez encore ajouté aucun bien",
     "emptyText": "Créez une annonce, ajoutez des photos, puis publiez-la pour que les locataires puissent la trouver.",
-    "publishFirst": "Publier votre première annonce",
     "edit": "Modifier",
     "editLabel": "Modifier « {{title}} »",
     "delete": "Supprimer",
     "deleteLabel": "Supprimer « {{title}} »",
-    "availabilityOf": "Disponibilité de « {{title}} »"
+    "availabilityOf": "Disponibilité de « {{title}} »",
+    "intro": "Ajoutez, modifiez ou supprimez vos biens.",
+    "addListing": "+ Ajouter une annonce",
+    "addFirst": "Ajouter votre première annonce"
   },
   "ownerBar": {
     "editListing": "Modifier l'annonce",
@@ -169,5 +180,22 @@
       "listingGone": "Cette annonce n'existe plus.",
       "generic": "L'envoi a échoué. Veuillez réessayer."
     }
+  },
+  "amenity": {
+    "furnished": "Meublé",
+    "modern": "Moderne",
+    "kitchenette": "Coin cuisine",
+    "fence": "Barrière",
+    "parking": "Parking"
+  },
+  "roomCount": {
+    "bedrooms_one": "{{count}} chambre",
+    "bedrooms_other": "{{count}} chambres",
+    "livingRooms_one": "{{count}} salon",
+    "livingRooms_other": "{{count}} salons",
+    "showers_one": "{{count}} douche",
+    "showers_other": "{{count}} douches",
+    "kitchens_one": "{{count}} cuisine",
+    "kitchens_other": "{{count}} cuisines"
   }
 }

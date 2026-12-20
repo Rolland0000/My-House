@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, type ChangeEvent, type KeyboardEvent } from "react";
+import { useForm, useWatch, type UseFormRegisterReturn } from "react-hook-form";
 import { useNavigate } from "react-router";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import type { UseMutationResult } from "@tanstack/react-query";
 import {
   Alert,
@@ -24,8 +24,6 @@ import {
   DESCRIPTION_MIN_LENGTH,
   PRICE_MAX,
   PRICE_MIN,
-  ROOMS_MAX,
-  ROOMS_MIN,
   SURFACE_M2_MAX,
   SURFACE_M2_MIN,
   TITLE_MAX_LENGTH,
@@ -41,6 +39,8 @@ import {
   trimmedTextFieldRule,
   type ListingFormValues,
 } from "../listingFormValidation";
+import { priceUnit } from "../listingFeatures";
+import { ListingFeatureFields } from "./ListingFeatureFields";
 
 type ListingFormMode = "create" | "edit";
 
@@ -52,14 +52,40 @@ const FIELD_UNITS: Partial<Record<keyof ListingFormValues, string>> = {
 
 const FIELD_LABEL_KEYS = {
   title: "form.title",
-  description: "form.description",
+  description: "form.moreDetails",
   type: "form.type",
   price: "form.price",
   surfaceM2: "form.surface",
   rooms: "form.rooms",
+  bedrooms: "form.bedrooms",
+  livingRooms: "form.livingRooms",
+  showers: "form.showers",
+  kitchens: "form.kitchens",
+  amenities: "form.amenities",
   city: "form.city",
   neighborhood: "form.neighborhood",
 } as const satisfies Record<keyof ListingFormValues, string>;
+
+/** Keys a number input would accept for a sign or an exponent, which price and surface never need. */
+const NON_DIGIT_NUMBER_KEYS = new Set(["-", "+", "e", "E"]);
+
+/** Keeps price and surface to digits: blocks the sign keys, and strips what a paste lets through. */
+function digitsOnly<Name extends string>(registration: UseFormRegisterReturn<Name>) {
+  return {
+    ...registration,
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (NON_DIGIT_NUMBER_KEYS.has(event.key)) event.preventDefault();
+    },
+    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+      const digits = event.target.value.replace(/\D/g, "");
+      if (digits !== event.target.value) event.target.value = digits;
+      return registration.onChange(event);
+    },
+  };
+}
+
+/** Grey while the field only shows its example, white once the user types. */
+const EXAMPLE_CLASS = "placeholder-shown:bg-paper-50";
 
 interface ListingFormProps {
   mode: ListingFormMode;
@@ -76,9 +102,11 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
   const typeOptions = LISTING_TYPES.map((value) => ({ value, label: labels.type(value) }));
 
   const {
+    control,
     register,
     handleSubmit,
     setError,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<ListingFormValues>({
@@ -86,10 +114,14 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
       title: "",
       description: "",
       type: "",
+      amenities: [],
       city: "",
       neighborhood: "",
     },
   });
+
+  const tickedAmenities = useWatch({ control, name: "amenities" });
+  const priceLabel = t(priceUnit(tickedAmenities) === "night" ? "form.priceNightly" : "form.price");
 
   // Prefill once: a later refetch of the listing must not wipe what the user typed.
   const hasPrefilled = useRef(false);
@@ -140,12 +172,21 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-12">
       <Card>
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <fieldset disabled={disabled} className="flex flex-col gap-5">
             <div>
               <h1 className="text-2xl font-bold text-ink-900">{t(`form.${mode}.title`)}</h1>
               <DimensionRule width={120} className="mt-3.5 mb-1" />
-              <p className="text-sm text-text-muted">{t(`form.${mode}.intro`)}</p>
+              <p className="text-sm text-text-muted">
+                <Trans
+                  t={t}
+                  i18nKey="form.requiredNote"
+                  components={{ star: <span className="font-semibold text-error" /> }}
+                />
+              </p>
+              {mode === "edit" && (
+                <p className="mt-1 text-sm text-text-muted">{t("form.edit.publicationNote")}</p>
+              )}
             </div>
 
             {requestError && (
@@ -169,19 +210,10 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
 
             <FormField label={t("form.title")} required error={fieldError("title")}>
               <Input
+                placeholder={t("form.titleExample")}
+                className={EXAMPLE_CLASS}
                 hasError={Boolean(errors.title)}
                 {...register("title", trimmedTextFieldRule(TITLE_MIN_LENGTH, TITLE_MAX_LENGTH))}
-              />
-            </FormField>
-
-            <FormField label={t("form.description")} required error={fieldError("description")}>
-              <TextArea
-                rows={5}
-                hasError={Boolean(errors.description)}
-                {...register(
-                  "description",
-                  trimmedTextFieldRule(DESCRIPTION_MIN_LENGTH, DESCRIPTION_MAX_LENGTH)
-                )}
               />
             </FormField>
 
@@ -194,61 +226,75 @@ function ListingForm({ mode, mutation, initialValues, onCancel }: ListingFormPro
               />
             </FormField>
 
-            <FormField label={t("form.price")} required error={fieldError("price")}>
-              <Input
-                type="number"
-                step={1}
-                inputMode="numeric"
-                hasError={Boolean(errors.price)}
-                {...register("price", {
-                  ...requiredFieldRule,
-                  ...integerFieldRule(PRICE_MIN, PRICE_MAX),
-                })}
-              />
-            </FormField>
+            <ListingFeatureFields
+              control={control}
+              register={register}
+              setValue={setValue}
+              errors={errors}
+              fieldError={fieldError}
+            />
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                label={t("form.surface")}
-                hint={t("form.optional")}
-                error={fieldError("surfaceM2")}
-              >
+            <div className="grid grid-cols-2 gap-4">
+              <FormField label={priceLabel} required error={fieldError("price")}>
                 <Input
                   type="number"
+                  min={PRICE_MIN}
                   step={1}
                   inputMode="numeric"
-                  hasError={Boolean(errors.surfaceM2)}
-                  {...register("surfaceM2", integerFieldRule(SURFACE_M2_MIN, SURFACE_M2_MAX))}
+                  hasError={Boolean(errors.price)}
+                  {...digitsOnly(
+                    register("price", {
+                      ...requiredFieldRule,
+                      ...integerFieldRule(PRICE_MIN, PRICE_MAX),
+                    })
+                  )}
                 />
               </FormField>
 
-              <FormField
-                label={t("form.rooms")}
-                hint={t("form.optional")}
-                error={fieldError("rooms")}
-              >
+              <FormField label={t("form.surface")} error={fieldError("surfaceM2")}>
                 <Input
                   type="number"
+                  min={SURFACE_M2_MIN}
                   step={1}
                   inputMode="numeric"
-                  hasError={Boolean(errors.rooms)}
-                  {...register("rooms", integerFieldRule(ROOMS_MIN, ROOMS_MAX))}
+                  hasError={Boolean(errors.surfaceM2)}
+                  {...digitsOnly(
+                    register("surfaceM2", integerFieldRule(SURFACE_M2_MIN, SURFACE_M2_MAX))
+                  )}
                 />
               </FormField>
             </div>
 
-            <FormField label={t("form.city")} required error={fieldError("city")}>
-              <Input hasError={Boolean(errors.city)} {...register("city", placeNameFieldRule())} />
-            </FormField>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField label={t("form.city")} required error={fieldError("city")}>
+                <Input
+                  hasError={Boolean(errors.city)}
+                  {...register("city", placeNameFieldRule())}
+                />
+              </FormField>
 
-            <FormField label={t("form.neighborhood")} required error={fieldError("neighborhood")}>
-              <Input
-                hasError={Boolean(errors.neighborhood)}
-                {...register("neighborhood", placeNameFieldRule())}
+              <FormField label={t("form.neighborhood")} required error={fieldError("neighborhood")}>
+                <Input
+                  hasError={Boolean(errors.neighborhood)}
+                  {...register("neighborhood", placeNameFieldRule())}
+                />
+              </FormField>
+            </div>
+
+            <FormField label={t("form.moreDetails")} required error={fieldError("description")}>
+              <TextArea
+                rows={5}
+                placeholder={t("form.moreDetailsExample")}
+                className={EXAMPLE_CLASS}
+                hasError={Boolean(errors.description)}
+                {...register(
+                  "description",
+                  trimmedTextFieldRule(DESCRIPTION_MIN_LENGTH, DESCRIPTION_MAX_LENGTH)
+                )}
               />
             </FormField>
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <Button type="submit" isLoading={mutation.isPending}>
                 {t(`form.${mode}.submit`)}
               </Button>

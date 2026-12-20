@@ -1,13 +1,13 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Votre code de connexion MyHouse</title>
-</head>
-<body>
-  <p>Voici votre code de connexion à usage unique :</p>
-  <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px;">{{ otp_code }}</p>
-  <p>Ce code expire dans {{ ttl_minutes }} minutes. Ne le partagez avec personne.</p>
-  <p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Votre code de connexion MyHouse{% endblock %}
+{% block heading %}Votre code de connexion{% endblock %}
+{% block content %}
+<p>Voici votre code de connexion à usage unique :</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+  <tr>
+    <td style="padding:14px 24px; background-color:#f4f5f2; border:1px solid #bdc1ba; border-radius:6px; font-size:30px; font-weight:700; letter-spacing:8px; color:#16233d; font-family:ui-monospace,'SF Mono',Consolas,monospace;">{{ otp_code }}</td>
+  </tr>
+</table>
+<p>Ce code expire dans {{ ttl_minutes }} minutes. Ne le partagez avec personne.</p>
+<p style="margin:0; color:#55606f; font-size:13px;">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.</p>
+{% endblock %}

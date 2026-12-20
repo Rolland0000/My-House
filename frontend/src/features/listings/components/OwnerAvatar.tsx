@@ -16,7 +16,7 @@ function OwnerAvatar({ avatarUrl, firstName, lastName }: OwnerAvatarProps) {
     avatarUrl && avatarUrl !== failedUrl && isRemoteMediaUrl(avatarUrl) ? avatarUrl : null;
 
   return (
-    <span className="flex size-11 flex-none items-center justify-center overflow-hidden bg-ink-900 text-sm font-semibold text-white">
+    <span className="flex size-11 flex-none items-center justify-center overflow-hidden rounded-sm bg-ink-900 text-sm font-semibold text-white">
       {photoUrl ? (
         <img
           src={photoUrl}

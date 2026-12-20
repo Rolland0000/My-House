@@ -4,6 +4,7 @@ import type { components } from "../../shared/api/types";
 export type ListingSummary = components["schemas"]["ListingSummaryDto"];
 export type ListingDetail = components["schemas"]["ListingDetailDto"];
 export type ListingType = components["schemas"]["ListingType"];
+export type ListingAmenity = components["schemas"]["ListingAmenity"];
 export type ListingStatus = components["schemas"]["ListingStatus"];
 export type ListingStatusDto = components["schemas"]["ListingStatusDto"];
 export type PaginationMeta = components["schemas"]["PaginationMeta"];

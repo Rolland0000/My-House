@@ -1,7 +1,10 @@
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { buttonClasses } from "../../../shared/components";
+import { cn } from "../../../shared/utils/cn";
+import { LISTINGS_PATH } from "../../../shared/utils/searchPath";
 import heroLarge from "../assets/hero-1600.webp";
 import heroSmall from "../assets/hero-900.webp";
-import { HeroSearch } from "./HeroSearch";
 
 const TICK_CLASS = "h-4 w-0.5 flex-none bg-white";
 
@@ -28,7 +31,7 @@ function HeroSection() {
 
   return (
     <section aria-labelledby="home-title" className="relative">
-      <div className="mx-auto max-w-[1112px] px-4 pt-9 pb-7 sm:px-7 lg:flex lg:min-h-[35rem] lg:items-center lg:pt-12 lg:pb-32">
+      <div className="mx-auto max-w-[1112px] px-4 pt-9 pb-7 sm:px-7 lg:flex lg:min-h-[35rem] lg:items-center lg:py-12">
         <div className="lg:w-[44%]">
           <h1
             id="home-title"
@@ -39,6 +42,12 @@ function HeroSection() {
           <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-ink-500">
             {t("hero.text")}
           </p>
+          <Link
+            to={LISTINGS_PATH}
+            className={cn(buttonClasses(), "mt-7 min-h-12 px-7 text-[16px]")}
+          >
+            {t("hero.cta")}
+          </Link>
         </div>
       </div>
 
@@ -52,10 +61,6 @@ function HeroSection() {
           className="size-full object-cover"
         />
         <HomeMeasure label={t("hero.measure")} />
-      </div>
-
-      <div className="relative mx-auto -mt-8 max-w-[1112px] px-4 sm:px-7 lg:-mt-14">
-        <HeroSearch />
       </div>
     </section>
   );

@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "../utils/cn";
 
 type CardPadding = "none" | "sm" | "md";
-type CardRadius = "none" | "sm";
+type CardRadius = "none" | "sm" | "lg";
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   padding?: CardPadding;
@@ -18,9 +18,10 @@ const paddingClasses: Record<CardPadding, string> = {
 const radiusClasses: Record<CardRadius, string> = {
   none: "rounded-none",
   sm: "rounded-sm",
+  lg: "rounded-lg",
 };
 
-function Card({ padding = "md", radius = "sm", className, children, ...rest }: CardProps) {
+function Card({ padding = "md", radius = "lg", className, children, ...rest }: CardProps) {
   return (
     <div
       className={cn(

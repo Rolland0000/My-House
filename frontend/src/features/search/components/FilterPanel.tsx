@@ -6,6 +6,7 @@ import { useDebouncedUrlDraft } from "../../../shared/hooks/useDebouncedUrlDraft
 import { cn } from "../../../shared/utils/cn";
 import { LISTING_STATUSES, LISTING_TYPES, useListingLabels } from "../../listings";
 import { PriceRangeFilter } from "./PriceRangeFilter";
+import { RateFilter } from "./RateFilter";
 import type { SearchCriteria } from "../searchCriteria";
 
 type FilterPatch = Partial<Omit<SearchCriteria, "q" | "page">>;
@@ -89,13 +90,21 @@ function FilterPanel({ criteria, draftResetKey, onChange, onClearAll }: FilterPa
         </div>
       </section>
 
-      <PriceRangeFilter
-        // Sibling of the text fields' Fragment, so it needs a key of its own.
-        key={`price-${draftResetKey}`}
-        priceMin={criteria.priceMin}
-        priceMax={criteria.priceMax}
-        onCommit={onChange}
+      <RateFilter
+        rate={criteria.rate}
+        onChange={(rate) => onChange({ rate, priceMin: null, priceMax: null })}
       />
+
+      {criteria.rate && (
+        <PriceRangeFilter
+          // Sibling of the text fields' Fragment, so it needs a key of its own.
+          key={`price-${draftResetKey}-${criteria.rate}`}
+          rate={criteria.rate}
+          priceMin={criteria.priceMin}
+          priceMax={criteria.priceMax}
+          onCommit={onChange}
+        />
+      )}
 
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-3 text-sm font-semibold text-text">{t("panel.status")}</legend>

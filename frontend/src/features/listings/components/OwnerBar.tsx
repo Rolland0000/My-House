@@ -30,7 +30,7 @@ function OwnerBar({ listingId, publishedAt, hasPhoto }: OwnerBarProps) {
   const messageId = useId();
 
   return (
-    <div className="flex flex-col gap-3 border border-border bg-surface p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
       <div className="flex items-center justify-between gap-3">
         <Badge tone={VISIBILITY_BADGE_TONE[visibility]}>{labels.visibility(visibility)}</Badge>
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">

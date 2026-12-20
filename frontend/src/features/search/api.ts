@@ -1,5 +1,6 @@
 import { apiGet } from "../../shared/api/client";
 import type { ListingStatus, ListingType, ListListingsResult } from "../listings";
+import type { PriceRate } from "./searchCriteria";
 
 export interface SearchParams {
   q?: string;
@@ -8,6 +9,7 @@ export interface SearchParams {
   neighborhood?: string;
   types?: ListingType[];
   status?: ListingStatus;
+  rate?: PriceRate;
   priceMin?: number;
   priceMax?: number;
   page?: number;
@@ -22,6 +24,7 @@ export function searchListings(params: SearchParams = {}): Promise<ListListingsR
     neighborhood: params.neighborhood,
     type: params.types,
     status: params.status,
+    rate: params.rate,
     price_min: params.priceMin,
     price_max: params.priceMax,
     page: params.page,

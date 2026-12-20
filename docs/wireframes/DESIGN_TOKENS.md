@@ -54,10 +54,10 @@ Stock Tailwind scale only — 4/8/12/16/24/32/48px. No custom values.
 
 ## Radius & elevation
 
-- `0px` (`rounded-none`) — listing cards only. No radius, no shadow; the photo
-  carries the depth.
-- `2px` (`rounded-sm`) — fields, buttons, and most cards/panels.
-- `6px` + `shadow-elevated` (`rounded-lg`) — floating elements only: modal,
+- `6px` (`rounded-sm`) — fields, buttons, badges and small panels.
+- `8px` (`rounded-md`) — the room and amenity panel of the listing form.
+- `12px` (`rounded-lg`) — cards, listing cards included. No shadow.
+- `12px` + `shadow-elevated` (`rounded-lg`) — floating elements only: modal,
   dropdown menu, toast. `--shadow-elevated: 0 10px 26px -8px rgba(22,35,61,.26),
   0 2px 6px -2px rgba(22,35,61,.14)` — the one shadow in the whole product, tinted
   ink rather than neutral grey.
@@ -73,6 +73,9 @@ animation in the whole product: a 320ms brass-stamp confirmation on OTP success
 The home page and the header menu have their own allowance: photos zoom by 5% on
 hover, the hero's dimension line opens once on load, and two sections slide up as
 they scroll into view (`.mh-reveal`). No other page uses these.
+
+In the listing form, the panel that follows the type field fades in over 200ms
+(`--animate-mh-panel`).
 
 ## The dimension rule
 

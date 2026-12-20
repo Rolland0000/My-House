@@ -24,7 +24,7 @@ function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-1 rounded-sm border border-border bg-surface px-10 py-16 text-center",
+        "flex flex-col items-center gap-1 rounded-lg border border-border bg-surface px-10 py-16 text-center",
         className
       )}
     >

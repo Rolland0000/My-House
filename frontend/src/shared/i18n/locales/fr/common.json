@@ -31,7 +31,6 @@
   "nav": {
     "about": "À propos",
     "contact": "Contact",
-    "myProperties": "Mes biens",
     "logIn": "Se connecter",
     "postProperty": "Publier un bien",
     "addProperty": "Ajouter un bien",
@@ -51,15 +50,12 @@
     },
     "rent": "Louer",
     "services": "Services",
-    "ownersMenu": "Propriétaires",
     "main": "Navigation principale",
     "byType": "Par type de bien",
     "byCity": "Par ville",
     "allListings": "Toutes les annonces",
     "advancedSearch": "Recherche détaillée",
     "browse": "Parcourir",
-    "followRequest": "Suivre ma demande",
-    "ownerSpace": "Espace propriétaire",
     "rentCard": {
       "title": "Votre prochain chez-vous",
       "text": "Les derniers logements publiés par des propriétaires vérifiés.",
@@ -70,11 +66,7 @@
       "text": "Ces espaces arrivent. En attendant, parlez-nous de votre activité.",
       "link": "Nous écrire"
     },
-    "ownersCard": {
-      "title": "Pourquoi une vérification ?",
-      "text": "Pour que les locataires sachent à qui ils ont affaire. Notre équipe étudie chaque demande.",
-      "link": "En savoir plus"
-    }
+    "mySpace": "Mon espace"
   },
   "upcoming": {
     "badge": "Bientôt",
@@ -91,19 +83,20 @@
   "footer": {
     "tagline": "La location en direct entre propriétaires et locataires, au Cameroun.",
     "company": "My House",
-    "owners": "Propriétaires",
     "legal": "Informations légales",
-    "becomeVerifiedOwner": "Devenir propriétaire vérifié",
     "legalNotice": "Mentions légales",
     "termsOfUse": "Conditions d'utilisation",
     "reportListing": "Signaler une annonce",
     "copyright": "© {{year}} My House. Tous les prix sont en {{currency}}.",
     "rent": "Louer",
     "cities": "Villes",
-    "rentIn": "Louer à {{city}}"
+    "rentIn": "Louer à {{city}}",
+    "ownerQuestion": "Vous êtes propriétaire ?",
+    "ownerGuide": "Voir comment louer votre bien"
   },
   "price": {
-    "perMonth": "{{currency}} / mois"
+    "perMonth": "{{currency}} / mois",
+    "perNight": "{{currency}} / nuit"
   },
   "pagination": {
     "label": "Pagination",

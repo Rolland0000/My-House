@@ -3,8 +3,8 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use super::model::{
-    AdminListingRow, AdminListingVisibility, ListingDetailRow, ListingMediaRow, ListingStatus,
-    ListingSummaryRow, ListingType,
+    AdminListingRow, AdminListingVisibility, ListingAmenity, ListingDetailRow, ListingMediaRow,
+    ListingStatus, ListingSummaryRow, ListingType, PriceRate,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,6 +52,10 @@ pub struct SearchListingsQuery {
     pub listing_types: Vec<ListingType>,
     /// Keeps only listings with this status; without it, both are returned.
     pub status: Option<ListingStatus>,
+    /// Keeps nightly (furnished) or monthly listings; without it, both are returned.
+    /// Set it with a price range, since the two kinds of price are not comparable.
+    #[param(inline)]
+    pub rate: Option<PriceRate>,
     /// Lowest price in whole XAF, inclusive. 0 or more.
     pub price_min: Option<i64>,
     /// Highest price in whole XAF, inclusive. 0 or more, and not below `price_min`.
@@ -102,6 +106,17 @@ pub struct ListingRequest {
     pub surface_m2: Option<i64>,
     /// 0 to 100.
     pub rooms: Option<i64>,
+    /// 0 to 50.
+    pub bedrooms: Option<i64>,
+    /// 0 to 50.
+    pub living_rooms: Option<i64>,
+    /// 0 to 50.
+    pub showers: Option<i64>,
+    /// 0 to 50.
+    pub kitchens: Option<i64>,
+    /// Absent means none; duplicates are dropped.
+    #[schema(value_type = Option<Vec<ListingAmenity>>)]
+    pub amenities: Option<Vec<String>>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -149,6 +164,9 @@ pub struct ListingSummaryDto {
     pub city: String,
     pub neighborhood: Option<String>,
     pub price: f64,
+    pub surface_m2: Option<i32>,
+    pub bedrooms: Option<i32>,
+    pub amenities: Vec<ListingAmenity>,
     pub cover_photo_url: Option<String>,
     /// ISO 8601 UTC, or `null` for a draft. Never `null` in the public feed.
     pub published_at: Option<String>,
@@ -165,6 +183,9 @@ impl From<ListingSummaryRow> for ListingSummaryDto {
             city: row.city,
             neighborhood: row.neighborhood,
             price: row.price,
+            surface_m2: row.surface_m2,
+            bedrooms: row.bedrooms,
+            amenities: row.amenities,
             cover_photo_url: row.cover_photo_url,
             published_at: row.published_at,
             owner: OwnerSummaryDto {
@@ -192,7 +213,13 @@ pub struct ListingDetailDto {
     pub neighborhood: Option<String>,
     pub price: f64,
     pub surface_m2: Option<i32>,
+    /// Set on listings created before the per-room counts below.
     pub rooms: Option<i32>,
+    pub bedrooms: Option<i32>,
+    pub living_rooms: Option<i32>,
+    pub showers: Option<i32>,
+    pub kitchens: Option<i32>,
+    pub amenities: Vec<ListingAmenity>,
     pub media: Vec<ListingMediaDto>,
     pub owner: OwnerDetailDto,
     pub created_at: String,
@@ -224,6 +251,11 @@ impl ListingDetailDto {
             price: row.price,
             surface_m2: row.surface_m2,
             rooms: row.rooms,
+            bedrooms: row.bedrooms,
+            living_rooms: row.living_rooms,
+            showers: row.showers,
+            kitchens: row.kitchens,
+            amenities: row.amenities,
             media: media.into_iter().map(ListingMediaDto::from).collect(),
             owner: OwnerDetailDto {
                 id: row.owner_id,
@@ -392,6 +424,9 @@ mod tests {
             city: "Dakar".into(),
             neighborhood: Some("Plateau".into()),
             price: 150_000.0,
+            surface_m2: Some(35),
+            bedrooms: Some(1),
+            amenities: vec![ListingAmenity::Furnished],
             cover_photo_url: None,
             published_at,
             owner_id: Uuid::from_u128(2),

@@ -189,7 +189,7 @@ pub async fn send_otp_email(mailer: &Mailer, to: &str, otp_code: &str, ttl_minut
     };
 
     mailer
-        .send(OTP_TEMPLATE, address, "Your MyHouse login code", body)
+        .send(OTP_TEMPLATE, address, "MyHouse: Your login code", body)
         .await;
 }
 
@@ -398,6 +398,10 @@ mod tests {
 
         assert!(html.contains("123456"));
         assert!(html.contains("10"));
+        assert!(
+            html.contains("MY HOUSE"),
+            "otp email should use the shared layout"
+        );
     }
 
     #[test]

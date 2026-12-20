@@ -1,15 +1,19 @@
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Alert, DimensionRule, Spinner } from "../../../shared/components";
+import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
+import { Alert, Card, Spinner } from "../../../shared/components";
 import { isNotFound } from "../../../shared/api/client";
+import { cn } from "../../../shared/utils/cn";
 import { formatFullName } from "../../../shared/utils/format";
 import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
+import { LISTINGS_PATH } from "../../../shared/utils/searchPath";
+import { OWNER_LISTINGS_PATH } from "../../../shared/utils/siteLinks";
 import { useAuth } from "../../auth";
 import { ContactReveal, type ContactAccess } from "../../contact";
 import { useProfile } from "../../profile";
 import { useListing } from "../hooks/useListings";
 import { useListingLabels } from "../labels";
+import { ListingFeatures } from "./ListingFeatures";
 import { ListingNotFound } from "./ListingNotFound";
 import { ListingPrice } from "./ListingPrice";
 import { OwnerAvatar } from "./OwnerAvatar";
@@ -21,7 +25,9 @@ function ListingDetail() {
   const { id } = useParams<{ id: string }>();
   const { data, isPending, error } = useListing(id);
   const { status } = useAuth();
-  const { data: profile } = useProfile({ enabled: status === "authenticated" });
+  const { data: profile, isError: isProfileError } = useProfile({
+    enabled: status === "authenticated",
+  });
 
   if (isPending) {
     return (
@@ -62,22 +68,21 @@ function ListingDetail() {
 
   const location = [listing.city, listing.neighborhood].filter(Boolean).join(" · ");
   const ownerName = formatFullName(listing.owner.first_name, listing.owner.last_name);
-  const eyebrow = [
-    labels.type(listing.type),
-    listing.surface_m2 ? t("detail.surface", { surface: listing.surface_m2 }) : null,
-    listing.rooms ? t("detail.rooms", { count: listing.rooms }) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // Until the profile loads, the back link has no destination yet: it would change under the cursor.
+  const isViewerKnown =
+    status === "anonymous" || (status === "authenticated" && (!!profile || isProfileError));
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-6">
       <Link
-        to="/listings"
-        className="flex w-fit items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
+        to={isOwner ? OWNER_LISTINGS_PATH : LISTINGS_PATH}
+        className={cn(
+          "flex w-fit items-center gap-1 rounded-sm text-sm font-semibold text-ink-500 hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none",
+          !isViewerKnown && "invisible"
+        )}
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
-        {t("detail.back")}
+        {isOwner ? t("detail.backToSpace") : t("detail.back")}
       </Link>
 
       {displayableMedia.length > 0 ? (
@@ -105,33 +110,40 @@ function ListingDetail() {
         />
       )}
 
-      <div className="flex flex-col gap-4">
-        <div>
-          {eyebrow && <p className="mb-1.5 text-xs font-semibold text-ink-600">{eyebrow}</p>}
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
+          <p className="mb-1.5 text-sm font-semibold text-ink-600">{labels.type(listing.type)}</p>
           <h1 className="text-2xl font-bold text-ink-900">{listing.title}</h1>
-          <p className="mt-1 text-sm font-medium text-ink-500">{location}</p>
+          <p className="mt-1.5 flex items-center gap-1.5 text-base font-medium text-ink-500">
+            <MapPin className="size-4 flex-none" aria-hidden="true" />
+            {location}
+          </p>
         </div>
+        <ListingPrice
+          price={listing.price}
+          amenities={listing.amenities}
+          className="text-2xl font-bold text-ink-900"
+          unitClassName="text-sm font-medium text-ink-500"
+        />
+      </header>
 
-        <div className="flex items-baseline gap-3">
-          <ListingPrice
-            price={listing.price}
-            className="text-2xl font-bold text-ink-900"
-            unitClassName="text-sm font-medium text-ink-500"
-          />
-        </div>
+      {listing.status === "unavailable" && (
+        <Alert variant="warning">{t("detail.unavailable")}</Alert>
+      )}
 
-        {listing.status === "unavailable" && (
-          <Alert variant="warning">{t("detail.unavailable")}</Alert>
-        )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <Card className="flex flex-col gap-6">
+          <ListingFeatures listing={listing} />
+          <section aria-labelledby="listing-more">
+            <h2 id="listing-more" className="mb-2 text-[17px] font-bold text-ink-900">
+              {t("detail.moreDetails")}
+            </h2>
+            <p className="leading-relaxed whitespace-pre-line text-text">{listing.description}</p>
+          </section>
+        </Card>
 
-        <DimensionRule width="full" />
-
-        <p className="whitespace-pre-line text-text">{listing.description}</p>
-
-        <DimensionRule width="full" />
-
-        <div>
-          <h2 className="mb-2 text-lg font-bold text-ink-900">{t("detail.ownerTitle")}</h2>
+        <Card className="lg:sticky lg:top-22">
+          <h2 className="mb-3 text-[17px] font-bold text-ink-900">{t("detail.ownerTitle")}</h2>
           <div className="flex items-center gap-3">
             <OwnerAvatar
               avatarUrl={listing.owner.avatar_url}
@@ -158,7 +170,7 @@ function ListingDetail() {
             </Link>
           )}
           <ContactReveal listingId={listing.id} access={contactAccess} />
-        </div>
+        </Card>
       </div>
     </div>
   );

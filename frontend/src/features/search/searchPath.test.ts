@@ -17,14 +17,12 @@ describe("searchPath", () => {
       city: " Yaoundé ",
       neighborhood: "Mvog-Mbi",
       type: "studio",
-      priceMax: 100_000,
     });
     expect(criteriaOf(path)).toEqual({
       ...EMPTY_CRITERIA,
       city: "Yaoundé",
       neighborhood: "Mvog-Mbi",
       types: ["studio"],
-      priceMax: 100_000,
     });
   });
 });

@@ -7,18 +7,8 @@
     "title": "Your home in Cameroon, direct from the owner",
     "text": "Apartments, studios, houses and rooms to rent. Pick one, then call the owner yourself.",
     "measure": "your home",
-    "photoAlt": "Contemporary house surrounded by palm trees"
-  },
-  "search": {
-    "label": "Search for a home to rent",
-    "city": "City",
-    "cityPlaceholder": "Douala, Yaoundé, Kribi…",
-    "type": "Property type",
-    "anyType": "All types",
-    "budget": "Maximum rent",
-    "anyBudget": "No limit",
-    "budgetOption": "{{amount}} {{currency}} / month",
-    "submit": "Search"
+    "photoAlt": "Contemporary house surrounded by palm trees",
+    "cta": "See the listings"
   },
   "trust": {
     "label": "Our commitments",

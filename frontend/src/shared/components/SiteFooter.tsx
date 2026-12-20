@@ -1,26 +1,23 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { COMPANY_INFO } from "../utils/companyInfo";
 import { cn } from "../utils/cn";
 import { PRICE_CURRENCY } from "../utils/format";
 import { LISTINGS_PATH, searchPath } from "../utils/searchPath";
 import {
   ABOUT_PATH,
-  ADD_PROPERTY_PATH,
+  BECOME_OWNER_PATH,
   CONTACT_PATH,
   FEATURED_CITIES,
   FEATURED_TYPES,
-  OWNER_LISTINGS_PATH,
-  OWNER_REQUEST_PATH,
-  OWNER_REQUEST_STATUS_PATH,
 } from "../utils/siteLinks";
 
 type SiteFooterVariant = "public" | "none";
 
 interface SiteFooterProps {
   variant?: SiteFooterVariant;
-  /** Shows the owner's own pages instead of the request links. */
+  /** Hides the invitation to become an owner. */
   isOwner?: boolean;
 }
 
@@ -29,7 +26,7 @@ interface FooterColumn {
   links: { label: string; to: string }[];
 }
 
-function useFooterColumns(isOwner: boolean): FooterColumn[] {
+function useFooterColumns(): FooterColumn[] {
   const { t } = useTranslation(["common", "listings"]);
   return [
     {
@@ -50,18 +47,6 @@ function useFooterColumns(isOwner: boolean): FooterColumn[] {
       })),
     },
     {
-      heading: t("footer.owners"),
-      links: isOwner
-        ? [
-            { label: t("nav.myProperties"), to: OWNER_LISTINGS_PATH },
-            { label: t("nav.addProperty"), to: ADD_PROPERTY_PATH },
-          ]
-        : [
-            { label: t("footer.becomeVerifiedOwner"), to: OWNER_REQUEST_PATH },
-            { label: t("nav.followRequest"), to: OWNER_REQUEST_STATUS_PATH },
-          ],
-    },
-    {
       heading: t("footer.company"),
       links: [
         { label: t("nav.about"), to: ABOUT_PATH },
@@ -80,7 +65,7 @@ const LINK_CLASS =
 
 function SiteFooter({ variant = "public", isOwner = false }: SiteFooterProps) {
   const { t } = useTranslation(["common", "contact"]);
-  const columns = useFooterColumns(isOwner);
+  const columns = useFooterColumns();
   if (variant === "none") return null;
 
   return (
@@ -111,7 +96,7 @@ function SiteFooter({ variant = "public", isOwner = false }: SiteFooterProps) {
             </address>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:grid-cols-3">
             {columns.map((column) => (
               <div key={column.heading}>
                 <p className="mb-2 text-base font-bold text-white">{column.heading}</p>
@@ -128,6 +113,22 @@ function SiteFooter({ variant = "public", isOwner = false }: SiteFooterProps) {
             ))}
           </div>
         </div>
+
+        {!isOwner && (
+          <Link
+            to={BECOME_OWNER_PATH}
+            className="group mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 rounded-lg border border-white/15 px-5 py-4 text-white transition-colors hover:border-white/40 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          >
+            <span className="text-[17px] font-bold">{t("footer.ownerQuestion")}</span>
+            <span className="flex items-center gap-2 text-base font-semibold">
+              {t("footer.ownerGuide")}
+              <ArrowRight
+                className="size-4 text-primary transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </span>
+          </Link>
+        )}
 
         <div className="mt-12 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-white/15 pt-6 text-sm text-[#9BA6B7]">
           <p>{t("footer.copyright", { year: COPYRIGHT_YEAR, currency: PRICE_CURRENCY })}</p>

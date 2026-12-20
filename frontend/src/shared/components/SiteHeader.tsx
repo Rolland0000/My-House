@@ -7,7 +7,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { DesktopNav, MobileNav } from "./SiteNav";
 import { cn } from "../utils/cn";
 import { useLoginPath } from "../hooks/useLoginPath";
-import { ADD_PROPERTY_PATH, OWNER_REQUEST_PATH } from "../utils/siteLinks";
+import { ADD_PROPERTY_PATH, OWNER_LISTINGS_PATH, OWNER_REQUEST_PATH } from "../utils/siteLinks";
 
 type SiteHeaderRole = "public" | "seeker" | "owner" | "admin";
 
@@ -44,18 +44,10 @@ const wordmark = (
 const ADMIN_HOME_PATH = "/admin";
 
 /** Holds the nav and the account actions on screens narrower than `lg`. */
-function MobileMenu({
-  isOwner,
-  onClose,
-  children,
-}: {
-  isOwner?: boolean;
-  onClose: () => void;
-  children?: ReactNode;
-}) {
+function MobileMenu({ onClose, children }: { onClose: () => void; children?: ReactNode }) {
   return (
     <div className="max-h-[calc(100dvh-66px)] overflow-y-auto border-t border-border bg-surface px-4 pt-1 pb-6 sm:px-7 lg:hidden">
-      <MobileNav isOwner={isOwner} onNavigate={onClose} />
+      <MobileNav onNavigate={onClose} />
       {children && <div className="flex flex-col gap-2.5 pt-4">{children}</div>}
     </div>
   );
@@ -64,10 +56,13 @@ function MobileMenu({
 function UserMenu({
   user,
   profileHref,
+  spaceHref,
   onSignOut,
 }: {
   user: SiteHeaderUser;
   profileHref: string;
+  /** Owner only: adds "My space" to the menu. */
+  spaceHref?: string;
   onSignOut?: () => void;
 }) {
   const { t } = useTranslation();
@@ -106,7 +101,7 @@ function UserMenu({
         aria-label={t("nav.userMenu")}
         className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <span className="flex size-8 items-center justify-center bg-ink-900 text-sm font-semibold text-white">
+        <span className="flex size-8 items-center justify-center rounded-sm bg-ink-900 text-sm font-semibold text-white">
           {user.initials}
         </span>
         <span className="hidden text-sm font-semibold text-ink-900 xl:inline">{user.name}</span>
@@ -122,6 +117,15 @@ function UserMenu({
           >
             {t("nav.myProfile")}
           </Link>
+          {spaceHref && (
+            <Link
+              to={spaceHref}
+              className="block px-3.5 py-2 text-sm text-text hover:bg-primary-soft"
+              onClick={() => setIsOpen(false)}
+            >
+              {t("nav.mySpace")}
+            </Link>
+          )}
           <div className="my-1.5 h-px bg-[#E7E8E4]" />
           <button
             type="button"
@@ -337,7 +341,7 @@ function OwnerHeader({
     <>
       <div className="mx-auto flex h-[66px] max-w-[1112px] items-center gap-6 px-4 sm:px-7">
         {wordmark}
-        <DesktopNav isOwner />
+        <DesktopNav />
         <span className="flex-1 lg:hidden" />
         {verified && (
           <Badge tone="brass" className="hidden flex-none lg:inline-flex">
@@ -352,14 +356,19 @@ function OwnerHeader({
         </Link>
         {user && (
           <div className="hidden lg:block">
-            <UserMenu user={user} profileHref="/profile" onSignOut={onSignOut} />
+            <UserMenu
+              user={user}
+              profileHref="/profile"
+              spaceHref={OWNER_LISTINGS_PATH}
+              onSignOut={onSignOut}
+            />
           </div>
         )}
         <LanguageSwitcher />
         <HamburgerButton isOpen={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)} />
       </div>
       {isMenuOpen && (
-        <MobileMenu isOwner onClose={() => setIsMenuOpen(false)}>
+        <MobileMenu onClose={() => setIsMenuOpen(false)}>
           {verified && <Badge tone="brass">{t("nav.verifiedOwner")}</Badge>}
           <Link
             to={ADD_PROPERTY_PATH}
@@ -376,6 +385,13 @@ function OwnerHeader({
                 className="py-2 text-sm text-text"
               >
                 {t("nav.myProfile")}
+              </Link>
+              <Link
+                to={OWNER_LISTINGS_PATH}
+                onClick={() => setIsMenuOpen(false)}
+                className="py-2 text-sm text-text"
+              >
+                {t("nav.mySpace")}
               </Link>
               <button
                 type="button"

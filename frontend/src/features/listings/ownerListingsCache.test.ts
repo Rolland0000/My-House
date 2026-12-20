@@ -10,6 +10,7 @@ function row(id: string): ListingSummary {
     price: 100000,
     status: "available",
     type: "apartment",
+    amenities: [],
     owner: { id: "owner" },
   };
 }

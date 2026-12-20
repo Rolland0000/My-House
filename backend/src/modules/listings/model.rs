@@ -58,6 +58,42 @@ impl ListingStatus {
     }
 }
 
+/// A feature the owner ticks on the listing form, in display order.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, sqlx::Type, ToSchema,
+)]
+#[sqlx(type_name = "listing_amenity", rename_all = "lowercase")]
+#[serde(rename_all = "lowercase")]
+pub enum ListingAmenity {
+    Furnished,
+    Modern,
+    Kitchenette,
+    Fence,
+    Parking,
+}
+
+impl ListingAmenity {
+    /// Parses one of the five lowercase labels; anything else is `None`.
+    pub fn from_label(label: &str) -> Option<Self> {
+        match label {
+            "furnished" => Some(Self::Furnished),
+            "modern" => Some(Self::Modern),
+            "kitchenette" => Some(Self::Kitchenette),
+            "fence" => Some(Self::Fence),
+            "parking" => Some(Self::Parking),
+            _ => None,
+        }
+    }
+}
+
+/// How a listing's price is billed: by the night when it is furnished, by the month otherwise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum PriceRate {
+    Monthly,
+    Nightly,
+}
+
 /// How the back office labels a listing under the public rule. Derived on each
 /// read and never stored, so it has no Postgres enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -86,6 +122,12 @@ pub struct ListingFields {
     pub neighborhood: String,
     pub surface_m2: Option<i32>,
     pub rooms: Option<i32>,
+    pub bedrooms: Option<i32>,
+    pub living_rooms: Option<i32>,
+    pub showers: Option<i32>,
+    pub kitchens: Option<i32>,
+    /// Sorted, without duplicates.
+    pub amenities: Vec<ListingAmenity>,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -110,6 +152,9 @@ pub struct ListingSummaryRow {
     /// has neither the `rust_decimal` nor `bigdecimal` feature enabled, and
     /// this is a read-only display value, not an arithmetic one.
     pub price: f64,
+    pub surface_m2: Option<i32>,
+    pub bedrooms: Option<i32>,
+    pub amenities: Vec<ListingAmenity>,
     pub cover_photo_url: Option<String>,
     /// `NULL` means draft; formatted the same way as `ListingDetailRow::created_at`.
     pub published_at: Option<String>,
@@ -132,6 +177,11 @@ pub struct ListingDetailRow {
     pub price: f64,
     pub surface_m2: Option<i32>,
     pub rooms: Option<i32>,
+    pub bedrooms: Option<i32>,
+    pub living_rooms: Option<i32>,
+    pub showers: Option<i32>,
+    pub kitchens: Option<i32>,
+    pub amenities: Vec<ListingAmenity>,
     /// Pre-formatted as ISO 8601 (`to_char(... , 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`)
     /// in SQL, for the same reason `price` is cast to `float8`: no `chrono`/
     /// `time` feature enabled on `sqlx` in this crate.

@@ -7,18 +7,8 @@
     "title": "Votre logement au Cameroun, sans intermédiaire",
     "text": "Appartements, studios, maisons et chambres à louer. Vous choisissez, puis vous appelez vous-même le propriétaire.",
     "measure": "chez vous",
-    "photoAlt": "Maison contemporaine entourée de palmiers"
-  },
-  "search": {
-    "label": "Rechercher un logement à louer",
-    "city": "Ville",
-    "cityPlaceholder": "Douala, Yaoundé, Kribi…",
-    "type": "Type de bien",
-    "anyType": "Tous les types",
-    "budget": "Loyer maximum",
-    "anyBudget": "Sans limite",
-    "budgetOption": "{{amount}} {{currency}} / mois",
-    "submit": "Rechercher"
+    "photoAlt": "Maison contemporaine entourée de palmiers",
+    "cta": "Voir les annonces"
   },
   "trust": {
     "label": "Nos engagements",

@@ -82,5 +82,46 @@
       "badRequest": "Certains champs sont manquants ou non valides.",
       "generic": "L'envoi a échoué. Veuillez réessayer."
     }
+  },
+  "guide": {
+    "title": "Devenir propriétaire sur My House",
+    "intro": "Pour publier un bien, votre compte doit avoir l'accès propriétaire. Voici la démarche et ce qu'il faut préparer.",
+    "stepsTitle": "La démarche",
+    "documentsTitle": "Les pièces à fournir",
+    "steps": {
+      "signIn": {
+        "title": "Connectez-vous",
+        "text": "Saisissez votre e-mail et le code que nous vous envoyons. Si vous êtes nouveau, votre compte est créé en même temps."
+      },
+      "apply": {
+        "title": "Envoyez votre demande",
+        "text": "Remplissez un seul formulaire et joignez votre pièce d'identité. Relisez-vous avant l'envoi : la demande n'est plus modifiable ensuite."
+      },
+      "review": {
+        "title": "Nous vérifions",
+        "text": "Notre équipe étudie votre dossier et vous répond par e-mail. En cas de refus, vous pouvez refaire une demande."
+      },
+      "publish": {
+        "title": "Ajoutez votre bien",
+        "text": "Une fois la demande acceptée, ajoutez votre bien et jusqu'à {{photoMax}} photos depuis votre espace, puis publiez-le."
+      }
+    },
+    "documents": {
+      "identity": {
+        "title": "Une pièce d'identité",
+        "text": "Carte nationale d'identité, passeport ou permis de conduire. Vous saisissez aussi son numéro et votre nom complet."
+      },
+      "files": {
+        "title": "Une copie de cette pièce",
+        "text": "Deux photos, recto et verso (JPEG, PNG ou WebP, {{imageMax}} Mo maximum chacune), ou un seul PDF ({{pdfMax}} Mo maximum)."
+      },
+      "phone": {
+        "title": "Votre numéro de téléphone",
+        "text": "Les locataires connectés le voient sur vos annonces. Vous pouvez en ajouter un second."
+      }
+    },
+    "apply": "Envoyer ma demande",
+    "track": "Suivre ma demande",
+    "goToSpace": "Aller à mon espace"
   }
 }

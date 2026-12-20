@@ -46,6 +46,11 @@ const OwnerRequestForm = lazy(() =>
     default: m.OwnerRequestForm,
   }))
 );
+const BecomeOwnerPage = lazy(() =>
+  import("../features/owner-request/components/BecomeOwnerPage").then((m) => ({
+    default: m.BecomeOwnerPage,
+  }))
+);
 const OwnerRequestStatus = lazy(() =>
   import("../features/owner-request/components/OwnerRequestStatus").then((m) => ({
     default: m.OwnerRequestStatus,
@@ -116,6 +121,7 @@ export const router = createBrowserRouter([
       { path: "search", element: withSuspense(SearchPage) },
       { path: "listings/:id", element: withSuspense(ListingDetail) },
       { path: "about", element: withSuspense(AboutPage) },
+      { path: "become-owner", element: withSuspense(BecomeOwnerPage) },
       { path: "contact", element: withSuspense(ContactPage) },
       {
         path: "profile",

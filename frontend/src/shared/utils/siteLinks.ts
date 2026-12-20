@@ -14,6 +14,8 @@ export const UPCOMING_SERVICES = ["moving", "cleaning", "photography", "agents"]
 
 export const ABOUT_PATH = "/about";
 export const CONTACT_PATH = "/contact";
+/** Public guide: the steps and documents to become an owner. */
+export const BECOME_OWNER_PATH = "/become-owner";
 export const OWNER_REQUEST_PATH = "/owner-request";
 export const OWNER_REQUEST_STATUS_PATH = "/owner-request/status";
 export const OWNER_LISTINGS_PATH = "/owner/listings";

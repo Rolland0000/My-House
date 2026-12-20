@@ -134,6 +134,7 @@ backend/
     │   │   ├── mod.rs
     │   │   ├── service.rs
     │   │   └── templates/
+    │   │       ├── base.html          # gabarit commun (en-tête, carte, pied) des emails
     │   │       ├── otp.html
     │   │       ├── welcome.html
     │   │       ├── owner_request_received.html
@@ -234,7 +235,6 @@ frontend/
     │   │   ├── components/
     │   │   │   ├── HomePage.tsx               # Assemble les sections, titre et description de la page
     │   │   │   ├── HeroSection.tsx
-    │   │   │   ├── HeroSearch.tsx             # Ville, type, loyer maximum → /search
     │   │   │   ├── TrustStrip.tsx
     │   │   │   ├── LatestListingsSection.tsx  # Carrousel des 8 derniers biens disponibles
     │   │   │   ├── CitiesSection.tsx          # Liens vers /search par ville et par quartier
@@ -259,11 +259,13 @@ frontend/
     │   │   │   ├── ListingPhotosPage.tsx      # Upload, cover, ordre, suppression des photos
     │   │   │   ├── PhotoTile.tsx
     │   │   │   ├── DeletePhotoModal.tsx
+    │   │   │   ├── ListingFeatureFields.tsx   # Pièces et équipements du formulaire, selon le type
+    │   │   │   ├── ListingFeatures.tsx        # Caractéristiques de la page de détail, en 2 ou 3 colonnes
     │   │   │   ├── PublishListingAction.tsx
     │   │   │   ├── DeleteListingAction.tsx
     │   │   │   ├── ListingStatusControl.tsx
     │   │   │   ├── ListingStatusSwitch.tsx        # Interrupteur partagé avec le back-office
-    │   │   │   ├── OwnerListings.tsx          # « Mes biens » (GET /users/me/listings)
+    │   │   │   ├── OwnerListings.tsx          # « Mon espace » (GET /users/me/listings)
     │   │   │   └── OwnerListingRow.tsx        # Statut et suppression d'un bien
     │   │   ├── hooks/                 # useListings, useOwnerListings, useCreateListing, useUpdateListing,
     │   │   │                          # useUpdateListingStatus, usePublishListing, useDeleteListing,
@@ -271,6 +273,7 @@ frontend/
     │   │   ├── feedFilters.ts
     │   │   ├── labels.ts
     │   │   ├── listingFormValidation.ts
+    │   │   ├── listingFeatures.ts         # Champs proposés pour chaque type de bien
     │   │   ├── listingVisibility.ts
     │   │   ├── listingPublication.ts
     │   │   ├── listingDeletion.ts
@@ -309,6 +312,7 @@ frontend/
     │   │
     │   ├── owner-request/
     │   │   ├── components/
+    │   │   │   ├── BecomeOwnerPage.tsx        # Guide /become-owner : étapes et documents à fournir
     │   │   │   ├── OwnerRequestForm.tsx       # Submit unique : phone + identité + documents
     │   │   │   └── OwnerRequestStatus.tsx
     │   │   ├── hooks/                 # useSubmitOwnerRequest, useOwnerRequestStatus
@@ -437,6 +441,7 @@ CREATE TYPE user_role             AS ENUM ('seeker', 'owner', 'admin');
 CREATE TYPE owner_request_status  AS ENUM ('pending', 'approved', 'rejected');
 CREATE TYPE listing_type          AS ENUM ('apartment', 'studio', 'house', 'room', 'villa', 'other');
 CREATE TYPE listing_status        AS ENUM ('available', 'unavailable');
+CREATE TYPE listing_amenity       AS ENUM ('furnished', 'modern', 'kitchenette', 'fence', 'parking');  -- Migration 20261220180000
 
 -- ============================================================
 -- users
@@ -520,10 +525,15 @@ CREATE TABLE listings (
     status        listing_status NOT NULL DEFAULT 'available',
     city          VARCHAR(100)   NOT NULL,
     neighborhood  VARCHAR(100),
-    price         NUMERIC(12,2)  NOT NULL,   -- Loyer mensuel ; entier en entrée d'API
+    price         NUMERIC(12,2)  NOT NULL,   -- Par nuit si meublé, sinon par mois ; entier en entrée d'API
     currency      CHAR(3)        NOT NULL,   -- ISO 4217 ; toujours 'XAF' au MVP, écrit par le repository
     surface_m2    INTEGER,
-    rooms         INTEGER,
+    rooms         INTEGER,       -- Nombre total de pièces ; plus demandé par le formulaire
+    bedrooms      INTEGER,       -- Migration 20261220180000, comme les quatre colonnes suivantes
+    living_rooms  INTEGER,
+    showers       INTEGER,
+    kitchens      INTEGER,
+    amenities     listing_amenity[] NOT NULL DEFAULT '{}',
     search_vector TSVECTOR,
     published_at  TIMESTAMPTZ,   -- Migration 20260927094513. NULL = brouillon ; visibilité publique : cf. §4.3
     created_at    TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
@@ -1068,7 +1078,7 @@ Une image recto ou verso de plus de 8000 px de côté reçoit `422 INVALID_DOCUM
 
 Sur `GET /listings/:id`, l'authentification est optionnelle : un owner actif au rôle `owner` voit son bien quel que soit son état. Tout autre appelant (anonyme, seeker, admin, autre owner) reçoit un `404 LISTING_NOT_FOUND` identique à celui d'un id inconnu si le bien n'est pas public. Sur cette route, un owner rétrogradé reçoit ce même `404` pour ses propres biens, même si son jeton porte encore le rôle `owner`. Un en-tête `Authorization` absent est traité comme anonyme ; un en-tête présent mais mal formé, invalide, expiré, ou un compte suspendu, renvoie `401` (jamais un repli sur l'anonyme).
 
-**Prix** : `price` est le loyer mensuel, en XAF, sans centimes. En entrée (`POST`, `PUT`, `price_min`, `price_max`), c'est un entier. En sortie, c'est un nombre JSON à virgule (`150000.0`), lu depuis `price::float8`. La devise n'apparaît pas dans l'API : la colonne `currency` vaut toujours `XAF` au MVP (§2.2).
+**Prix** : `price` est en XAF, sans centimes. C'est un prix par nuit quand `amenities` contient `furnished`, un loyer mensuel sinon ; le frontend choisit l'unité affichée selon cette règle. En entrée (`POST`, `PUT`, `price_min`, `price_max`), c'est un entier. En sortie, c'est un nombre JSON à virgule (`150000.0`), lu depuis `price::float8`. La devise n'apparaît pas dans l'API : la colonne `currency` vaut toujours `XAF` au MVP (§2.2).
 
 **Statut et publication** : `status` (`available` / `unavailable`) et `published_at` sont indépendants. Le feed montre les biens publics des deux statuts ; le filtre `status` restreint à l'un des deux. Changer le statut ne publie ni ne dépublie rien.
 
@@ -1101,6 +1111,9 @@ Le feed est trié du plus récent au plus ancien (`created_at` décroissant, pui
       "city": "Douala",
       "neighborhood": "Bonapriso",
       "price": 150000.0,
+      "surface_m2": 35,
+      "bedrooms": 1,
+      "amenities": ["furnished"],
       "cover_photo_url": "https://...",
       "published_at": "2025-06-02T09:00:00Z",
       "owner": { "id": "uuid", "first_name": "Moussa", "last_name": "Diallo" }
@@ -1129,6 +1142,9 @@ Tous les biens de l'appelant, sans règle de visibilité publique : brouillons e
       "city": "Douala",
       "neighborhood": "Bonapriso",
       "price": 150000.0,
+      "surface_m2": 35,
+      "bedrooms": 1,
+      "amenities": ["furnished"],
       "cover_photo_url": null,
       "published_at": null,
       "owner": { "id": "uuid", "first_name": "Moussa", "last_name": "Diallo" }
@@ -1152,7 +1168,12 @@ Tous les biens de l'appelant, sans règle de visibilité publique : brouillons e
     "neighborhood": "Bonapriso",
     "price": 150000.0,
     "surface_m2": 35,
-    "rooms": 1,
+    "rooms": null,
+    "bedrooms": 1,
+    "living_rooms": 1,
+    "showers": 1,
+    "kitchens": 1,
+    "amenities": ["furnished", "fence"],
     "media": [
       { "id": "uuid", "url": "https://...", "is_cover": true, "position": 0 },
       { "id": "uuid", "url": "https://...", "is_cover": false, "position": 1 }
@@ -1183,7 +1204,11 @@ Crée un brouillon de l'appelant : `status` vaut `available`, `published_at` vau
   "city": "Douala",
   "neighborhood": "Bonapriso",
   "surface_m2": 35,
-  "rooms": 1
+  "bedrooms": 1,
+  "living_rooms": 1,
+  "showers": 1,
+  "kitchens": 1,
+  "amenities": ["furnished", "fence"]
 }
 ```
 
@@ -1194,11 +1219,15 @@ Crée un brouillon de l'appelant : `status` vaut `available`, `published_at` vau
 | `title` | oui | 5 à 120 caractères après trim |
 | `description` | oui | 20 à 2 000 caractères après trim |
 | `type` | oui | `apartment`, `studio`, `house`, `room`, `villa` ou `other` |
-| `price` | oui | Entier, 1 à 9 999 999 999 (loyer mensuel en XAF) |
+| `price` | oui | Entier, 1 à 9 999 999 999 (XAF, par nuit si meublé, sinon par mois) |
 | `city` | oui | 100 caractères max ; trim, espaces internes réduits à un seul ; vide refusé |
 | `neighborhood` | oui | Mêmes règles que `city` |
 | `surface_m2` | non | Entier, 1 à 100 000 |
 | `rooms` | non | Entier, 0 à 100 |
+| `bedrooms`, `living_rooms`, `showers`, `kitchens` | non | Entier, 0 à 50 |
+| `amenities` | non | Liste de `furnished`, `modern`, `kitchenette`, `fence`, `parking` ; doublons retirés, valeur inconnue refusée |
+
+L'API accepte ces champs pour tous les types. Le formulaire, lui, propose `furnished`, `modern`, `kitchenette` et `fence` pour une chambre, et les quatre nombres avec `furnished`, `fence` et `parking` pour les autres types.
 
 Un caractère NUL dans un champ texte est refusé. Toutes les violations sont collectées avant de répondre : un seul `422 VALIDATION_FAILED` liste chaque champ fautif dans `error.fields`. Un champ requis absent est un `422`, pas un `400`. Un JSON mal formé, ou une valeur du mauvais type JSON (un `price` décimal ou en chaîne, par exemple), donne `400`. `owner_id`, `status`, `published_at` et `created_at` présents dans le corps sont ignorés.
 
@@ -1227,7 +1256,7 @@ Un caractère NUL dans un champ texte est refusé. Toutes les violations sont co
 
 **`PUT /listings/:id`**
 
-Remplacement complet des champs éditables : même corps, même validation et même normalisation que `POST /listings`. Un `surface_m2` ou `rooms` absent est remis à `null`. `status`, `published_at`, `owner_id` et `created_at` ne sont jamais modifiés ; présents dans le corps, ils sont ignorés. Le contrôle de propriété et l'écriture se font dans un seul `UPDATE … WHERE id = $1 AND owner_id = $2`.
+Remplacement complet des champs éditables : même corps, même validation et même normalisation que `POST /listings`. Un champ numérique facultatif absent est remis à `null`, et `amenities` absent est remis à une liste vide. `status`, `published_at`, `owner_id` et `created_at` ne sont jamais modifiés ; présents dans le corps, ils sont ignorés. Le contrôle de propriété et l'écriture se font dans un seul `UPDATE … WHERE id = $1 AND owner_id = $2`.
 
 ```json
 // Request
@@ -1239,7 +1268,11 @@ Remplacement complet des champs éditables : même corps, même validation et m�
   "city": "Douala",
   "neighborhood": "Bonapriso",
   "surface_m2": 35,
-  "rooms": 1
+  "bedrooms": 1,
+  "living_rooms": 1,
+  "showers": 1,
+  "kitchens": 1,
+  "amenities": ["furnished", "fence"]
 }
 ```
 
@@ -1366,8 +1399,9 @@ Servi par le module `listings` (tag OpenAPI `listings`), pas par un module dédi
 | `neighborhood` | `string` | Filtre par quartier, mêmes règles que le feed |
 | `type`      | `enum`, répétable | Comme le feed : un bien de l'un des types donnés |
 | `status`    | `enum`    | `available\|unavailable` ; absent : les deux     |
-| `price_min` | `integer` | Loyer mensuel minimum en XAF, inclus, 0 ou plus  |
-| `price_max` | `integer` | Loyer mensuel maximum en XAF, inclus, 0 ou plus, pas sous `price_min` |
+| `rate`      | `enum`    | `monthly\|nightly` ; `nightly` garde les biens meublés, `monthly` les autres ; absent : les deux |
+| `price_min` | `integer` | Prix minimum en XAF, inclus, 0 ou plus ; à combiner avec `rate` |
+| `price_max` | `integer` | Prix maximum en XAF, inclus, 0 ou plus, pas sous `price_min` ; à combiner avec `rate` |
 | `page`      | `integer` | Défaut : 1                                       |
 | `per_page`  | `integer` | Défaut : 20, max : 50                            |
 

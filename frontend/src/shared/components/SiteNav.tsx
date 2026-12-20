@@ -14,13 +14,9 @@ import { cn } from "../utils/cn";
 import { LISTINGS_PATH, SEARCH_PATH, searchPath } from "../utils/searchPath";
 import {
   ABOUT_PATH,
-  ADD_PROPERTY_PATH,
   CONTACT_PATH,
   FEATURED_CITIES,
   FEATURED_TYPES,
-  OWNER_LISTINGS_PATH,
-  OWNER_REQUEST_PATH,
-  OWNER_REQUEST_STATUS_PATH,
   UPCOMING_OFFERS,
   UPCOMING_SERVICES,
 } from "../utils/siteLinks";
@@ -38,16 +34,12 @@ interface NavMenu {
   card: { title: string; text: string; linkLabel: string; to: string };
 }
 
-interface SiteNavProps {
-  isOwner?: boolean;
-}
-
 /** Keeps the panel open while the pointer moves from the trigger into it. */
 const HOVER_CLOSE_DELAY_MS = 160;
 
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
-function useNavMenus(isOwner: boolean): NavMenu[] {
+function useNavMenus(): NavMenu[] {
   const { t } = useTranslation(["common", "listings"]);
   return [
     {
@@ -103,30 +95,6 @@ function useNavMenus(isOwner: boolean): NavMenu[] {
         to: CONTACT_PATH,
       },
     },
-    {
-      id: "owners",
-      label: t("nav.ownersMenu"),
-      columns: [
-        {
-          heading: t("nav.ownerSpace"),
-          entries: isOwner
-            ? [
-                { label: t("nav.myProperties"), to: OWNER_LISTINGS_PATH },
-                { label: t("nav.addProperty"), to: ADD_PROPERTY_PATH },
-              ]
-            : [
-                { label: t("footer.becomeVerifiedOwner"), to: OWNER_REQUEST_PATH },
-                { label: t("nav.followRequest"), to: OWNER_REQUEST_STATUS_PATH },
-              ],
-        },
-      ],
-      card: {
-        title: t("nav.ownersCard.title"),
-        text: t("nav.ownersCard.text"),
-        linkLabel: t("nav.ownersCard.link"),
-        to: ABOUT_PATH,
-      },
-    },
   ];
 }
 
@@ -166,7 +134,7 @@ function NavEntryItem({ entry, onNavigate }: { entry: NavEntry; onNavigate: () =
 
 function NavCard({ card, onNavigate }: { card: NavMenu["card"]; onNavigate: () => void }) {
   return (
-    <div className="flex flex-col items-start bg-ink-900 p-6 text-white">
+    <div className="flex flex-col items-start rounded-lg bg-ink-900 p-6 text-white">
       <p className="text-[17px] leading-snug font-bold">{card.title}</p>
       <p className="mt-2 mb-5 text-base text-[#B8C0CE]">{card.text}</p>
       <Link
@@ -188,10 +156,10 @@ function NavCard({ card, onNavigate }: { card: NavMenu["card"]; onNavigate: () =
 }
 
 /** Menus open on mouse hover, click, tap or Enter. Each panel spans the width of the header. */
-function DesktopNav({ isOwner = false }: SiteNavProps) {
+function DesktopNav() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const menus = useNavMenus(isOwner);
+  const menus = useNavMenus();
   const plainLinks = usePlainLinks();
   const [openId, setOpenId] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -336,9 +304,9 @@ function DesktopNav({ isOwner = false }: SiteNavProps) {
   );
 }
 
-function MobileNav({ isOwner = false, onNavigate }: SiteNavProps & { onNavigate: () => void }) {
+function MobileNav({ onNavigate }: { onNavigate: () => void }) {
   const { t } = useTranslation();
-  const menus = useNavMenus(isOwner);
+  const menus = useNavMenus();
   const plainLinks = usePlainLinks();
 
   return (

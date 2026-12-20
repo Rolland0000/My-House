@@ -14,6 +14,7 @@ const FULL_CRITERIA: SearchCriteria = {
   q: "villa piscine",
   types: ["apartment", "villa"],
   statuses: ["available"],
+  rate: "nightly",
   priceMin: 50_000,
   priceMax: 1_500_000,
   city: "Douala",
@@ -77,11 +78,26 @@ describe("parseSearchCriteria", () => {
     expect(criteria.statuses).toEqual(["available", "unavailable"]);
   });
 
-  it("reads whole price bounds, alone or together", () => {
-    expect(parse("price_min=7499")).toEqual({ ...EMPTY_CRITERIA, priceMin: 7_499 });
-    expect(parse("price_max=1500000")).toEqual({ ...EMPTY_CRITERIA, priceMax: 1_500_000 });
-    expect(parse("price_min=200000&price_max=200000")).toEqual({
+  it("reads the rate, and ignores an unknown one", () => {
+    expect(parse("rate=nightly")).toEqual({ ...EMPTY_CRITERIA, rate: "nightly" });
+    expect(parse("rate=weekly")).toEqual(EMPTY_CRITERIA);
+  });
+
+  it("reads bounds without a rate as monthly rents, as links from before the split were", () => {
+    expect(parse("price_max=90000")).toEqual({
       ...EMPTY_CRITERIA,
+      rate: "monthly",
+      priceMax: 90_000,
+    });
+    expect(parse("rate=nightly&price_max=90000").rate).toBe("nightly");
+  });
+
+  it("reads whole price bounds, alone or together", () => {
+    const monthly = { ...EMPTY_CRITERIA, rate: "monthly" } as const;
+    expect(parse("price_min=7499")).toEqual({ ...monthly, priceMin: 7_499 });
+    expect(parse("price_max=1500000")).toEqual({ ...monthly, priceMax: 1_500_000 });
+    expect(parse("price_min=200000&price_max=200000")).toEqual({
+      ...monthly,
       priceMin: 200_000,
       priceMax: 200_000,
     });
@@ -111,8 +127,17 @@ describe("toUrlSearchParams", () => {
 
   it("writes keys in a fixed order whatever the input order", () => {
     expect(toUrlSearchParams({ ...FULL_CRITERIA, types: ["villa", "apartment"] }).toString()).toBe(
-      `q=villa+piscine&type=apartment&type=villa&status=available&price_min=50000&price_max=1500000&city=Douala&neighborhood=Bonapriso&owner_id=${OWNER_ID}&page=3`
+      `q=villa+piscine&type=apartment&type=villa&status=available&rate=nightly&price_min=50000&price_max=1500000&city=Douala&neighborhood=Bonapriso&owner_id=${OWNER_ID}&page=3`
     );
+  });
+});
+
+describe("price bounds without a rate", () => {
+  const unrated: SearchCriteria = { ...EMPTY_CRITERIA, priceMin: 10_000, priceMax: 50_000 };
+
+  it("are left out of the URL and the request", () => {
+    expect(toUrlSearchParams(unrated).toString()).toBe("");
+    expect(toSearchRequest(unrated)).toEqual({ page: 1 });
   });
 });
 
@@ -143,6 +168,7 @@ describe("toSearchRequest", () => {
       q: "villa piscine",
       types: ["apartment", "villa"],
       status: "available",
+      rate: "nightly",
       priceMin: 50_000,
       priceMax: 1_500_000,
       city: "Douala",
@@ -164,6 +190,7 @@ describe("hasSearchCriteria", () => {
       true
     );
     expect(hasSearchCriteria({ ...EMPTY_CRITERIA, ownerId: OWNER_ID })).toBe(true);
-    expect(hasSearchCriteria({ ...EMPTY_CRITERIA, priceMax: 0 })).toBe(true);
+    expect(hasSearchCriteria({ ...EMPTY_CRITERIA, rate: "nightly" })).toBe(true);
+    expect(hasSearchCriteria({ ...EMPTY_CRITERIA, rate: "monthly", priceMax: 0 })).toBe(true);
   });
 });

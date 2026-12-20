@@ -39,6 +39,11 @@ function baseValues(overrides: Partial<ListingFormValues> = {}): ListingFormValu
     price: 150000,
     surfaceM2: 35,
     rooms: 1,
+    bedrooms: 2,
+    livingRooms: 1,
+    showers: NaN,
+    kitchens: 0,
+    amenities: ["furnished", "parking"],
     city: "  Dakar ",
     neighborhood: "Plateau   Nord",
     ...overrides,
@@ -65,6 +70,21 @@ describe("toListingPayload", () => {
     expect(payload.rooms).toBe(1);
   });
 
+  it("sends the room counts that were filled in, zero included", () => {
+    const payload = toListingPayload(baseValues());
+    expect(payload).toMatchObject({ bedrooms: 2, living_rooms: 1, kitchens: 0 });
+    expect(payload).not.toHaveProperty("showers");
+    expect(payload.amenities).toEqual(["furnished", "parking"]);
+  });
+
+  it("drops what a single room doesn't have after a change of type", () => {
+    const payload = toListingPayload(baseValues({ type: "room" }));
+    for (const key of ["bedrooms", "living_rooms", "showers", "kitchens"]) {
+      expect(payload).not.toHaveProperty(key);
+    }
+    expect(payload.amenities).toEqual(["furnished"]);
+  });
+
   it("never emits an owner_id field", () => {
     const payload = toListingPayload(baseValues());
     expect(payload).not.toHaveProperty("owner_id");
@@ -80,6 +100,11 @@ function baseDetail(overrides: Partial<ListingDetail> = {}): ListingDetail {
     price: 150000,
     surface_m2: 35,
     rooms: 1,
+    bedrooms: 2,
+    living_rooms: 1,
+    showers: null,
+    kitchens: 0,
+    amenities: ["furnished", "parking"],
     city: "Dakar",
     neighborhood: "Plateau",
     status: "available",
@@ -102,6 +127,11 @@ describe("listingDetailToFormValues", () => {
       neighborhood: "Plateau",
       surfaceM2: 35,
       rooms: 1,
+      bedrooms: 2,
+      livingRooms: 1,
+      showers: NaN,
+      kitchens: 0,
+      amenities: ["furnished", "parking"],
     });
   });
 
@@ -191,8 +221,9 @@ describe("serverFieldToFormField", () => {
     expect(serverFieldToFormField("title")).toBe("title");
   });
 
-  it("maps the one snake_case field that differs from its form name", () => {
+  it("maps the snake_case fields that differ from their form name", () => {
     expect(serverFieldToFormField("surface_m2")).toBe("surfaceM2");
+    expect(serverFieldToFormField("living_rooms")).toBe("livingRooms");
   });
 
   it("returns undefined for a field the form doesn't have", () => {

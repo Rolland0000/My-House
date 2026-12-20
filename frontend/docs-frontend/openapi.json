@@ -1464,6 +1464,17 @@
             }
           },
           {
+            "name": "rate",
+            "in": "query",
+            "description": "Keeps nightly (furnished) or monthly listings; without it, both are returned.\nSet it with a price range, since the two kinds of price are not comparable.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "How a listing's price is billed: by the night when it is furnished, by the month otherwise.",
+              "enum": ["monthly", "nightly"]
+            }
+          },
+          {
             "name": "price_min",
             "in": "query",
             "description": "Lowest price in whole XAF, inclusive. 0 or more.",
@@ -2103,6 +2114,11 @@
           }
         }
       },
+      "ListingAmenity": {
+        "type": "string",
+        "description": "A feature the owner ticks on the listing form, in display order.",
+        "enum": ["furnished", "modern", "kitchenette", "fence", "parking"]
+      },
       "ListingDetailDto": {
         "type": "object",
         "required": [
@@ -2113,11 +2129,22 @@
           "status",
           "city",
           "price",
+          "amenities",
           "media",
           "owner",
           "created_at"
         ],
         "properties": {
+          "amenities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingAmenity"
+            }
+          },
+          "bedrooms": {
+            "type": ["integer", "null"],
+            "format": "int32"
+          },
           "city": {
             "type": "string"
           },
@@ -2130,6 +2157,14 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "kitchens": {
+            "type": ["integer", "null"],
+            "format": "int32"
+          },
+          "living_rooms": {
+            "type": ["integer", "null"],
+            "format": "int32"
           },
           "media": {
             "type": "array",
@@ -2152,6 +2187,11 @@
             "description": "ISO 8601 UTC, or `null` for a draft."
           },
           "rooms": {
+            "type": ["integer", "null"],
+            "format": "int32",
+            "description": "Set on listings created before the per-room counts below."
+          },
+          "showers": {
             "type": ["integer", "null"],
             "format": "int32"
           },
@@ -2206,12 +2246,34 @@
         "description": "Body of `POST /listings` and `PUT /listings/:id`. Every field is optional at\nthe serde level so a missing one is reported as a `422` field error rather\nthan a `400`; the schema still marks the required ones. `owner_id`, `status`\nand `published_at` in the body are ignored.",
         "required": ["title", "description", "type", "price", "city", "neighborhood"],
         "properties": {
+          "amenities": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/ListingAmenity"
+            },
+            "description": "Absent means none; duplicates are dropped."
+          },
+          "bedrooms": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "0 to 50."
+          },
           "city": {
             "type": ["string", "null"]
           },
           "description": {
             "type": ["string", "null"],
             "description": "20 to 2,000 characters after trimming."
+          },
+          "kitchens": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "0 to 50."
+          },
+          "living_rooms": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "0 to 50."
           },
           "neighborhood": {
             "type": ["string", "null"]
@@ -2225,6 +2287,11 @@
             "type": ["integer", "null"],
             "format": "int64",
             "description": "0 to 100."
+          },
+          "showers": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "0 to 50."
           },
           "surface_m2": {
             "type": ["integer", "null"],
@@ -2278,8 +2345,18 @@
       },
       "ListingSummaryDto": {
         "type": "object",
-        "required": ["id", "title", "type", "status", "city", "price", "owner"],
+        "required": ["id", "title", "type", "status", "city", "price", "amenities", "owner"],
         "properties": {
+          "amenities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingAmenity"
+            }
+          },
+          "bedrooms": {
+            "type": ["integer", "null"],
+            "format": "int32"
+          },
           "city": {
             "type": "string"
           },
@@ -2306,6 +2383,10 @@
           },
           "status": {
             "$ref": "#/components/schemas/ListingStatus"
+          },
+          "surface_m2": {
+            "type": ["integer", "null"],
+            "format": "int32"
           },
           "title": {
             "type": "string"
@@ -2711,8 +2792,18 @@
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["id", "title", "type", "status", "city", "price", "owner"],
+              "required": ["id", "title", "type", "status", "city", "price", "amenities", "owner"],
               "properties": {
+                "amenities": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListingAmenity"
+                  }
+                },
+                "bedrooms": {
+                  "type": ["integer", "null"],
+                  "format": "int32"
+                },
                 "city": {
                   "type": "string"
                 },
@@ -2739,6 +2830,10 @@
                 },
                 "status": {
                   "$ref": "#/components/schemas/ListingStatus"
+                },
+                "surface_m2": {
+                  "type": ["integer", "null"],
+                  "format": "int32"
                 },
                 "title": {
                   "type": "string"

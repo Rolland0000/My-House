@@ -49,7 +49,7 @@ function CitiesSection() {
             <li
               key={name}
               className={cn(
-                "group relative isolate flex min-h-60 flex-col justify-end overflow-hidden bg-ink-900 p-5 sm:p-6",
+                "group relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-lg bg-ink-900 p-5 sm:p-6",
                 index === 0 && "md:row-span-2 md:min-h-[31rem]"
               )}
             >
@@ -68,7 +68,7 @@ function CitiesSection() {
                 <Link
                   to={searchPath({ city: name })}
                   aria-label={t("cities.see", { city: name })}
-                  className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-primary focus-visible:after:ring-inset"
+                  className="after:absolute after:inset-0 focus-visible:outline-none after:rounded-lg focus-visible:after:ring-4 focus-visible:after:ring-primary focus-visible:after:ring-inset"
                 >
                   {name}
                 </Link>

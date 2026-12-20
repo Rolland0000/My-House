@@ -22,7 +22,7 @@ function Skeleton({ variant, aspectRatio = "4/3", className }: SkeletonProps) {
   }
 
   return (
-    <div className={cn("border border-border bg-surface", className)}>
+    <div className={cn("overflow-hidden rounded-lg border border-border bg-surface", className)}>
       <div className="bg-[#EDEEEA]" style={{ aspectRatio }} />
       <div className="flex flex-col gap-2 p-4">
         <div className="h-3.5 w-3/4 bg-[#EDEEEA]" />

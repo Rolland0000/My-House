@@ -4,8 +4,8 @@ use uuid::Uuid;
 use crate::shared::errors::AppError;
 
 use super::model::{
-    AdminListingRow, AdminListingVisibility, ListingDetailRow, ListingFields, ListingMediaRow,
-    ListingStatus, ListingSummaryRow, ListingType,
+    AdminListingRow, AdminListingVisibility, ListingAmenity, ListingDetailRow, ListingFields,
+    ListingMediaRow, ListingStatus, ListingSummaryRow, ListingType, PriceRate,
 };
 
 /// The feed and the spec price everything in XAF; the column has no default.
@@ -55,6 +55,7 @@ pub struct ListingFilters {
     pub listing_types: Vec<ListingType>,
     pub status: Option<ListingStatus>,
     pub keywords: Option<String>,
+    pub rate: Option<PriceRate>,
     pub price_min: Option<i64>,
     pub price_max: Option<i64>,
 }
@@ -105,6 +106,15 @@ fn push_filters(qb: &mut QueryBuilder<Postgres>, filters: &ListingFilters) {
         qb.push(" AND l.status = ");
         qb.push_bind(status);
     }
+    match filters.rate {
+        Some(PriceRate::Nightly) => {
+            qb.push(" AND 'furnished'::listing_amenity = ANY(l.amenities)");
+        }
+        Some(PriceRate::Monthly) => {
+            qb.push(" AND NOT ('furnished'::listing_amenity = ANY(l.amenities))");
+        }
+        None => {}
+    }
     if let Some(price_min) = filters.price_min {
         qb.push(" AND l.price >= ");
         qb.push_bind(price_min);
@@ -150,6 +160,9 @@ pub async fn list_listings(
             l.city, \
             l.neighborhood, \
             l.price::float8 AS price, \
+            l.surface_m2, \
+            l.bedrooms, \
+            l.amenities, \
             lm.url AS cover_photo_url, \
             to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS published_at, \
             u.id AS owner_id, \
@@ -213,6 +226,9 @@ pub async fn list_owner_listings(
             l.city,
             l.neighborhood,
             l.price::float8 AS "price!",
+            l.surface_m2,
+            l.bedrooms,
+            l.amenities AS "amenities: Vec<ListingAmenity>",
             lm.url AS "cover_photo_url?",
             to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS published_at,
             u.id AS "owner_id!",
@@ -378,6 +394,11 @@ pub async fn find_listing_by_id(
             l.price::float8 AS price, \
             l.surface_m2, \
             l.rooms, \
+            l.bedrooms, \
+            l.living_rooms, \
+            l.showers, \
+            l.kitchens, \
+            l.amenities, \
             to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS created_at, \
             to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS published_at, ",
     );
@@ -433,8 +454,9 @@ pub async fn insert_listing(
     sqlx::query_scalar!(
         r#"
         INSERT INTO listings
-            (owner_id, title, description, type, price, currency, city, neighborhood, surface_m2, rooms)
-        VALUES ($1, $2, $3, $4, $5::bigint::numeric, $6, $7, $8, $9, $10)
+            (owner_id, title, description, type, price, currency, city, neighborhood, surface_m2, rooms,
+             bedrooms, living_rooms, showers, kitchens, amenities)
+        VALUES ($1, $2, $3, $4, $5::bigint::numeric, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
         RETURNING id
         "#,
         owner_id,
@@ -447,6 +469,11 @@ pub async fn insert_listing(
         listing.neighborhood,
         listing.surface_m2,
         listing.rooms,
+        listing.bedrooms,
+        listing.living_rooms,
+        listing.showers,
+        listing.kitchens,
+        &listing.amenities as &[ListingAmenity],
     )
     .fetch_one(pool)
     .await
@@ -466,7 +493,8 @@ pub async fn update_listing(
         r#"
         UPDATE listings
         SET title = $3, description = $4, type = $5, price = $6::bigint::numeric,
-            city = $7, neighborhood = $8, surface_m2 = $9, rooms = $10
+            city = $7, neighborhood = $8, surface_m2 = $9, rooms = $10,
+            bedrooms = $11, living_rooms = $12, showers = $13, kitchens = $14, amenities = $15
         WHERE id = $1 AND owner_id = $2
         RETURNING id
         "#,
@@ -480,6 +508,11 @@ pub async fn update_listing(
         listing.neighborhood,
         listing.surface_m2,
         listing.rooms,
+        listing.bedrooms,
+        listing.living_rooms,
+        listing.showers,
+        listing.kitchens,
+        &listing.amenities as &[ListingAmenity],
     )
     .fetch_optional(pool)
     .await
@@ -588,4 +621,34 @@ where
         .await
         .map(|_| ())
         .map_err(|error| AppError::Database(error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn filter_sql(rate: Option<PriceRate>) -> String {
+        let mut qb: QueryBuilder<Postgres> = QueryBuilder::new("");
+        push_filters(
+            &mut qb,
+            &ListingFilters {
+                rate,
+                ..ListingFilters::default()
+            },
+        );
+        qb.sql().as_str().to_owned()
+    }
+
+    #[test]
+    fn rate_filter_splits_on_the_furnished_amenity() {
+        assert_eq!(filter_sql(None), "");
+        assert_eq!(
+            filter_sql(Some(PriceRate::Nightly)),
+            " AND 'furnished'::listing_amenity = ANY(l.amenities)"
+        );
+        assert_eq!(
+            filter_sql(Some(PriceRate::Monthly)),
+            " AND NOT ('furnished'::listing_amenity = ANY(l.amenities))"
+        );
+    }
 }
