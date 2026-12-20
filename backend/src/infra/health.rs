@@ -3,6 +3,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use crate::app_state::AppState;
+use crate::infra::db;
 
 /// Health check response body.
 #[derive(Serialize, ToSchema)]
@@ -21,8 +22,8 @@ pub struct HealthStatus {
     )
 )]
 pub async fn check(State(state): State<AppState>) -> (StatusCode, Json<HealthStatus>) {
-    match sqlx::query("SELECT 1").execute(state.db()).await {
-        Ok(_) => (StatusCode::OK, Json(HealthStatus { status: "ok" })),
+    match db::ping(state.db()).await {
+        Ok(()) => (StatusCode::OK, Json(HealthStatus { status: "ok" })),
         Err(error) => {
             tracing::error!(error = %error, "health check: database unreachable");
             (

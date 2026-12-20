@@ -1,7 +1,7 @@
 # My House — Software Architecture Document
 
 > **Standard :** arc42 (adapté)
-> **Version :** 1.8
+> **Version :** 1.10
 > **Statut :** Validé
 > **Dernière mise à jour :** Novembre 2026
 
@@ -528,7 +528,7 @@ graph TB
         subgraph Monitoring["Réseau monitoring"]
             PR["prometheus\nrétention 30 j / 2 GB"]
             NE["node-exporter\nPID et racine de l'hôte (RO)"]
-            GF["grafana\nsource provisionnée"]
+            GF["grafana\nalertes et tableau de bord provisionnés"]
         end
     end
 
@@ -539,6 +539,7 @@ graph TB
     PR -->|"scrape 15 s"| BE
     PR -->|"scrape 15 s"| NE
     GF --> PR
+    GF -->|"alertes"| TG["Telegram\ngroupe de l'équipe"]
 ```
 
 Seul nginx publie un port joignable depuis le réseau. `/metrics` écoute sur un port distinct que nginx ne proxifie pas et qui n'est pas publié. Grafana n'écoute que sur la boucle locale de l'hôte. Le réseau `monitoring` sépare Prometheus de nginx et Grafana de PostgreSQL.
@@ -673,7 +674,7 @@ Le schéma OpenAPI est la source de vérité unique du contrat API. Les types Ty
 
 | Concept           | Détail                                                                                                                                                                                                                            |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /health`   | Endpoint non-authentifié, hors`/api/v1`. Vérifie la connectivité PostgreSQL (`SELECT 1`). Retourne `200` si prêt, `503` sinon. Utilisé comme healthcheck Docker et comme readiness probe pour un futur orchestrateur. |
+| `GET /health`   | Endpoint non-authentifié, hors`/api/v1`. Vérifie la connectivité PostgreSQL (`SELECT 1`, 2 s au plus). Retourne `200` si prêt, `503` sinon. Utilisé comme healthcheck Docker et comme readiness probe pour un futur orchestrateur. |
 | Graceful shutdown | Le serveur intercepte `SIGINT` et `SIGTERM` : il arrête d'accepter des connexions, laisse les requêtes en vol se terminer pendant 30 s au plus, puis quitte. Évite les requêtes coupées lors d'un redéploiement sans qu'une connexion lente bloque l'arrêt. |
 | Délais | Les en-têtes doivent arriver en 30 s. Un corps qui n'envoie plus rien pendant 30 s est coupé ; un upload lent mais continu passe. Une requête dure 10 minutes au plus (`408 REQUEST_TIMEOUT`). |
 
@@ -705,6 +706,7 @@ Le plafond s'applique après la lecture en base, donc un 404 ne compte pas et n'
 | ADR-12 | **Recherche hébergée dans le module `listings`** (`GET /search`, MH-64) | Module `search` séparé, avec son handler, son service et son repository | La recherche lit les mêmes lignes que le feed, avec la même règle de visibilité (TECHNICAL_SPEC §4.3) et les mêmes filtres. Feed et recherche partagent donc `ListingFilters` et une seule paire de requêtes (comptage + page) : `total` reste aligné sur les pages, et une règle ne peut pas diverger entre les deux. Un module séparé aurait dû dupliquer ces requêtes ou importer le repository de `listings`, ce que la règle de dépendance (§5.3) interdit. Conséquence : une extraction vers un moteur dédié (R-02) passera par un découpage de `listings::repository`, pas par le remplacement d'un module |
 | ADR-13 | **Routes admin de modération hébergées dans le module qui possède les données** (`/admin/listings*` dans `listings`, `/admin/users*` dans `users`, MH-72 à MH-75) | Module `admin` avec ses propres requêtes sur `listings` et `users` ; module `admin` déléguant aux services de ces modules | Même raisonnement que ADR-12 : la liste admin réutilise les filtres et le fragment SQL de visibilité du feed, la suppression d'un bien réutilise le verrou et le nettoyage du storage, la suppression d'un compte celui de `users`. Un module `admin` séparé aurait dû dupliquer ces règles, au risque de les voir diverger, ou importer les modules concernés, ce qui aurait étendu l'écart suivi en R-11. Conséquences : le préfixe `/admin/*` ne désigne pas un module, le contrôle du rôle reste dans chaque handler (`require_role`), le tag OpenAPI `admin` regroupe les routes, et le module `admin` ne porte plus que les demandes owner |
 | ADR-14 | **Monitoring auto-hébergé : `metrics` + `metrics-exporter-prometheus`, Prometheus, node_exporter et Grafana dans le compose de production** (MH-87) | Service SaaS (Grafana Cloud, Datadog) ; métriques déduites des logs ; OpenTelemetry avec un collecteur | Aucune donnée ne quitte le serveur et le coût reste nul sur un seul serveur. La façade `metrics` garde l'instrumentation indépendante de l'exporter. `/metrics` écoute sur un port à part, jamais proxifié par nginx. Les labels de route sont des modèles bornés (`unmatched`, `OTHER`), sans identifiant. Conséquence : le monitoring tombe avec le serveur qu'il surveille (R-15) |
+| ADR-15 | **Alertes évaluées par Grafana et envoyées sur Telegram** (MH-88) | Alertmanager avec des règles Prometheus ; email | Pas de service de plus sur un serveur unique, et Grafana signale aussi l'arrêt de Prometheus, ce qu'une règle Prometheus ne peut pas faire. L'email passerait par le relais SMTP dont la panne est justement une alerte. Seuls le nom de l'alerte, sa valeur et un lien local sortent du serveur. Conséquence : si Grafana ou le serveur tombe, aucune alerte ne part (R-15) |
 
 ---
 
@@ -808,3 +810,4 @@ La CI mesure les deux niveaux ensemble et échoue sous 90 % de lignes couvertes.
 | 1.7     | Novembre 2026 | MH-77, corrections de l'audit de sécurité du 12 novembre 2026. §7.1 et §7.2 : ports de dev en loopback, nginx seul point d'entrée en production, TLS en amont. §7.3 : `STORAGE_PROVIDER=s3` refusé au démarrage. §8.1 : délai OTP croissant, limite IPv6 par /64, purge des refresh tokens expirés, suppression de compte sous verrou, invalidation du cache `is_active` sur `DELETE /users/me`. §8.2 : enveloppe d'erreur pour les rejets d'extracteurs. §8.4 : e-mails masqués, `X-Request-Id` borné. §8.6 : Swagger UI en `development` seulement. §8.7 : délais du serveur et arrêt borné à 30 s. §10.1 : scénario brute-force OTP |
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §10.2 : tests unitaires et d'intégration, seuil de couverture à 90 % des lignes. §10.3 : stratégie de tests ajoutée (pas de repository mocké, une base par test d'intégration, seuil appliqué en CI) |
 | 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §7.2 : vue compose de production avec Prometheus, node_exporter et Grafana, ports publiés. §9 : ADR-14 (monitoring auto-hébergé). §11 : R-15 (pas de sonde externe) ajouté |
+| 1.10    | Décembre 2026 | MH-88, alertes. §7.2 : Grafana écrit au groupe Telegram de l'équipe. §8.7 : `GET /health` borné à 2 s. §9 : ADR-15 (alertes évaluées par Grafana) |

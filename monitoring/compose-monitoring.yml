@@ -63,12 +63,15 @@ services:
     image: grafana/grafana:13.0.15@sha256:29019833a04e907bfcf9f1e02a5f17aaed87398718a8612529a9b80c4980e00c
     container_name: mh-grafana
     restart: unless-stopped
-    # Admin credentials. An env_file is read only when this profile runs,
+    # Admin credentials, encryption key and Telegram bot. An env_file is read only when this profile runs,
     # so the dev profile starts without them.
     env_file:
       - path: ./grafana.env
         required: true
     environment:
+      # Base of the dashboard links in alert messages: the SSH tunnel address.
+      # An IP because Telegram does not make localhost links clickable.
+      GF_SERVER_ROOT_URL: http://127.0.0.1:3001/
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       # On by default, each of these calls grafana.com or gravatar.com.
@@ -78,18 +81,15 @@ services:
       GF_NEWS_NEWS_FEED_ENABLED: "false"
       GF_SECURITY_DISABLE_GRAVATAR: "true"
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
-    # Without both values Grafana would create the default admin/admin account.
-    entrypoint:
-      - /bin/sh
-      - -c
-      - >-
-        [ -n "$$GF_SECURITY_ADMIN_USER" ] && [ -n "$$GF_SECURITY_ADMIN_PASSWORD" ]
-        || { echo "Set GF_SECURITY_ADMIN_USER and GF_SECURITY_ADMIN_PASSWORD in monitoring/grafana.env" >&2; exit 1; };
-        exec /run.sh
+      # By default a recovery is resent for 15 minutes, so it shows up again in every
+      # message of that period.
+      GF_UNIFIED_ALERTING_RESOLVED_ALERT_RETENTION: 0s
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
     # Loopback only: reached through an SSH tunnel, never from the network.
     ports:
       - "127.0.0.1:3001:3000"
     volumes:
+      - ./grafana/entrypoint.sh:/entrypoint.sh:ro
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana
     depends_on:
