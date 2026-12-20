@@ -1,0 +1,22 @@
+apiVersion: 1
+
+# Grafana sets grafana_state_reason when a query fails or returns nothing. The value
+# annotation then still holds the last good reading, so it is not shown.
+templates:
+  - orgId: 1
+    name: myhouse.telegram
+    template: |
+      {{ define "myhouse.telegram.alert" }}
+      • {{ .Labels.alertname }}
+      {{ .Annotations.summary }}
+      Valeur : {{ if .Annotations.grafana_state_reason }}indisponible{{ else }}{{ .Annotations.valeur }}{{ end }}
+      Tableau de bord : {{ .DashboardURL }}
+      {{ end }}
+      {{ define "myhouse.telegram" }}
+      {{- if .Alerts.Firing }}🔴 ALERTE MyHouse ({{ len .Alerts.Firing }})
+      {{- range .Alerts.Firing }}{{ template "myhouse.telegram.alert" . }}{{ end }}
+      {{- end }}
+      {{- if .Alerts.Resolved }}✅ RÉSOLU MyHouse ({{ len .Alerts.Resolved }})
+      {{- range .Alerts.Resolved }}{{ template "myhouse.telegram.alert" . }}{{ end }}
+      {{- end }}
+      {{- end }}

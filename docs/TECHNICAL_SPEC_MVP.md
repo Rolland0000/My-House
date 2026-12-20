@@ -1,8 +1,8 @@
 # My House — Technical Specification MVP
 
-> **Version :** 1.9
+> **Version :** 1.10
 > **Statut :** En validation
-> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.9 — validé
+> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.10 — validé
 > **Scope :** Spécifications d'implémentation complètes pour le périmètre MVP
 
 ---
@@ -1783,6 +1783,7 @@ En production, nginx est le seul point d'entrée. Il sert le build du frontend, 
 | ----- | ------ |
 | Médias | Un `alias` par préfixe public. Le volume contient aussi `owner-requests/*`, donc sa racine n'est jamais aliasée |
 | Taille de corps | `client_max_body_size 11m` sur `/api/`, au-dessus de la plus grande limite backend (demande owner, deux documents de 5 MiB). Le backend applique ensuite la limite de chaque route |
+| Adresse du backend | Relue auprès du DNS de Docker (`resolver 127.0.0.11 valid=10s`, nom dans une variable) : recréer `backend-prod` peut changer son adresse, et nginx la suit sans redémarrage |
 | Version | `server_tokens off` |
 | Cache | Pages en `no-cache`, donc revalidées à chaque visite : un `index.html` périmé pointerait vers des fichiers supprimés par le déploiement suivant. `/assets/` en cache un an, car Vite met un hash du contenu dans les noms ; un fichier absent y répond `404`, jamais `index.html` |
 | En-têtes | Déclarés au niveau `server` avec `always`, donc présents aussi sur les erreurs : `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000`. Une `location` qui déclare son propre `add_header` les perd tous |
@@ -1814,15 +1815,39 @@ En production, seul nginx publie un port joignable depuis l'extérieur de l'hôt
 | Métrique | Type | Labels |
 | -------- | ---- | ------ |
 | `http_requests_total` | compteur | `method`, `route`, `status` |
+| `http_responses_total` | compteur, à 0 dès le démarrage pour chaque classe | `class` (`1xx` à `5xx`) |
 | `http_request_duration_seconds` | histogramme (5 ms à 30 s) | `method`, `route` |
 | `email_sends_total` | compteur, à 0 dès le démarrage pour chaque paire | `template`, `outcome` (`sent`, `failed`) |
 | `db_pool_connections` | jauge, échantillonnée toutes les 10 s | `state` (`idle`, `in_use`) |
 | `db_pool_max_connections` | jauge, limite du pool | — |
+| `db_up` | jauge, sondée toutes les 10 s : 1 si PostgreSQL répond à `SELECT 1` en 2 s, 0 sinon | — |
 | `process_start_time_seconds` | jauge | — |
 
 `route` vaut le modèle de route (`/api/v1/listings/{id}`), ou `unmatched` si aucune route ne correspond. Une méthode hors des neuf méthodes standard vaut `OTHER`. Aucun label ne porte d'identifiant d'utilisateur, d'e-mail ou de requête. La couche est la plus externe : les `429` du rate limit et les réponses de la CORS sont comptés. Une requête sans réponse l'est aussi : `499` si la connexion se ferme avant (client parti, ou nginx qui abandonne une réponse trop lente), `500` si le handler panique. Le pool ouvre ses connexions à la demande : il est saturé quand `in_use` atteint `db_pool_max_connections`, pas dès que `idle` vaut 0. `sent` signifie que le relais a accepté le message ; un échec de rendu, une adresse invalide, un refus du relais ou un délai dépassé comptent `failed`.
 
+`http_responses_total` sert aux alertes : `http_requests_total` ne crée une série `500` qu'à la première erreur, et `increase()` ignore cette première salve. `db_up` garde sa valeur quand le pool est saturé, car la sonde n'atteint alors pas la base. `GET /health` a le même délai de 2 s, sous les 3 s du healthcheck Docker : une base figée y donne un `503`.
+
 **Monitoring.** Prometheus interroge le backend, `node-exporter` et lui-même toutes les 15 s. Il garde 30 jours de données, 2 GB au plus. `node-exporter` lit l'espace de noms PID et la racine de l'hôte en lecture seule (`--path.rootfs`) : CPU, mémoire et disques de l'hôte, dont celui du volume `storage_data`. La racine est montée en `ro,rslave` par défaut ; Docker Desktop (macOS) refuse `rslave`, on y met `NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS=ro` dans le `.env` racine. Grafana reçoit sa source Prometheus par provisioning (`monitoring/grafana/provisioning/`) et ses identifiants admin par `monitoring/grafana.env`.
+
+**Alertes.** Grafana évalue les règles chaque minute et écrit au groupe Telegram de l'équipe. Règles, contact, politique et modèle de message sont dans `monitoring/grafana/provisioning/alerting/`.
+
+| Alerte | Condition | Délai |
+| ------ | --------- | ----- |
+| Backend injoignable | `up` du backend à 0, donnée absente ou requête en échec | 1 min |
+| Base de données injoignable | `db_up` à 0 | 1 min |
+| Erreurs serveur | au moins 5 réponses 5xx et plus de 5 % des requêtes | fenêtre de 5 min |
+| Envoi d'emails en panne | au moins 3 envois échoués | fenêtre de 10 min |
+| Pool de connexions saturé | `in_use` atteint la limite du pool | 5 min |
+| Redémarrages en boucle | plus de 2 redémarrages | fenêtre de 15 min |
+| Métriques du serveur absentes | `up` de `node-exporter` à 0 | 5 min |
+| Disque presque plein | plus de 85 % utilisés, une alerte par disque | 10 min |
+| Mémoire faible | moins de 10 % disponibles | 10 min |
+
+Une fenêtre compte des événements et l'alerte part dès le seuil franchi ; un délai exige que l'état dure. Seule « Backend injoignable » se déclenche sur une donnée absente ou une requête en échec : arrêter Prometheus produit donc une seule alerte. Les autres gardent leur dernier état quand la requête échoue, pour ne pas annoncer une fausse résolution.
+
+Toutes les alertes forment un groupe : celles qui partent ensemble tiennent dans un message. Une alerte toujours active est rappelée toutes les 4 heures. Le message est renvoyé en entier, alertes déjà actives comprises, quand une alerte s'ajoute au groupe ou se résout. Le lien du message ouvre `http://127.0.0.1:3001`, donc à travers le tunnel SSH : `ssh -L 3001:127.0.0.1:3001 <serveur>`.
+
+Le tableau de bord « Santé de MyHouse » (`monitoring/grafana/provisioning/dashboards/`) est en lecture seule dans Grafana : il se modifie dans le dépôt, puis par un redémarrage du conteneur.
 
 **Isolation du monitoring.** `prometheus`, `node-exporter` et `grafana` sont sur un réseau `monitoring` distinct ; seul `backend-prod` est aussi sur le réseau par défaut. nginx ne joint donc pas Prometheus, qui n'a pas d'authentification, et Grafana ne joint pas PostgreSQL. Les trois services tournent sans capability Linux, avec `no-new-privileges` et un plafond mémoire (512 MB pour Prometheus et Grafana, 128 MB pour `node-exporter`), pour qu'une requête lourde ne prive pas le backend ou la base de mémoire. Grafana n'envoie ni statistiques d'usage, ni recherche de mises à jour, ni requête Gravatar. L'image est `grafana/grafana` : le dépôt `grafana/grafana-oss` ne reçoit plus de versions.
 
@@ -1903,14 +1928,18 @@ CONTACT_REVEAL_MAX_PER_WINDOW=30      # obligatoire, > 0 ; biens distincts rév�
 CONTACT_REVEAL_WINDOW_SECONDS=28800   # obligatoire, > 0 ; 8 heures
 ```
 
-Grafana lit ses identifiants admin dans `monitoring/grafana.env` (modèle : `monitoring/grafana.env.example`), chargé par le seul service `grafana` :
+Grafana lit ses identifiants admin, sa clé de chiffrement et le bot Telegram dans `monitoring/grafana.env` (modèle : `monitoring/grafana.env.example`), chargé par le seul service `grafana` :
 
 ```bash
 GF_SECURITY_ADMIN_USER=admin          # obligatoire
 GF_SECURITY_ADMIN_PASSWORD=<secret>   # obligatoire ; vide, le conteneur refuse de démarrer
+GF_SECURITY_SECRET_KEY=<secret>       # obligatoire, 32 caractères au moins ; chiffre les secrets stockés par Grafana, dont le jeton du bot
+                                      # openssl rand -hex 32 ; à conserver : la changer rend ces secrets illisibles
+TELEGRAM_BOT_TOKEN=                   # bot créé avec @BotFather ; vide, Grafana démarre avec un avertissement
+TELEGRAM_CHAT_ID=                     # groupe de l'équipe, nombre négatif ; vide, aucune alerte n'est envoyée
 ```
 
-Ces valeurs ne servent qu'à la création du volume `grafana_data`. Ensuite, le mot de passe se change dans Grafana ou par `grafana cli admin reset-admin-password`.
+Les identifiants admin ne servent qu'à la création du volume `grafana_data`. Ensuite, le mot de passe se change dans Grafana ou par `grafana cli admin reset-admin-password`.
 
 `APP_ENV` n'a pas de valeur par défaut : sans elle, le backend refuse de démarrer. `cargo run` et `cargo test` reçoivent `development` par `backend/.cargo/config.toml`, et l'image runtime fixe `production`. Swagger UI et `/api/docs/openapi.json` ne sont servis qu'en `development`.
 
@@ -1953,3 +1982,4 @@ La CORS autorise les méthodes `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, les en-t
 | 1.7     | Novembre 2026 | MH-77, corrections de l'audit de sécurité du 12 novembre 2026. §1.1 : `middleware/timeout.rs`, `shared/image_processing.rs`, `shared/pii.rs`, `AppPath`, nouvelles migrations, `/health/storage` retiré, Swagger UI en `development` seulement. §2.2 et §2.3 : contrainte `users_email_canonical`, rétention et index de `refresh_tokens`. §3.1 : `local` seule valeur de `STORAGE_PROVIDER`, ré-encodage des images publiques, remplacement d'avatar sous verrou. §3bis.1 : e-mails envoyés en tâche de fond, adresse masquée dans les logs. §4 : erreurs communes, délais du serveur, caractères de contrôle. §4.1 : normalisation de l'e-mail, `422` sur `/auth/otp/request`, délai OTP croissant. §4.2 et §4.5 : extension des images ré-encodées. §4.2bis : dimensions des images et nom d'origine des pièces d'identité. §4.3 : la route cover renvoie l'enveloppe `error`. §7 : renvoi aux fichiers du dépôt, règles nginx (en-têtes, CSP, `11m`, non root), ports publiés, TLS en amont. §8 : `APP_ENV` obligatoire, `s3` refusé, `TRUSTED_PROXIES` en production |
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §6.1 : tests unitaires sans repository mocké, tests d'intégration derrière la feature `integration` avec une base par test, fichier de test par ticket de flux. §6.2 : lignes « repository mocké via trait » et `axum::test` remplacées, seuil de couverture à 90 % de lignes. §6.3 : chaque cas critique renvoie à son fichier de test. §6.4 : lancer la suite en local |
 | 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §1.1 : `middleware/metrics.rs` et `infra/metrics.rs`. §7.4 : services `prometheus`, `node-exporter` et `grafana` du profil `prod`, ports publiés, métriques exposées, rétention, rotation des logs. §8 : `METRICS_ADDR` et identifiants Grafana |
+| 1.10    | Décembre 2026 | MH-88, alertes Telegram et tableau de bord. §7.3 : nginx relit l'adresse du backend. §7.4 : neuf règles d'alerte, regroupement, rappel, métriques `http_responses_total` et `db_up`, `GET /health` borné à 2 s. §8 : `GF_SECURITY_SECRET_KEY`, `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` |

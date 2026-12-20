@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: myhouse
+    folder: MyHouse
+    type: file
+    # The JSON file is the source: a change made in Grafana cannot be saved over it.
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

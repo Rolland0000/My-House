@@ -15,6 +15,7 @@ use backend_my_house::{
     infra::mailer::{register_email_send_counters, Mailer},
     infra::metrics,
     infra::storage::build_storage_provider,
+    middleware::metrics::register_http_response_counters,
     modules::{notifications, users},
 };
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer};
@@ -71,6 +72,7 @@ async fn main() {
         eprintln!("FATAL — metrics recorder: {err}");
         std::process::exit(1);
     });
+    register_http_response_counters();
     register_email_send_counters(&notifications::service::EMAIL_TEMPLATES);
     let metrics_listener = tokio::net::TcpListener::bind(config.metrics_addr)
         .await

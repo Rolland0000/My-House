@@ -8,7 +8,9 @@ use axum::http::{Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 
-use crate::infra::metrics::{HTTP_REQUESTS_TOTAL, HTTP_REQUEST_DURATION_SECONDS};
+use crate::infra::metrics::{
+    HTTP_REQUESTS_TOTAL, HTTP_REQUEST_DURATION_SECONDS, HTTP_RESPONSES_TOTAL,
+};
 
 /// Route label of a request that matched no route.
 const UNMATCHED_ROUTE: &str = "unmatched";
@@ -19,6 +21,24 @@ const OTHER_METHOD: &str = "OTHER";
 const CLIENT_CLOSED_REQUEST: &str = "499";
 /// Status label of a panicking handler. No response leaves; nginx answers 502.
 const PANICKED: &str = "500";
+
+/// Every value of the `class` label of [`HTTP_RESPONSES_TOTAL`].
+const STATUS_CLASSES: [&str; 5] = ["1xx", "2xx", "3xx", "4xx", "5xx"];
+
+/// Creates every status class at 0, so `increase()` sees the first error.
+pub fn register_http_response_counters() {
+    for class in STATUS_CLASSES {
+        metrics::counter!(HTTP_RESPONSES_TOTAL, "class" => class).increment(0);
+    }
+}
+
+/// Class of a status label, such as `5xx` for `503`.
+fn status_class(status: &str) -> &'static str {
+    STATUS_CLASSES
+        .into_iter()
+        .find(|class| class.as_bytes().first() == status.as_bytes().first())
+        .unwrap_or("5xx")
+}
 
 /// Keeps the label set bounded: a client can send any method token.
 fn method_label(method: &Method) -> &'static str {
@@ -61,6 +81,7 @@ impl Drop for RequestRecorder {
             None => CLIENT_CLOSED_REQUEST.to_owned(),
         };
         let route = std::mem::take(&mut self.route);
+        metrics::counter!(HTTP_RESPONSES_TOTAL, "class" => status_class(&status)).increment(1);
         metrics::histogram!(HTTP_REQUEST_DURATION_SECONDS, "method" => self.method, "route" => route.clone())
             .record(self.started.elapsed().as_secs_f64());
         metrics::counter!(
@@ -73,7 +94,8 @@ impl Drop for RequestRecorder {
     }
 }
 
-/// Axum middleware: records [`HTTP_REQUESTS_TOTAL`] and [`HTTP_REQUEST_DURATION_SECONDS`].
+/// Axum middleware: records [`HTTP_REQUESTS_TOTAL`], [`HTTP_RESPONSES_TOTAL`] and
+/// [`HTTP_REQUEST_DURATION_SECONDS`].
 pub async fn record_http_metrics(request: Request, next: Next) -> Response {
     let mut recorder = RequestRecorder {
         method: method_label(request.method()),
@@ -208,6 +230,34 @@ mod tests {
         assert!(output.contains(
             r#"http_requests_total{method="OPTIONS",route="/listings/{id}",status="200"} 1"#
         ));
+    }
+
+    #[test]
+    fn every_status_class_starts_at_zero() {
+        let recorder = PrometheusBuilder::new().build_recorder();
+        let handle = recorder.handle();
+        metrics::with_local_recorder(&recorder, register_http_response_counters);
+        let output = handle.render();
+        for class in STATUS_CLASSES {
+            assert!(output.contains(&format!(r#"http_responses_total{{class="{class}"}} 0"#)));
+        }
+    }
+
+    #[test]
+    fn statuses_fall_in_their_class() {
+        assert_eq!(status_class("204"), "2xx");
+        assert_eq!(status_class(CLIENT_CLOSED_REQUEST), "4xx");
+        assert_eq!(status_class(PANICKED), "5xx");
+    }
+
+    #[test]
+    fn responses_are_counted_by_class() {
+        let (_, output) = render_after(
+            app(1),
+            vec![request("GET", "/listings/1"), request("GET", "/listings/1")],
+        );
+        assert!(output.contains(r#"http_responses_total{class="2xx"} 1"#));
+        assert!(output.contains(r#"http_responses_total{class="4xx"} 1"#));
     }
 
     #[test]

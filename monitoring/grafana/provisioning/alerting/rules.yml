@@ -1,0 +1,290 @@
+apiVersion: 1
+
+# Rules on events (errors, failed sends, restarts) count them over a window and fire at
+# once. Rules on a state (disk, memory, pool) wait for the state to last (`for`).
+# On a failed query they keep their last state: going back to normal would announce a
+# false recovery each time Prometheus stops.
+groups:
+  - orgId: 1
+    name: backend
+    folder: MyHouse
+    interval: 1m
+    rules:
+      # The only rule that fires on missing data or a failed query, so a stopped
+      # Prometheus raises one alert.
+      - uid: backend-unreachable
+        title: Backend injoignable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                up{job="backend"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 1m
+        noDataState: Alerting
+        execErrState: Alerting
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "1"
+          summary: "Le backend ne répond plus, ou Prometheus est arrêté."
+          valeur: >-
+            {{ with $values.A }}up = {{ .Value }}{{ else }}indisponible{{ end }}
+      - uid: database-unreachable
+        title: Base de données injoignable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                db_up{job="backend"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 1m
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "2"
+          summary: "PostgreSQL ne répond plus au backend."
+          valeur: >-
+            {{ with $values.A }}db_up = {{ .Value }}{{ else }}indisponible{{ end }}
+      - uid: server-errors
+        title: Erreurs serveur
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                round(sum(increase(http_responses_total{job="backend",class="5xx"}[5m])))
+          - refId: B
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: B
+              instant: true
+              expr: >-
+                100 * sum(increase(http_responses_total{job="backend",class="5xx"}[5m])) / sum(increase(http_responses_total{job="backend"}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: $A >= 5 && $B > 5
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "4"
+          summary: "Au moins 5 réponses 5xx et plus de 5 % des requêtes sur 5 minutes."
+          valeur: >-
+            {{ with $values.A }}{{ .Value }} erreurs{{ with $values.B }} ({{ printf "%.1f" .Value }} % des requêtes){{ end }}{{ else }}indisponible{{ end }}
+      - uid: email-failures
+        title: Envoi d’emails en panne
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                round(sum(increase(email_sends_total{job="backend",outcome="failed"}[10m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gte, params: [3] }
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "9"
+          summary: "Au moins 3 envois échoués sur 10 minutes. Les codes de connexion ne partent plus."
+          valeur: >-
+            {{ with $values.A }}{{ .Value }} échecs{{ else }}indisponible{{ end }}
+      # The pool opens connections on demand, so an idle count of 0 is normal under
+      # light load. It is exhausted when every allowed connection is in use.
+      - uid: db-pool-exhausted
+        title: Pool de connexions saturé
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 * sum(db_pool_connections{job="backend",state="in_use"}) / sum(db_pool_max_connections{job="backend"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gte, params: [100] }
+        for: 5m
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "10"
+          summary: "Toutes les connexions à PostgreSQL sont occupées."
+          valeur: >-
+            {{ with $values.A }}{{ printf "%.0f" .Value }} % du pool{{ else }}indisponible{{ end }}
+      - uid: restart-loop
+        title: Redémarrages en boucle
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                changes(process_start_time_seconds{job="backend"}[15m])
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2] }
+        for: 0s
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "14"
+          summary: "Le backend a redémarré plus de 2 fois en 15 minutes."
+          valeur: >-
+            {{ with $values.A }}{{ .Value }} redémarrages{{ else }}indisponible{{ end }}
+  - orgId: 1
+    name: host
+    folder: MyHouse
+    interval: 1m
+    rules:
+      - uid: host-metrics-missing
+        title: Métriques du serveur absentes
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                up{job="node"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 5m
+        noDataState: OK
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "3"
+          summary: "node_exporter ne répond plus : les alertes disque et mémoire sont aveugles."
+          valeur: >-
+            {{ with $values.A }}up = {{ .Value }}{{ else }}indisponible{{ end }}
+      # One alert per disk, even when it is mounted in several places. Space reserved
+      # for root counts as used: the containers cannot write to it.
+      - uid: disk-almost-full
+        title: Disque presque plein
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                max by (device) (100 * (1 - node_filesystem_avail_bytes{job="node",fstype=~"ext[234]|xfs|btrfs|zfs"} / node_filesystem_size_bytes{job="node",fstype=~"ext[234]|xfs|btrfs|zfs"}))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+        for: 10m
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "13"
+          summary: "Le disque {{ $labels.device }} est utilisé à plus de 85 %."
+          valeur: >-
+            {{ with $values.A }}{{ printf "%.1f" .Value }} % utilisés{{ else }}indisponible{{ end }}
+      - uid: memory-low
+        title: Mémoire faible
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 * node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [10] }
+        for: 10m
+        noDataState: KeepLast
+        execErrState: KeepLast
+        annotations:
+          __dashboardUid__: myhouse-sante
+          __panelId__: "12"
+          summary: "Moins de 10 % de la mémoire du serveur est disponible."
+          valeur: >-
+            {{ with $values.A }}{{ printf "%.1f" .Value }} % disponibles{{ else }}indisponible{{ end }}

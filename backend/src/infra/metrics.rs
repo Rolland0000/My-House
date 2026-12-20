@@ -11,8 +11,14 @@ use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tokio::time::MissedTickBehavior;
 
+use crate::infra::db;
+
 /// Counter of HTTP responses, labelled by `method`, `route` and `status`.
 pub const HTTP_REQUESTS_TOTAL: &str = "http_requests_total";
+/// Counter of HTTP responses by status `class` (`2xx`, `5xx`, …), at 0 from startup.
+/// [`HTTP_REQUESTS_TOTAL`] creates a series on its first error, so `increase()` misses
+/// that first burst; alerts use this one.
+pub const HTTP_RESPONSES_TOTAL: &str = "http_responses_total";
 /// Histogram of HTTP request durations, labelled by `method` and `route`.
 pub const HTTP_REQUEST_DURATION_SECONDS: &str = "http_request_duration_seconds";
 /// Gauge of database pool connections, labelled by `state` (`idle`, `in_use`).
@@ -20,6 +26,8 @@ pub const DB_POOL_CONNECTIONS: &str = "db_pool_connections";
 /// Gauge of the pool's connection limit. The pool opens connections on demand, so
 /// zero idle means exhausted only once `in_use` reaches this limit.
 pub const DB_POOL_MAX_CONNECTIONS: &str = "db_pool_max_connections";
+/// Gauge at 1 when PostgreSQL answers, 0 when it does not.
+pub const DB_UP: &str = "db_up";
 /// Unix time at which the process started, in seconds.
 pub const PROCESS_START_TIME_SECONDS: &str = "process_start_time_seconds";
 
@@ -80,9 +88,10 @@ fn metrics_router(handle: PrometheusHandle) -> Router {
     )
 }
 
-/// Every [`SAMPLE_INTERVAL`], runs the recorder's upkeep and samples the pool.
+/// Every [`SAMPLE_INTERVAL`], runs the recorder's upkeep, samples the pool and probes the database.
 pub fn spawn_sampler(handle: PrometheusHandle, pool: PgPool) {
-    metrics::gauge!(DB_POOL_MAX_CONNECTIONS).set(pool.options().get_max_connections());
+    let max_connections = pool.options().get_max_connections();
+    metrics::gauge!(DB_POOL_MAX_CONNECTIONS).set(max_connections);
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(SAMPLE_INTERVAL);
         interval.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -90,8 +99,25 @@ pub fn spawn_sampler(handle: PrometheusHandle, pool: PgPool) {
             interval.tick().await;
             handle.run_upkeep();
             record_pool_connections(pool.size(), pool.num_idle());
+            let answered = db::ping(&pool).await.is_ok();
+            if let Some(up) =
+                database_state(answered, pool.size(), pool.num_idle(), max_connections)
+            {
+                metrics::gauge!(DB_UP).set(up);
+            }
         }
     });
+}
+
+/// Value for [`DB_UP`], or `None` to keep the previous one: when the probe could not get
+/// a connection because the pool is saturated, it says nothing about the database.
+fn database_state(answered: bool, size: u32, idle: usize, max_connections: u32) -> Option<f64> {
+    let saturated = size >= max_connections && idle == 0;
+    match (answered, saturated) {
+        (true, _) => Some(1.0),
+        (false, false) => Some(0.0),
+        (false, true) => None,
+    }
 }
 
 /// `size` and `idle` are read separately, so `idle` can briefly exceed `size`.
@@ -155,6 +181,13 @@ mod tests {
     fn in_use_never_goes_negative_when_idle_is_read_after_a_release() {
         let output = render_with(|| record_pool_connections(2, 3));
         assert!(output.contains(r#"db_pool_connections{state="in_use"} 0"#));
+    }
+
+    #[test]
+    fn a_failed_probe_counts_as_down_unless_the_pool_is_saturated() {
+        assert_eq!(database_state(true, 10, 0, 10), Some(1.0));
+        assert_eq!(database_state(false, 3, 1, 10), Some(0.0));
+        assert_eq!(database_state(false, 10, 0, 10), None);
     }
 
     #[test]
