@@ -49,7 +49,10 @@
     "ownerTitle": "The owner",
     "ownerRole": "Owner",
     "otherListings": "See other listings by {{name}}",
-    "otherListingsUnnamed": "See other listings by this owner"
+    "otherListingsUnnamed": "See other listings by this owner",
+    "backToSpace": "Back to my space",
+    "features": "Features",
+    "moreDetails": "More details"
   },
   "notFound": {
     "title": "Listing not found",
@@ -57,23 +60,21 @@
   },
   "form": {
     "create": {
-      "title": "Publish a listing",
-      "intro": "Fill in the details below. The listing is saved as a draft. You'll add photos and publish it from its page.",
-      "submit": "Publish listing"
+      "title": "Add a listing",
+      "submit": "Add listing"
     },
     "edit": {
       "title": "Edit listing",
-      "intro": "Update the details below. Saving doesn't change whether the listing is published.",
-      "submit": "Save changes"
+      "submit": "Save changes",
+      "publicationNote": "Saving doesn't change whether the listing is published."
     },
     "title": "Title",
-    "description": "Description",
     "type": "Type",
     "typePlaceholder": "Select a type",
     "price": "Monthly rent (XAF)",
+    "priceNightly": "Price per night (XAF)",
     "surface": "Surface (m²)",
     "rooms": "Rooms",
-    "optional": "Optional",
     "city": "City",
     "neighborhood": "Neighborhood",
     "errors": {
@@ -89,21 +90,31 @@
     "requestErrors": {
       "validationFailed": "Please fix the highlighted fields below.",
       "roleNotActive": "Your owner access hasn't loaded into this session yet. Sign out and back in, then try again."
-    }
+    },
+    "requiredNote": "Fields marked with <star>*</star> are required. The others are optional.",
+    "titleExample": "e.g. Furnished studio in Akwa",
+    "moreDetails": "More details",
+    "moreDetailsExample": "e.g. Second floor, tiled, with a balcony. Water and electricity included. 200 m from the main road. Two months' deposit.",
+    "bedrooms": "Bedrooms",
+    "livingRooms": "Living rooms",
+    "showers": "Showers",
+    "kitchens": "Kitchens",
+    "amenities": "Amenities"
   },
   "owner": {
-    "title": "My properties",
-    "publishListing": "+ Publish a listing",
+    "title": "My space",
     "loadErrorTitle": "Unable to load your properties",
     "loading": "Loading your properties…",
-    "emptyTitle": "You haven't listed a property yet",
+    "emptyTitle": "You haven't added a property yet",
     "emptyText": "Create a listing, add photos, then publish it so seekers can find it.",
-    "publishFirst": "Publish your first listing",
     "edit": "Edit",
     "editLabel": "Edit {{title}}",
     "delete": "Delete",
     "deleteLabel": "Delete {{title}}",
-    "availabilityOf": "Availability of {{title}}"
+    "availabilityOf": "Availability of {{title}}",
+    "intro": "Add, edit or delete your properties.",
+    "addListing": "+ Add a listing",
+    "addFirst": "Add your first listing"
   },
   "ownerBar": {
     "editListing": "Edit listing",
@@ -169,5 +180,22 @@
       "listingGone": "This listing no longer exists.",
       "generic": "Upload failed. Please try again."
     }
+  },
+  "amenity": {
+    "furnished": "Furnished",
+    "modern": "Modern",
+    "kitchenette": "Kitchen corner",
+    "fence": "Fenced",
+    "parking": "Parking"
+  },
+  "roomCount": {
+    "bedrooms_one": "{{count}} bedroom",
+    "bedrooms_other": "{{count}} bedrooms",
+    "livingRooms_one": "{{count}} living room",
+    "livingRooms_other": "{{count}} living rooms",
+    "showers_one": "{{count}} shower",
+    "showers_other": "{{count}} showers",
+    "kitchens_one": "{{count}} kitchen",
+    "kitchens_other": "{{count}} kitchens"
   }
 }

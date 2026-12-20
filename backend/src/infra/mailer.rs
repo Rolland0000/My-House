@@ -9,6 +9,7 @@
 
 use std::time::Duration;
 
+use lettre::message::header::ContentType;
 use lettre::message::Mailbox;
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::transport::smtp::client::{Tls, TlsParameters};
@@ -126,11 +127,13 @@ impl Mailer {
 
     /// Sends in a background task, so the request never waits on the relay.
     /// An SMTP failure is logged and counted under `template`, never returned.
+    /// `body` is an HTML document; without the HTML content type, clients show its tags as text.
     pub async fn send(&self, template: &'static str, to: Address, subject: &str, body: String) {
         let message = Message::builder()
             .from(self.from.clone())
             .to(Mailbox::new(None, to.clone()))
             .subject(subject)
+            .header(ContentType::TEXT_HTML)
             .body(body);
 
         let message = match message {

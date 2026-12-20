@@ -82,5 +82,46 @@
       "badRequest": "Some fields are missing or invalid.",
       "generic": "Submission failed. Please try again."
     }
+  },
+  "guide": {
+    "title": "Become an owner on My House",
+    "intro": "To post a property, your account needs owner access. Here are the steps and what to prepare.",
+    "stepsTitle": "The steps",
+    "documentsTitle": "What to prepare",
+    "steps": {
+      "signIn": {
+        "title": "Sign in",
+        "text": "Enter your email and the code we send you. If you are new, you create your account at the same time."
+      },
+      "apply": {
+        "title": "Send your request",
+        "text": "Fill in one form and attach your ID. Check it before sending: it can't be edited afterwards."
+      },
+      "review": {
+        "title": "We check it",
+        "text": "Our team reviews your request and replies by email. If it is rejected, you can send a new one."
+      },
+      "publish": {
+        "title": "Add your property",
+        "text": "Once approved, add your property and up to {{photoMax}} photos from your space, then publish it."
+      }
+    },
+    "documents": {
+      "identity": {
+        "title": "An ID document",
+        "text": "National ID card, passport or driving license. You also enter its number and your full name."
+      },
+      "files": {
+        "title": "A copy of that document",
+        "text": "Two photos, front and back (JPEG, PNG or WebP, {{imageMax}} MB max each), or one PDF ({{pdfMax}} MB max)."
+      },
+      "phone": {
+        "title": "Your phone number",
+        "text": "Signed-in renters see it on your listings. You can add a second number."
+      }
+    },
+    "apply": "Send my request",
+    "track": "Track my request",
+    "goToSpace": "Go to my space"
   }
 }

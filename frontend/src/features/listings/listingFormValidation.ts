@@ -1,5 +1,6 @@
 import { ApiError } from "../../shared/api/client";
-import type { ListingDetail, ListingRequest, ListingType } from "./api";
+import type { ListingAmenity, ListingDetail, ListingRequest, ListingType } from "./api";
+import { featuresOfType, ROOM_COUNT_FIELDS, type RoomCountField } from "./listingFeatures";
 
 // Bounds mirroring `backend/src/modules/listings/service.rs` — the server
 // stays the authority; these only spare the user a round-trip.
@@ -12,8 +13,8 @@ export const PRICE_MAX = 9_999_999_999;
 export const PLACE_NAME_MAX_LENGTH = 100;
 export const SURFACE_M2_MIN = 1;
 export const SURFACE_M2_MAX = 100_000;
-export const ROOMS_MIN = 0;
-export const ROOMS_MAX = 100;
+export const ROOM_COUNT_MIN = 0;
+export const ROOM_COUNT_MAX = 50;
 
 export interface ListingFormValues {
   title: string;
@@ -21,7 +22,13 @@ export interface ListingFormValues {
   type: ListingType | "";
   price: number;
   surfaceM2: number;
+  /** Overall count of an older listing. The form has no input for it and sends it back as is. */
   rooms: number;
+  bedrooms: number;
+  livingRooms: number;
+  showers: number;
+  kitchens: number;
+  amenities: ListingAmenity[];
   city: string;
   neighborhood: string;
 }
@@ -33,15 +40,26 @@ const FORM_FIELD_NAMES = new Set<keyof ListingFormValues>([
   "price",
   "surfaceM2",
   "rooms",
+  ...ROOM_COUNT_FIELDS,
+  "amenities",
   "city",
   "neighborhood",
 ]);
 
-// The only server field name (`shared/errors.rs` `FieldError.field`) that
-// isn't already a valid `ListingFormValues` key as-is.
+// Server field names that differ from their `ListingFormValues` key.
 const SERVER_FIELD_OVERRIDES: Partial<Record<string, keyof ListingFormValues>> = {
   surface_m2: "surfaceM2",
+  living_rooms: "livingRooms",
 };
+
+const ROOM_COUNT_PAYLOAD_KEYS = {
+  bedrooms: "bedrooms",
+  livingRooms: "living_rooms",
+  showers: "showers",
+  kitchens: "kitchens",
+} as const satisfies Record<RoomCountField, keyof ListingRequest>;
+
+const ROOM_COUNT_LIMITS = { min: ROOM_COUNT_MIN, max: ROOM_COUNT_MAX };
 
 /** Maps a 422's server field name back onto this form's field name, for
  *  `setError`. A name the form doesn't have returns `undefined` so it only
@@ -69,15 +87,19 @@ export const FIELD_LIMITS: Record<keyof ListingFormValues, { min?: number; max?:
   type: {},
   price: { min: PRICE_MIN, max: PRICE_MAX },
   surfaceM2: { min: SURFACE_M2_MIN, max: SURFACE_M2_MAX },
-  rooms: { min: ROOMS_MIN, max: ROOMS_MAX },
+  rooms: {},
+  bedrooms: ROOM_COUNT_LIMITS,
+  livingRooms: ROOM_COUNT_LIMITS,
+  showers: ROOM_COUNT_LIMITS,
+  kitchens: ROOM_COUNT_LIMITS,
+  amenities: {},
   city: { max: PLACE_NAME_MAX_LENGTH },
   neighborhood: { max: PLACE_NAME_MAX_LENGTH },
 };
 
 export const requiredFieldRule = { required: REQUIRED };
 
-/** Shared by the three optional-or-required integer fields (price, surface,
- *  rooms): accepts an empty (`NaN`) value, rejects a non-integer one. */
+/** Shared by every integer field, optional or required: accepts an empty (`NaN`) value, rejects a non-integer one. */
 export function integerFieldRule(min: number, max: number) {
   return {
     valueAsNumber: true,
@@ -123,21 +145,27 @@ export function normalizePlaceName(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
 }
 
-/** Built only from values that already passed the form's own validation —
- *  `price`, `type`, `city` and `neighborhood` are never empty here. An
- *  optional numeric field left blank reads as `NaN` (react-hook-form's
- *  `valueAsNumber`) and is omitted rather than sent as `NaN`. */
+/** Expects values that passed the form's validation. Blank numbers (`NaN`) are omitted, and so are
+ *  the room counts and amenities that the selected type doesn't ask for. */
 export function toListingPayload(values: ListingFormValues): ListingRequest {
+  const type = values.type as ListingType;
+  const { hasRoomCounts, amenities } = featuresOfType(type);
   const payload: ListingRequest = {
     title: values.title.trim(),
     description: values.description.trim(),
-    type: values.type as ListingType,
+    type,
     price: values.price,
     city: normalizePlaceName(values.city),
     neighborhood: normalizePlaceName(values.neighborhood),
+    amenities: values.amenities.filter((amenity) => amenities.includes(amenity)),
   };
   if (Number.isFinite(values.surfaceM2)) payload.surface_m2 = values.surfaceM2;
   if (Number.isFinite(values.rooms)) payload.rooms = values.rooms;
+  if (hasRoomCounts) {
+    for (const field of ROOM_COUNT_FIELDS) {
+      if (Number.isFinite(values[field])) payload[ROOM_COUNT_PAYLOAD_KEYS[field]] = values[field];
+    }
+  }
   return payload;
 }
 
@@ -152,6 +180,11 @@ export function listingDetailToFormValues(listing: ListingDetail): ListingFormVa
     price: Math.round(listing.price),
     surfaceM2: listing.surface_m2 ?? NaN,
     rooms: listing.rooms ?? NaN,
+    bedrooms: listing.bedrooms ?? NaN,
+    livingRooms: listing.living_rooms ?? NaN,
+    showers: listing.showers ?? NaN,
+    kitchens: listing.kitchens ?? NaN,
+    amenities: listing.amenities,
     city: listing.city,
     neighborhood: listing.neighborhood ?? "",
   };

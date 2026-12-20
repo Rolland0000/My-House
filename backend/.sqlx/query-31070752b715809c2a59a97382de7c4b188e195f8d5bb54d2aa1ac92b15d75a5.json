@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO listings\n            (owner_id, title, description, type, price, currency, city, neighborhood, surface_m2, rooms,\n             bedrooms, living_rooms, showers, kitchens, amenities)\n        VALUES ($1, $2, $3, $4, $5::bigint::numeric, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)\n        RETURNING id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Varchar",
+        "Text",
+        {
+          "Custom": {
+            "name": "listing_type",
+            "kind": {
+              "Enum": [
+                "apartment",
+                "studio",
+                "house",
+                "room",
+                "villa",
+                "other"
+              ]
+            }
+          }
+        },
+        "Int8",
+        "Bpchar",
+        "Varchar",
+        "Varchar",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        {
+          "Custom": {
+            "name": "listing_amenity[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "listing_amenity",
+                  "kind": {
+                    "Enum": [
+                      "furnished",
+                      "modern",
+                      "kitchenette",
+                      "fence",
+                      "parking"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "31070752b715809c2a59a97382de7c4b188e195f8d5bb54d2aa1ac92b15d75a5"
+}

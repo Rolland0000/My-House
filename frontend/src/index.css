@@ -9,9 +9,9 @@
   --text-base: 0.875rem;
   --text-lg: 1.5rem;
 
-  --radius-sm: 0.125rem;
+  --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
-  --radius-lg: 0.375rem;
+  --radius-lg: 0.75rem;
 
   --shadow-elevated: 0 10px 26px -8px rgba(22, 35, 61, 0.26), 0 2px 6px -2px rgba(22, 35, 61, 0.14);
 
@@ -21,6 +21,9 @@
   --color-ink-500: #55606f;
   --color-brass-500: #be8a2e;
   --color-brass-600: #9c7327;
+  /* Laterite red, for the owner banner and the "Soon" tags. White text on it is 6.1:1. */
+  --color-laterite-600: #a3452a;
+  --color-laterite-soft: #f6ebe6;
   --color-paper-50: #f4f5f2;
   --color-text-900: #1a1d1b;
   --color-rule-300: #d8dad4;
@@ -47,6 +50,8 @@
   --color-focus: var(--color-ink-600);
 
   --animate-mh-stamp: mh-stamp 320ms ease-out both;
+  --animate-mh-panel: mh-panel 200ms ease-out both;
+  --animate-mh-measure: mh-measure 900ms 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes mh-stamp {
@@ -61,6 +66,42 @@
   100% {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+@keyframes mh-panel {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+
+/* Opens the hero's dimension line from its centre. */
+@keyframes mh-measure {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes mh-reveal {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+
+/* Slides an element up as it scrolls into view. Without support for
+   scroll-driven animations, the element is simply shown. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mh-reveal {
+      animation: mh-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
   }
 }
 

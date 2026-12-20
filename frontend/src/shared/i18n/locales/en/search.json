@@ -27,10 +27,20 @@
     "clearAll": "Clear all"
   },
   "price": {
-    "legend": "Monthly rent (XAF)",
-    "minRent": "Minimum rent",
-    "maxRent": "Maximum rent",
+    "legend": {
+      "monthly": "Monthly rent (XAF)",
+      "nightly": "Price per night (XAF)"
+    },
+    "minRent": "Minimum price",
+    "maxRent": "Maximum price",
     "min": "Min",
     "max": "Max"
+  },
+  "rate": {
+    "legend": "Rate",
+    "all": "All",
+    "monthly": "Monthly",
+    "nightly": "Nightly",
+    "hint": "Pick monthly or nightly to filter by price."
   }
 }

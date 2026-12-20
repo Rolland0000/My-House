@@ -29,12 +29,8 @@
     }
   },
   "nav": {
-    "home": "Accueil",
-    "listings": "Annonces",
-    "search": "Recherche",
     "about": "À propos",
     "contact": "Contact",
-    "myProperties": "Mes biens",
     "logIn": "Se connecter",
     "postProperty": "Publier un bien",
     "addProperty": "Ajouter un bien",
@@ -51,22 +47,56 @@
       "ownerRequests": "Demandes propriétaires",
       "users": "Utilisateurs",
       "properties": "Biens"
-    }
+    },
+    "rent": "Louer",
+    "services": "Services",
+    "main": "Navigation principale",
+    "byType": "Par type de bien",
+    "byCity": "Par ville",
+    "allListings": "Toutes les annonces",
+    "advancedSearch": "Recherche détaillée",
+    "browse": "Parcourir",
+    "rentCard": {
+      "title": "Votre prochain chez-vous",
+      "text": "Les derniers logements publiés par des propriétaires vérifiés.",
+      "link": "Voir les annonces"
+    },
+    "servicesCard": {
+      "title": "Agent immobilier, hôtelier, déménageur ?",
+      "text": "Ces espaces arrivent. En attendant, parlez-nous de votre activité.",
+      "link": "Nous écrire"
+    },
+    "mySpace": "Mon espace"
+  },
+  "upcoming": {
+    "badge": "Bientôt",
+    "offersHeading": "Vente et séjours",
+    "servicesHeading": "Autour du logement",
+    "homesForSale": "Maisons à vendre",
+    "landForSale": "Terrains à vendre",
+    "hotels": "Hôtels",
+    "moving": "Déménagement",
+    "cleaning": "Ménage et petits travaux",
+    "photography": "Photos professionnelles",
+    "agents": "Espace agents immobiliers"
   },
   "footer": {
-    "tagline": "La mise en relation directe entre propriétaires et locataires, en France et en Afrique francophone.",
-    "explore": "Explorer",
-    "company": "Société",
-    "owners": "Propriétaires",
+    "tagline": "La location en direct entre propriétaires et locataires, au Cameroun.",
+    "company": "My House",
     "legal": "Informations légales",
-    "becomeVerifiedOwner": "Devenir propriétaire vérifié",
     "legalNotice": "Mentions légales",
     "termsOfUse": "Conditions d'utilisation",
     "reportListing": "Signaler une annonce",
-    "copyright": "© {{year}} My House. Tous les prix sont en {{currency}}."
+    "copyright": "© {{year}} My House. Tous les prix sont en {{currency}}.",
+    "rent": "Louer",
+    "cities": "Villes",
+    "rentIn": "Louer à {{city}}",
+    "ownerQuestion": "Vous êtes propriétaire ?",
+    "ownerGuide": "Voir comment louer votre bien"
   },
   "price": {
-    "perMonth": "{{currency}} / mois"
+    "perMonth": "{{currency}} / mois",
+    "perNight": "{{currency}} / nuit"
   },
   "pagination": {
     "label": "Pagination",

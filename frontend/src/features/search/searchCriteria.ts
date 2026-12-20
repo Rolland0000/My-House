@@ -14,11 +14,17 @@ import { PRICE_SLIDER, toPriceBounds, type PriceBounds } from "./priceRange";
 export const MAX_KEYWORD_CHARS = 100;
 const PRICE_PATTERN = /^\d+$/;
 
+/** Nightly prices belong to furnished listings, monthly ones to the others; the API splits on it. */
+export const PRICE_RATES = ["monthly", "nightly"] as const;
+export type PriceRate = (typeof PRICE_RATES)[number];
+
 export interface SearchCriteria {
   q: string;
   types: ListingType[];
   /** Ticked status boxes; the API gets a status filter only when exactly one is ticked. */
   statuses: ListingStatus[];
+  /** `null` shows both kinds of listing; the price bounds only apply with a rate. */
+  rate: PriceRate | null;
   /** Whole XAF; `null` means no bound. */
   priceMin: number | null;
   priceMax: number | null;
@@ -32,6 +38,7 @@ export const EMPTY_CRITERIA: SearchCriteria = {
   q: "",
   types: [],
   statuses: [],
+  rate: null,
   priceMin: null,
   priceMax: null,
   city: "",
@@ -59,15 +66,24 @@ function parsePriceBounds(params: URLSearchParams): PriceBounds {
   return toPriceBounds(min ?? PRICE_SLIDER.min, max ?? PRICE_SLIDER.max);
 }
 
+/** A link from before the split may carry bounds alone: they were monthly rents. */
+function parseRate(params: URLSearchParams, bounds: PriceBounds): PriceRate | null {
+  const [rate] = pickKnown(PRICE_RATES, params.getAll("rate"));
+  if (rate) return rate;
+  return bounds.priceMin !== null || bounds.priceMax !== null ? "monthly" : null;
+}
+
 /** Reads the criteria from the URL; an invalid value counts as absent. */
 export function parseSearchCriteria(params: URLSearchParams): SearchCriteria {
   const q = params.get("q")?.trim() ?? "";
   const ownerId = params.get("owner_id")?.trim() ?? "";
+  const bounds = parsePriceBounds(params);
   return {
     q: [...q].length <= MAX_KEYWORD_CHARS ? q : "",
     types: pickKnown(LISTING_TYPES, params.getAll("type")),
     statuses: pickKnown(LISTING_STATUSES, params.getAll("status")),
-    ...parsePriceBounds(params),
+    rate: parseRate(params, bounds),
+    ...bounds,
     city: params.get("city")?.trim() ?? "",
     neighborhood: params.get("neighborhood")?.trim() ?? "",
     ownerId: isUuid(ownerId) ? ownerId : "",
@@ -86,8 +102,11 @@ export function toUrlSearchParams(criteria: SearchCriteria): URLSearchParams {
   for (const status of pickKnown(LISTING_STATUSES, criteria.statuses)) {
     params.append("status", status);
   }
-  if (criteria.priceMin !== null) params.set("price_min", String(criteria.priceMin));
-  if (criteria.priceMax !== null) params.set("price_max", String(criteria.priceMax));
+  if (criteria.rate) {
+    params.set("rate", criteria.rate);
+    if (criteria.priceMin !== null) params.set("price_min", String(criteria.priceMin));
+    if (criteria.priceMax !== null) params.set("price_max", String(criteria.priceMax));
+  }
   if (city) params.set("city", city);
   if (neighborhood) params.set("neighborhood", neighborhood);
   if (criteria.ownerId) params.set("owner_id", criteria.ownerId);
@@ -103,8 +122,11 @@ export function toSearchRequest(criteria: SearchCriteria): SearchParams {
   if (q) request.q = q;
   if (criteria.types.length > 0) request.types = pickKnown(LISTING_TYPES, criteria.types);
   if (criteria.statuses.length === 1) request.status = criteria.statuses[0];
-  if (criteria.priceMin !== null) request.priceMin = criteria.priceMin;
-  if (criteria.priceMax !== null) request.priceMax = criteria.priceMax;
+  if (criteria.rate) {
+    request.rate = criteria.rate;
+    if (criteria.priceMin !== null) request.priceMin = criteria.priceMin;
+    if (criteria.priceMax !== null) request.priceMax = criteria.priceMax;
+  }
   if (city) request.city = city;
   if (neighborhood) request.neighborhood = neighborhood;
   if (criteria.ownerId) request.ownerId = criteria.ownerId;

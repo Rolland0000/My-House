@@ -1,4 +1,4 @@
-/** Provisional contact details shown on the Contact page; replace before launch.
+/** Provisional contact details shown on the Contact page and in the footer; replace before launch.
  *  The location and opening hours are worded per language in the contact translations. */
 export const COMPANY_INFO = {
   email: "contact@myhouse.app",

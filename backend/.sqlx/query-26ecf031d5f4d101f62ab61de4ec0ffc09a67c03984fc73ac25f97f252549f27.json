@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            l.id,\n            l.title,\n            l.type AS \"listing_type: ListingType\",\n            l.status AS \"status: ListingStatus\",\n            l.city,\n            l.neighborhood,\n            l.price::float8 AS \"price!\",\n            lm.url AS \"cover_photo_url?\",\n            to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS published_at,\n            u.id AS \"owner_id!\",\n            u.first_name AS owner_first_name,\n            u.last_name AS owner_last_name\n        FROM listings l\n        JOIN users u ON u.id = l.owner_id\n        LEFT JOIN listing_media lm ON lm.listing_id = l.id AND lm.is_cover\n        WHERE l.owner_id = $1\n        -- id breaks created_at ties so OFFSET pages stay stable\n        ORDER BY l.created_at DESC, l.id DESC\n        LIMIT $2 OFFSET $3\n        ",
+  "query": "\n        SELECT\n            l.id,\n            l.title,\n            l.type AS \"listing_type: ListingType\",\n            l.status AS \"status: ListingStatus\",\n            l.city,\n            l.neighborhood,\n            l.price::float8 AS \"price!\",\n            l.surface_m2,\n            l.bedrooms,\n            l.amenities AS \"amenities: Vec<ListingAmenity>\",\n            lm.url AS \"cover_photo_url?\",\n            to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS published_at,\n            u.id AS \"owner_id!\",\n            u.first_name AS owner_first_name,\n            u.last_name AS owner_last_name\n        FROM listings l\n        JOIN users u ON u.id = l.owner_id\n        LEFT JOIN listing_media lm ON lm.listing_id = l.id AND lm.is_cover\n        WHERE l.owner_id = $1\n        -- id breaks created_at ties so OFFSET pages stay stable\n        ORDER BY l.created_at DESC, l.id DESC\n        LIMIT $2 OFFSET $3\n        ",
   "describe": {
     "columns": [
       {
@@ -101,6 +101,59 @@
       },
       {
         "ordinal": 7,
+        "name": "surface_m2",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "surface_m2"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "bedrooms",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "bedrooms"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "amenities: Vec<ListingAmenity>",
+        "type_info": {
+          "Custom": {
+            "name": "listing_amenity[]",
+            "kind": {
+              "Array": {
+                "Custom": {
+                  "name": "listing_amenity",
+                  "kind": {
+                    "Enum": [
+                      "furnished",
+                      "modern",
+                      "kitchenette",
+                      "fence",
+                      "parking"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "amenities"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
         "name": "cover_photo_url?",
         "type_info": "Varchar",
         "origin": {
@@ -111,13 +164,13 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 11,
         "name": "published_at",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 9,
+        "ordinal": 12,
         "name": "owner_id!",
         "type_info": "Uuid",
         "origin": {
@@ -128,7 +181,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 13,
         "name": "owner_first_name",
         "type_info": "Varchar",
         "origin": {
@@ -139,7 +192,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 14,
         "name": "owner_last_name",
         "type_info": "Varchar",
         "origin": {
@@ -165,6 +218,9 @@
       false,
       true,
       null,
+      true,
+      true,
+      false,
       false,
       null,
       false,
@@ -172,5 +228,5 @@
       true
     ]
   },
-  "hash": "b0918793d0039099c0826af5674538be701e137c3b9cc680d618e0545cc03064"
+  "hash": "26ecf031d5f4d101f62ab61de4ec0ffc09a67c03984fc73ac25f97f252549f27"
 }

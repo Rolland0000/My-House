@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "title": "Homes to rent in Cameroon, direct from owners | My House",
+    "description": "Apartments, studios, houses and rooms to rent in Douala, Yaoundé and Kribi. Verified owners you contact directly."
+  },
+  "hero": {
+    "title": "Your home in Cameroon, direct from the owner",
+    "text": "Apartments, studios, houses and rooms to rent. Pick one, then call the owner yourself.",
+    "measure": "your home",
+    "photoAlt": "Contemporary house surrounded by palm trees",
+    "cta": "See the listings"
+  },
+  "trust": {
+    "label": "Our commitments",
+    "owners": {
+      "title": "Verified owners",
+      "text": "Our team checks every owner's identity before their first listing."
+    },
+    "direct": {
+      "title": "Direct contact",
+      "text": "Sign in to see the owner's number, then call or write on WhatsApp."
+    },
+    "clear": {
+      "title": "Complete listings",
+      "text": "You see the photos, rent, city and neighborhood before you travel."
+    }
+  },
+  "latest": {
+    "title": "Latest listings",
+    "text": "Available homes, posted by their owners.",
+    "all": "All listings",
+    "previous": "Previous listings",
+    "next": "Next listings",
+    "errorTitle": "The listings could not be loaded",
+    "emptyTitle": "The first listings are on their way",
+    "emptyText": "Do you have a home to rent out? Be the first to post it."
+  },
+  "cities": {
+    "title": "Rent in Douala, Yaoundé or Kribi",
+    "text": "Pick a city, or go straight to the neighborhood you like.",
+    "see": "Homes to rent in {{city}}",
+    "douala": "The business capital, on the Wouri river",
+    "yaounde": "The political capital, up in the hills",
+    "kribi": "The seaside town, on the Atlantic",
+    "credits": "Cropped photos:"
+  },
+  "how": {
+    "title": "How it works",
+    "audience": "Your profile",
+    "renter": {
+      "tab": "I'm looking for a home",
+      "search": {
+        "title": "Search",
+        "text": "Filter by city, neighborhood, property type and rent."
+      },
+      "call": {
+        "title": "Call",
+        "text": "Sign in with your email, no password needed, and show the owner's number."
+      },
+      "visit": {
+        "title": "Visit",
+        "text": "See the home before you commit. Never send money before a visit."
+      }
+    },
+    "owner": {
+      "tab": "I have a property to rent out",
+      "apply": {
+        "title": "Send your request",
+        "text": "One form: your phone number, your identity and your supporting documents."
+      },
+      "review": {
+        "title": "We check it",
+        "text": "Our team reviews your request and replies by email."
+      },
+      "publish": {
+        "title": "Publish",
+        "text": "Add up to five photos, set your rent and manage availability yourself."
+      }
+    }
+  },
+  "soon": {
+    "title": "Coming soon to My House",
+    "text": "For now, My House handles rentals. Here is what we are working on.",
+    "sale": {
+      "title": "Buy a house or land",
+      "text": "Properties for sale, posted by their owners."
+    },
+    "hotels": {
+      "title": "Book a hotel room",
+      "text": "Every hotel will have its own space to present its rooms."
+    },
+    "services": "Services around your home",
+    "contact": "Offer my services"
+  },
+  "owner": {
+    "title": "Your property deserves good tenants",
+    "text": "Post your home and take the calls yourself, without a middleman.",
+    "cta": "Post a property",
+    "photoAlt": "A hand holding out house keys in front of an open door"
+  }
+}

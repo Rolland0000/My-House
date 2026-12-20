@@ -28,8 +28,8 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
   });
 
   return (
-    <li className="relative flex flex-wrap items-center gap-4 border border-border bg-surface p-3 transition-colors has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus hover:border-border-strong">
-      <div className="flex h-18 w-24 flex-none items-center justify-center overflow-hidden bg-primary-soft text-text-muted">
+    <li className="relative flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface p-3 transition-colors has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-focus hover:border-border-strong">
+      <div className="flex h-18 w-24 flex-none items-center justify-center overflow-hidden rounded-sm bg-primary-soft text-text-muted">
         {coverPhotoUrl ? (
           <img src={coverPhotoUrl} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
@@ -47,7 +47,11 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
         </Link>
         <p className="truncate text-sm font-medium text-ink-500">{location}</p>
         <p className="text-sm font-bold text-ink-900">
-          <ListingPrice price={listing.price} unitClassName="text-xs font-medium text-ink-500" />
+          <ListingPrice
+            price={listing.price}
+            amenities={listing.amenities}
+            unitClassName="text-xs font-medium text-ink-500"
+          />
         </p>
         <div className="flex flex-wrap gap-2">
           <Badge tone={VISIBILITY_BADGE_TONE[visibility]}>{labels.visibility(visibility)}</Badge>

@@ -19,6 +19,8 @@ cream/terracotta set derived from the low-fidelity wireframes.
 | `text-900` | `#1A1D1B` | Body text (15.8:1 on paper) |
 | `rule-300` | `#D8DAD4` | Default 1px border (cards, fields, table rows) |
 | `rule-400` | `#BDC1BA` | Hover border, dimension-rule line, dropzone border |
+| `laterite-600` | `#A3452A` | Owner banner on the home page, "Soon" tags. White text on it is 6.1:1 |
+| `laterite-soft` | `#F6EBE6` | Fill behind `laterite-600` text |
 | success | `#2F6E4E` (icon/text) on `#EAF0EC` fill | Approved / available / published |
 | warning | icon `#C77D1D`, on-fill text `#8F5A12`, fill `#F8F1E5` | Pending / caution |
 | error | icon `#B94A3D`, on-fill text `#9A3A2E`, fill `#F7EBE9` | Rejected / destructive / failure |
@@ -52,10 +54,10 @@ Stock Tailwind scale only — 4/8/12/16/24/32/48px. No custom values.
 
 ## Radius & elevation
 
-- `0px` (`rounded-none`) — listing cards only. No radius, no shadow; the photo
-  carries the depth.
-- `2px` (`rounded-sm`) — fields, buttons, and most cards/panels.
-- `6px` + `shadow-elevated` (`rounded-lg`) — floating elements only: modal,
+- `6px` (`rounded-sm`) — fields, buttons, badges and small panels.
+- `8px` (`rounded-md`) — the room and amenity panel of the listing form.
+- `12px` (`rounded-lg`) — cards, listing cards included. No shadow.
+- `12px` + `shadow-elevated` (`rounded-lg`) — floating elements only: modal,
   dropdown menu, toast. `--shadow-elevated: 0 10px 26px -8px rgba(22,35,61,.26),
   0 2px 6px -2px rgba(22,35,61,.14)` — the one shadow in the whole product, tinted
   ink rather than neutral grey.
@@ -68,9 +70,19 @@ animation in the whole product: a 320ms brass-stamp confirmation on OTP success
 (`--animate-mh-stamp` in `index.css`). Everything collapses to ~0ms under
 `prefers-reduced-motion` (enforced globally in `index.css`, not per-component).
 
+The home page and the header menu have their own allowance: photos zoom by 5% on
+hover, the hero's dimension line opens once on load, and two sections slide up as
+they scroll into view (`.mh-reveal`). No other page uses these.
+
+In the listing form, the panel that follows the type field fades in over 200ms
+(`--animate-mh-panel`).
+
 ## The dimension rule
 
 Signature device: a 1px `rule-400` line with two 9px perpendicular end-ticks,
 styled like an architectural dimension line (`shared/components/DimensionRule.tsx`).
 Exactly two permitted placements — a 120px short lead-in directly under a page
 title, or full-width as a section separator. Never both, never a third use.
+
+The home page draws its own version in two places: over the hero photo and above the
+"How it works" steps.

@@ -8,6 +8,7 @@ import { ownerRequestStatusView, useOwnerRequestStatus } from "../../features/ow
 import { useProfile } from "../../features/profile";
 import { formatInitials } from "../../shared/utils/format";
 import { useLoginPath } from "../../shared/hooks/useLoginPath";
+import { useScrollToTop } from "./useScrollToTop";
 import { removeSessionQueries, useSuspendedRedirect } from "./useSuspendedRedirect";
 
 export function RootLayout() {
@@ -16,6 +17,7 @@ export function RootLayout() {
   const signInPath = useLoginPath();
   const queryClient = useQueryClient();
   useSuspendedRedirect();
+  useScrollToTop();
   const { data: profile, isFetchedAfterMount: isProfileFresh } = useProfile({
     enabled: status === "authenticated",
   });
@@ -75,7 +77,7 @@ export function RootLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter variant="public" />
+      <SiteFooter variant="public" isOwner={role === "owner"} />
       <OwnerActivationModal
         isOpen={needsOwnerActivation && !isActivationDismissed}
         onSignInAgain={() => signOutTo(signInPath)}

@@ -5,9 +5,9 @@ import { Alert, DimensionRule, EmptyState, Pagination, Skeleton } from "../../..
 import { cn } from "../../../shared/utils/cn";
 import { useOwnerListings } from "../hooks/useOwnerListings";
 import { parsePageParam } from "../../../shared/utils/pageParam";
+import { ADD_PROPERTY_PATH } from "../../../shared/utils/siteLinks";
 import { OwnerListingRow } from "./OwnerListingRow";
 
-const CREATE_LISTING_PATH = "/owner/listings/new";
 const SKELETON_ROW_COUNT = 4;
 
 function OwnerListings() {
@@ -31,13 +31,14 @@ function OwnerListings() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-ink-900">{t("owner.title")}</h1>
-          <DimensionRule width={120} className="mt-3.5" />
+          <DimensionRule width={120} className="mt-3.5 mb-1" />
+          <p className="text-sm text-text-muted">{t("owner.intro")}</p>
         </div>
         <Link
-          to={CREATE_LISTING_PATH}
+          to={ADD_PROPERTY_PATH}
           className="rounded-sm border border-brass-600 bg-primary px-4 py-3 text-sm font-semibold text-ink-900 hover:bg-brass-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          {t("owner.publishListing")}
+          {t("owner.addListing")}
         </Link>
       </div>
 
@@ -54,7 +55,7 @@ function OwnerListings() {
             {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
               <li
                 key={index}
-                className="flex items-center gap-4 border border-border bg-surface p-3"
+                className="flex items-center gap-4 rounded-lg border border-border bg-surface p-3"
               >
                 <Skeleton variant="block" className="h-18 w-24 flex-none" />
                 <div className="flex flex-1 flex-col gap-2">
@@ -71,8 +72,8 @@ function OwnerListings() {
           title={t("owner.emptyTitle")}
           description={t("owner.emptyText")}
           primaryAction={{
-            label: t("owner.publishFirst"),
-            onClick: () => navigate(CREATE_LISTING_PATH),
+            label: t("owner.addFirst"),
+            onClick: () => navigate(ADD_PROPERTY_PATH),
           }}
         />
       ) : data ? (

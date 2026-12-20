@@ -1,18 +1,14 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>Votre demande propriétaire n'a pas été retenue</title>
-</head>
-<body>
-  <p>Bonjour {{ user_name }},</p>
-  <p>Après examen, votre demande de statut propriétaire n'a pas été retenue.</p>
-  {% match reason %}
-  {% when Some with (reason) %}
-  <p>Motif : {{ reason }}</p>
-  {% when None %}
-  <p>Aucun motif n'a été fourni.</p>
-  {% endmatch %}
-  <p>Vous pouvez soumettre une nouvelle demande une fois la situation corrigée.</p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Votre demande propriétaire n'a pas été retenue{% endblock %}
+{% block heading %}Demande non retenue{% endblock %}
+{% block content %}
+<p>Bonjour {{ user_name }},</p>
+<p>Après examen, votre demande de statut propriétaire n'a pas été retenue.</p>
+{% match reason %}
+{% when Some with (reason) %}
+<p style="padding:12px 16px; background-color:#f4f5f2; border-left:3px solid #be8a2e;">Motif : {{ reason }}</p>
+{% when None %}
+<p>Aucun motif n'a été fourni.</p>
+{% endmatch %}
+<p style="margin:0;">Vous pouvez soumettre une nouvelle demande une fois la situation corrigée.</p>
+{% endblock %}

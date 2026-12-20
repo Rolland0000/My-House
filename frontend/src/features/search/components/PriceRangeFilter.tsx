@@ -4,6 +4,7 @@ import { Input } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { PRICE_MAX } from "../../listings";
 import { useUrlDraft } from "../../../shared/hooks/useUrlDraft";
+import type { PriceRate } from "../searchCriteria";
 import { useFormatters } from "../../../shared/hooks/useFormatters";
 import {
   clampHandle,
@@ -18,6 +19,7 @@ import {
 } from "../priceRange";
 
 interface PriceRangeFilterProps extends PriceBounds {
+  rate: PriceRate;
   onCommit: (bounds: PriceBounds) => void;
 }
 
@@ -40,7 +42,7 @@ function toPercent(position: number): number {
   return ((position - PRICE_SLIDER.min) / SLIDER_SPAN) * 100;
 }
 
-function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProps) {
+function PriceRangeFilter({ rate, priceMin, priceMax, onCommit }: PriceRangeFilterProps) {
   const minFieldId = useId();
   const maxFieldId = useId();
   const { t } = useTranslation("search");
@@ -116,7 +118,7 @@ function PriceRangeFilter({ priceMin, priceMax, onCommit }: PriceRangeFilterProp
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 text-sm font-semibold text-text">{t("price.legend")}</legend>
+      <legend className="mb-3 text-sm font-semibold text-text">{t(`price.legend.${rate}`)}</legend>
       <p className="text-sm text-ink-500">
         {minLabel} – {maxLabel}
       </p>

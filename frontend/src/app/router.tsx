@@ -10,6 +10,9 @@ import { AdminLayout } from "./layout/AdminLayout";
 import { Spinner } from "../shared/components";
 import { ADMIN_LOGIN_PATH, LOGIN_PATH } from "../shared/utils/returnTo";
 
+const HomePage = lazy(() =>
+  import("../features/home/components/HomePage").then((m) => ({ default: m.HomePage }))
+);
 const ListingFeed = lazy(() =>
   import("../features/listings/components/ListingFeed").then((m) => ({ default: m.ListingFeed }))
 );
@@ -41,6 +44,11 @@ const ProfileForm = lazy(() =>
 const OwnerRequestForm = lazy(() =>
   import("../features/owner-request/components/OwnerRequestForm").then((m) => ({
     default: m.OwnerRequestForm,
+  }))
+);
+const BecomeOwnerPage = lazy(() =>
+  import("../features/owner-request/components/BecomeOwnerPage").then((m) => ({
+    default: m.BecomeOwnerPage,
   }))
 );
 const OwnerRequestStatus = lazy(() =>
@@ -108,10 +116,12 @@ export const router = createBrowserRouter([
     path: "/",
     Component: RootLayout,
     children: [
-      { index: true, element: withSuspense(ListingFeed) },
+      { index: true, element: withSuspense(HomePage) },
+      { path: "listings", element: withSuspense(ListingFeed) },
       { path: "search", element: withSuspense(SearchPage) },
       { path: "listings/:id", element: withSuspense(ListingDetail) },
       { path: "about", element: withSuspense(AboutPage) },
+      { path: "become-owner", element: withSuspense(BecomeOwnerPage) },
       { path: "contact", element: withSuspense(ContactPage) },
       {
         path: "profile",

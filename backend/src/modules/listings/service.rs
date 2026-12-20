@@ -15,8 +15,8 @@ use super::dto::{
     SearchListingsQuery,
 };
 use super::model::{
-    AdminListingRow, AdminListingVisibility, ListingDetailRow, ListingFields, ListingStatus,
-    ListingType,
+    AdminListingRow, AdminListingVisibility, ListingAmenity, ListingDetailRow, ListingFields,
+    ListingStatus, ListingType,
 };
 use super::repository::{self, ListingFilters};
 
@@ -27,6 +27,8 @@ const PLACE_NAME_MAX_LENGTH: usize = 100;
 const PRICE_RANGE: RangeInclusive<i64> = 1..=9_999_999_999;
 const SURFACE_RANGE: RangeInclusive<i64> = 1..=100_000;
 const ROOMS_RANGE: RangeInclusive<i64> = 0..=100;
+/// Bedrooms, living rooms, showers and kitchens, each counted on its own.
+const ROOM_COUNT_RANGE: RangeInclusive<i64> = 0..=50;
 
 /// Fetches one page of the public listings feed matching `query`'s filters.
 pub async fn list_listings(
@@ -57,6 +59,7 @@ pub async fn search_listings(
         listing_types: query.listing_types,
         status: query.status,
         keywords: keyword_filter(query.q)?,
+        rate: query.rate,
         price_min: query.price_min,
         price_max: query.price_max,
     };
@@ -166,6 +169,25 @@ async fn with_sorted_media(
     Ok(ListingDetailDto::from_row_and_media(row, media))
 }
 
+/// Reads the ticked amenities into display order, without duplicates. An unknown
+/// label is a field error.
+fn parse_amenities(errors: &mut FieldErrors, labels: Option<Vec<String>>) -> Vec<ListingAmenity> {
+    let labels = labels.unwrap_or_default();
+    let mut amenities: Vec<ListingAmenity> = labels
+        .iter()
+        .filter_map(|label| ListingAmenity::from_label(label))
+        .collect();
+    if amenities.len() < labels.len() {
+        errors.push(
+            "amenities",
+            "amenities must be among furnished, modern, kitchenette, fence, parking.",
+        );
+    }
+    amenities.sort_unstable();
+    amenities.dedup();
+    amenities
+}
+
 /// Checks every field of a creation or edit request, collecting all
 /// violations before failing so the client can show them at once.
 pub fn validate_listing(request: ListingRequest) -> Result<ListingFields, AppError> {
@@ -195,6 +217,11 @@ pub fn validate_listing(request: ListingRequest) -> Result<ListingFields, AppErr
         errors.required_place_name("neighborhood", request.neighborhood, PLACE_NAME_MAX_LENGTH);
     let surface_m2 = errors.optional_int("surface_m2", request.surface_m2, SURFACE_RANGE);
     let rooms = errors.optional_int("rooms", request.rooms, ROOMS_RANGE);
+    let bedrooms = errors.optional_int("bedrooms", request.bedrooms, ROOM_COUNT_RANGE);
+    let living_rooms = errors.optional_int("living_rooms", request.living_rooms, ROOM_COUNT_RANGE);
+    let showers = errors.optional_int("showers", request.showers, ROOM_COUNT_RANGE);
+    let kitchens = errors.optional_int("kitchens", request.kitchens, ROOM_COUNT_RANGE);
+    let amenities = parse_amenities(&mut errors, request.amenities);
 
     errors.finish()?;
 
@@ -217,6 +244,11 @@ pub fn validate_listing(request: ListingRequest) -> Result<ListingFields, AppErr
             neighborhood,
             surface_m2: surface_m2.and_then(|value| i32::try_from(value).ok()),
             rooms: rooms.and_then(|value| i32::try_from(value).ok()),
+            bedrooms: bedrooms.and_then(|value| i32::try_from(value).ok()),
+            living_rooms: living_rooms.and_then(|value| i32::try_from(value).ok()),
+            showers: showers.and_then(|value| i32::try_from(value).ok()),
+            kitchens: kitchens.and_then(|value| i32::try_from(value).ok()),
+            amenities,
         }),
         _ => Err(AppError::Internal),
     }
@@ -577,6 +609,11 @@ mod tests {
             neighborhood: Some("Plateau   Nord".into()),
             surface_m2: Some(35),
             rooms: Some(1),
+            bedrooms: Some(1),
+            living_rooms: Some(1),
+            showers: Some(1),
+            kitchens: Some(0),
+            amenities: Some(vec!["furnished".into(), "fence".into()]),
         }
     }
 
@@ -604,6 +641,14 @@ mod tests {
         assert_eq!(listing.price, 150_000);
         assert_eq!(listing.surface_m2, Some(35));
         assert_eq!(listing.rooms, Some(1));
+        assert_eq!(listing.bedrooms, Some(1));
+        assert_eq!(listing.living_rooms, Some(1));
+        assert_eq!(listing.showers, Some(1));
+        assert_eq!(listing.kitchens, Some(0));
+        assert_eq!(
+            listing.amenities,
+            vec![ListingAmenity::Furnished, ListingAmenity::Fence]
+        );
     }
 
     #[test]
@@ -611,11 +656,66 @@ mod tests {
         let listing = validate_listing(ListingRequest {
             surface_m2: None,
             rooms: None,
+            bedrooms: None,
+            living_rooms: None,
+            showers: None,
+            kitchens: None,
+            amenities: None,
             ..valid_request()
         })
         .expect("valid request");
         assert_eq!(listing.surface_m2, None);
         assert_eq!(listing.rooms, None);
+        assert_eq!(listing.bedrooms, None);
+        assert_eq!(listing.living_rooms, None);
+        assert_eq!(listing.showers, None);
+        assert_eq!(listing.kitchens, None);
+        assert!(listing.amenities.is_empty());
+    }
+
+    #[test]
+    fn room_count_bounds() {
+        for (count, accepted) in [(-1, false), (0, true), (50, true), (51, false)] {
+            let request = ListingRequest {
+                bedrooms: Some(count),
+                living_rooms: Some(count),
+                showers: Some(count),
+                kitchens: Some(count),
+                ..valid_request()
+            };
+            if accepted {
+                assert!(validate_listing(request).is_ok(), "{count}");
+            } else {
+                assert_eq!(
+                    violated_fields(request),
+                    vec!["bedrooms", "living_rooms", "showers", "kitchens"]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn amenities_are_sorted_without_duplicates() {
+        let listing = validate_listing(ListingRequest {
+            amenities: Some(vec!["parking".into(), "modern".into(), "parking".into()]),
+            ..valid_request()
+        })
+        .expect("valid request");
+        assert_eq!(
+            listing.amenities,
+            vec![ListingAmenity::Modern, ListingAmenity::Parking]
+        );
+    }
+
+    #[test]
+    fn an_unknown_amenity_is_rejected() {
+        for label in ["pool", "Parking", ""] {
+            let request = ListingRequest {
+                amenities: Some(vec!["fence".into(), label.into()]),
+                ..valid_request()
+            };
+            assert_eq!(violated_fields(request), vec!["amenities"], "{label}");
+        }
     }
 
     #[test]
