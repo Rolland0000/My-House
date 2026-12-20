@@ -1,8 +1,8 @@
 # My House — Technical Specification MVP
 
-> **Version :** 1.8
+> **Version :** 1.9
 > **Statut :** En validation
-> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.8 — validé
+> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.9 — validé
 > **Scope :** Spécifications d'implémentation complètes pour le périmètre MVP
 
 ---
@@ -63,6 +63,7 @@ backend/
     │   ├── mod.rs
     │   ├── cors.rs                    # CorsLayer (tower-http), origines lues dans ALLOWED_ORIGINS
     │   ├── logging.rs                 # tracing + request_id
+    │   ├── metrics.rs                 # Compteur et durée des requêtes HTTP, couche la plus externe
     │   ├── rate_limit.rs              # Limite générique par IP, IPv6 comptée par /64 (complète le rate-limit OTP)
     │   └── timeout.rs                 # Durée maximale d'une requête (408) et inactivité du corps
     │
@@ -70,7 +71,8 @@ backend/
     │   ├── mod.rs
     │   ├── db.rs                      # Pool sqlx::PgPool
     │   ├── health.rs                  # GET /health (PostgreSQL)
-    │   ├── mailer.rs                  # Client SMTP (lettre)
+    │   ├── mailer.rs                  # Client SMTP (lettre), compteur des envois par template et résultat
+    │   ├── metrics.rs                 # Recorder Prometheus, écoute /metrics sur METRICS_ADDR, échantillonnage du pool
     │   ├── cache/
     │   │   ├── mod.rs
     │   │   ├── provider.rs            # trait AppCacheProvider
@@ -1742,7 +1744,7 @@ Les chemins des fichiers d'intégration sont relatifs à `backend/tests/integrat
 
 ### 6.4 Lancer la Suite en Local
 
-La suite d'intégration a besoin d'un PostgreSQL joignable. Le rôle de `DATABASE_URL` doit pouvoir créer des bases, car `#[sqlx::test]` en crée une par test. Le conteneur `db` de `docker-compose.yml` convient, avec le `DATABASE_URL` de `backend/.env`.
+La suite d'intégration a besoin d'un PostgreSQL joignable. Le rôle de `DATABASE_URL` doit pouvoir créer des bases, car `#[sqlx::test]` en crée une par test. Le conteneur `db` de `docker-compose.yml` convient, avec le `DATABASE_URL` de `backend/.env`, si `docker-compose.dev.yml` est activé pour publier son port (cf. §7.4).
 
 ```bash
 docker compose up -d db
@@ -1782,6 +1784,7 @@ En production, nginx est le seul point d'entrée. Il sert le build du frontend, 
 | Médias | Un `alias` par préfixe public. Le volume contient aussi `owner-requests/*`, donc sa racine n'est jamais aliasée |
 | Taille de corps | `client_max_body_size 11m` sur `/api/`, au-dessus de la plus grande limite backend (demande owner, deux documents de 5 MiB). Le backend applique ensuite la limite de chaque route |
 | Version | `server_tokens off` |
+| Cache | Pages en `no-cache`, donc revalidées à chaque visite : un `index.html` périmé pointerait vers des fichiers supprimés par le déploiement suivant. `/assets/` en cache un an, car Vite met un hash du contenu dans les noms ; un fichier absent y répond `404`, jamais `index.html` |
 | En-têtes | Déclarés au niveau `server` avec `always`, donc présents aussi sur les erreurs : `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000`. Une `location` qui déclare son propre `add_header` les perd tous |
 | CSP | `default-src 'self'`. Google Fonts est autorisé (`fonts.googleapis.com` pour la feuille de style, `fonts.gstatic.com` pour les polices). Images `'self' data: blob:` pour les aperçus d'upload. `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'` |
 
@@ -1789,18 +1792,43 @@ TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer 
 
 ### 7.4 `docker-compose.yml`
 
-Le fichier racine inclut `backend/compose-backend.yml` et `frontend/compose-frontend.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod` et `frontend-prod`. `db` n'a pas de profil.
+Le fichier racine inclut `backend/compose-backend.yml`, `frontend/compose-frontend.yml` et `monitoring/compose-monitoring.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod`, `frontend-prod`, `prometheus`, `node-exporter` et `grafana`. `db` n'a pas de profil.
+
+En production, seul nginx publie un port joignable depuis l'extérieur de l'hôte. `grafana` ne publie que sur `127.0.0.1`, et `db` ne publie rien.
+
+`docker-compose.dev.yml` publie le port de `db` sur un poste de développement. Il s'active par `COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml` dans le `.env` racine, jamais sur le serveur de production. Il ne s'appelle pas `docker-compose.override.yml`, que Compose chargerait aussi en production.
 
 | Service | Port publié | Raison |
 | ------- | ----------- | ------ |
-| `db` | `127.0.0.1:5432` | Joignable par un `cargo run` sur l'hôte, pas par les autres machines |
+| `db` | `127.0.0.1:5432` en dev, aucun en production | Publié par `docker-compose.dev.yml`. Joignable par un `cargo run` sur l'hôte, pas par les autres machines |
 | `adminer`, `mailhog` | `127.0.0.1:8081`, `127.0.0.1:8025`, `127.0.0.1:1025` | Mailhog affiche les codes OTP : ouvert sur le réseau, il donnerait accès à tous les comptes de dev |
 | `backend-dev` | `127.0.0.1`, port aléatoire | `frontend-dev` le joint par le réseau compose |
 | `frontend-dev` | `127.0.0.1:5173` | Serveur Vite |
 | `backend-prod` | aucun | nginx le joint par le réseau compose. Publié, il contournerait nginx et ses en-têtes |
 | `frontend-prod` | `80` vers `8080` | Seul point d'entrée |
+| `prometheus`, `node-exporter` | aucun | Joints par le réseau `monitoring` |
+| `grafana` | `127.0.0.1:3001` | Consulté par tunnel SSH, jamais depuis le réseau |
 
-`postgres` est épinglé par tag et digest, `adminer` et `mailhog` par tag de version. Chaque mois, Dependabot (`.github/dependabot.yml`) propose la mise à jour des images et des actions CI, épinglées par SHA.
+**Métriques.** Le backend sert `GET /metrics` sur `METRICS_ADDR` (`0.0.0.0:9000` dans `backend-prod`), un port distinct de l'API que nginx ne proxifie pas. Exposé :
+
+| Métrique | Type | Labels |
+| -------- | ---- | ------ |
+| `http_requests_total` | compteur | `method`, `route`, `status` |
+| `http_request_duration_seconds` | histogramme (5 ms à 30 s) | `method`, `route` |
+| `email_sends_total` | compteur, à 0 dès le démarrage pour chaque paire | `template`, `outcome` (`sent`, `failed`) |
+| `db_pool_connections` | jauge, échantillonnée toutes les 10 s | `state` (`idle`, `in_use`) |
+| `db_pool_max_connections` | jauge, limite du pool | — |
+| `process_start_time_seconds` | jauge | — |
+
+`route` vaut le modèle de route (`/api/v1/listings/{id}`), ou `unmatched` si aucune route ne correspond. Une méthode hors des neuf méthodes standard vaut `OTHER`. Aucun label ne porte d'identifiant d'utilisateur, d'e-mail ou de requête. La couche est la plus externe : les `429` du rate limit et les réponses de la CORS sont comptés. Une requête sans réponse l'est aussi : `499` si la connexion se ferme avant (client parti, ou nginx qui abandonne une réponse trop lente), `500` si le handler panique. Le pool ouvre ses connexions à la demande : il est saturé quand `in_use` atteint `db_pool_max_connections`, pas dès que `idle` vaut 0. `sent` signifie que le relais a accepté le message ; un échec de rendu, une adresse invalide, un refus du relais ou un délai dépassé comptent `failed`.
+
+**Monitoring.** Prometheus interroge le backend, `node-exporter` et lui-même toutes les 15 s. Il garde 30 jours de données, 2 GB au plus. `node-exporter` lit l'espace de noms PID et la racine de l'hôte en lecture seule (`--path.rootfs`) : CPU, mémoire et disques de l'hôte, dont celui du volume `storage_data`. La racine est montée en `ro,rslave` par défaut ; Docker Desktop (macOS) refuse `rslave`, on y met `NODE_EXPORTER_ROOTFS_MOUNT_OPTIONS=ro` dans le `.env` racine. Grafana reçoit sa source Prometheus par provisioning (`monitoring/grafana/provisioning/`) et ses identifiants admin par `monitoring/grafana.env`.
+
+**Isolation du monitoring.** `prometheus`, `node-exporter` et `grafana` sont sur un réseau `monitoring` distinct ; seul `backend-prod` est aussi sur le réseau par défaut. nginx ne joint donc pas Prometheus, qui n'a pas d'authentification, et Grafana ne joint pas PostgreSQL. Les trois services tournent sans capability Linux, avec `no-new-privileges` et un plafond mémoire (512 MB pour Prometheus et Grafana, 128 MB pour `node-exporter`), pour qu'une requête lourde ne prive pas le backend ou la base de mémoire. Grafana n'envoie ni statistiques d'usage, ni recherche de mises à jour, ni requête Gravatar. L'image est `grafana/grafana` : le dépôt `grafana/grafana-oss` ne reçoit plus de versions.
+
+**Logs.** Chaque conteneur utilise le pilote `json-file` avec rotation : 10 MB par fichier, 3 fichiers.
+
+`postgres` et les images du monitoring sont épinglés par tag et digest, `adminer` et `mailhog` par tag de version. Chaque mois, Dependabot (`.github/dependabot.yml`) propose la mise à jour des images et des actions CI, épinglées par SHA.
 
 ---
 
@@ -1813,6 +1841,8 @@ Fichier de référence : `backend/.env.example`
 APP_PORT=3000
 APP_ENV=development           # obligatoire : development | staging | production
 RUST_LOG=info
+METRICS_ADDR=127.0.0.1:9000   # obligatoire ; IP:port de GET /metrics, distinct d'APP_PORT ;
+                                # backend-prod le force à 0.0.0.0:9000, non publié (cf. §7.4)
 
 # ── Base de données ──────────────────────────────────────────
 DATABASE_URL=postgresql://myhouse:myhouse@postgres:5432/myhouse
@@ -1873,6 +1903,15 @@ CONTACT_REVEAL_MAX_PER_WINDOW=30      # obligatoire, > 0 ; biens distincts rév�
 CONTACT_REVEAL_WINDOW_SECONDS=28800   # obligatoire, > 0 ; 8 heures
 ```
 
+Grafana lit ses identifiants admin dans `monitoring/grafana.env` (modèle : `monitoring/grafana.env.example`), chargé par le seul service `grafana` :
+
+```bash
+GF_SECURITY_ADMIN_USER=admin          # obligatoire
+GF_SECURITY_ADMIN_PASSWORD=<secret>   # obligatoire ; vide, le conteneur refuse de démarrer
+```
+
+Ces valeurs ne servent qu'à la création du volume `grafana_data`. Ensuite, le mot de passe se change dans Grafana ou par `grafana cli admin reset-admin-password`.
+
 `APP_ENV` n'a pas de valeur par défaut : sans elle, le backend refuse de démarrer. `cargo run` et `cargo test` reçoivent `development` par `backend/.cargo/config.toml`, et l'image runtime fixe `production`. Swagger UI et `/api/docs/openapi.json` ne sont servis qu'en `development`.
 
 La CORS autorise les méthodes `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, les en-têtes `Authorization` et `Content-Type`, et les credentials (cookie `refresh_token`). Seules les origines d'`ALLOWED_ORIGINS` sont acceptées.
@@ -1913,3 +1952,4 @@ La CORS autorise les méthodes `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, les en-t
 | 1.6     | Novembre 2026 | MH-76, livraison de l'EP-12 (modération admin). §1.1 : routes admin dans `listings` et `users`, `admin` limité aux demandes owner. §1.2 : pages et hooks admin dans `features/admin/`, redirection du compte suspendu, helpers déplacés vers `shared/`. §2.2 : renvoi à la règle de visibilité. §4.1 : `ACCOUNT_SUSPENDED` sur `/auth/otp/verify` et `/auth/refresh`. §4.3, §4.4 et §4.6 : la visibilité publique exige un owner actif au rôle `owner`. §4.7 : contrat complet des sept routes de modération (filtres, valeurs de `visibility`, `ADMIN_ACCOUNT_PROTECTED`, `NOT_AN_OWNER`) et des quatre routes de demandes owner. §4.2bis : rôles réellement admis pour `POST /owner-requests`. §9 : signalement d'un bien en V2 |
 | 1.7     | Novembre 2026 | MH-77, corrections de l'audit de sécurité du 12 novembre 2026. §1.1 : `middleware/timeout.rs`, `shared/image_processing.rs`, `shared/pii.rs`, `AppPath`, nouvelles migrations, `/health/storage` retiré, Swagger UI en `development` seulement. §2.2 et §2.3 : contrainte `users_email_canonical`, rétention et index de `refresh_tokens`. §3.1 : `local` seule valeur de `STORAGE_PROVIDER`, ré-encodage des images publiques, remplacement d'avatar sous verrou. §3bis.1 : e-mails envoyés en tâche de fond, adresse masquée dans les logs. §4 : erreurs communes, délais du serveur, caractères de contrôle. §4.1 : normalisation de l'e-mail, `422` sur `/auth/otp/request`, délai OTP croissant. §4.2 et §4.5 : extension des images ré-encodées. §4.2bis : dimensions des images et nom d'origine des pièces d'identité. §4.3 : la route cover renvoie l'enveloppe `error`. §7 : renvoi aux fichiers du dépôt, règles nginx (en-têtes, CSP, `11m`, non root), ports publiés, TLS en amont. §8 : `APP_ENV` obligatoire, `s3` refusé, `TRUSTED_PROXIES` en production |
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §6.1 : tests unitaires sans repository mocké, tests d'intégration derrière la feature `integration` avec une base par test, fichier de test par ticket de flux. §6.2 : lignes « repository mocké via trait » et `axum::test` remplacées, seuil de couverture à 90 % de lignes. §6.3 : chaque cas critique renvoie à son fichier de test. §6.4 : lancer la suite en local |
+| 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §1.1 : `middleware/metrics.rs` et `infra/metrics.rs`. §7.4 : services `prometheus`, `node-exporter` et `grafana` du profil `prod`, ports publiés, métriques exposées, rétention, rotation des logs. §8 : `METRICS_ADDR` et identifiants Grafana |

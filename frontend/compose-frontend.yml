@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # ── dev — hot-reload: source bind-mounted, vite dev server ────────────────────
   frontend-dev:
@@ -24,6 +30,7 @@ services:
       - ./:/app
       - frontend_node_modules:/app/node_modules
       - storage_data:/storage:ro
+    logging: *default-logging
 
   # ── prod — built image: static assets served by nginx ─────────────────────────
   frontend-prod:
@@ -41,6 +48,7 @@ services:
       - "80:8080"
     volumes:
       - storage_data:/usr/share/nginx/media:ro
+    logging: *default-logging
 
 volumes:
   frontend_node_modules:

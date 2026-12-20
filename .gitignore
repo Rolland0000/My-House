@@ -12,6 +12,7 @@ frontend/dist/
 !.env.example
 backend/.env
 frontend/.env
+monitoring/grafana.env
 .envrc
 backend/storage/
 graphify-out/cache

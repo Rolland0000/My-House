@@ -12,9 +12,26 @@
 use askama::Template;
 use lettre::Address;
 
-use crate::infra::mailer::Mailer;
+use crate::infra::mailer::{record_email_send, EmailOutcome, Mailer};
 use crate::shared::errors::AppError;
 use crate::shared::pii::masked_email;
+
+const OTP_TEMPLATE: &str = "otp";
+const WELCOME_TEMPLATE: &str = "welcome";
+const OWNER_REQUEST_RECEIVED_TEMPLATE: &str = "owner_request_received";
+const OWNER_REQUEST_APPROVED_TEMPLATE: &str = "owner_request_approved";
+const OWNER_REQUEST_REJECTED_TEMPLATE: &str = "owner_request_rejected";
+const CONTACT_MESSAGE_TEMPLATE: &str = "contact_message";
+
+/// `template` label of every email this module sends.
+pub const EMAIL_TEMPLATES: [&str; 6] = [
+    OTP_TEMPLATE,
+    WELCOME_TEMPLATE,
+    OWNER_REQUEST_RECEIVED_TEMPLATE,
+    OWNER_REQUEST_APPROVED_TEMPLATE,
+    OWNER_REQUEST_REJECTED_TEMPLATE,
+    CONTACT_MESSAGE_TEMPLATE,
+];
 
 /// Context for `otp.html` — OTP code delivery.
 #[derive(Template)]
@@ -157,6 +174,7 @@ pub async fn send_otp_email(mailer: &Mailer, to: &str, otp_code: &str, ttl_minut
         Ok(body) => body,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: failed to render OTP email");
+            record_email_send(OTP_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
@@ -165,11 +183,14 @@ pub async fn send_otp_email(mailer: &Mailer, to: &str, otp_code: &str, ttl_minut
         Ok(address) => address,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: invalid OTP recipient address");
+            record_email_send(OTP_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
 
-    mailer.send(address, "Your MyHouse login code", body).await;
+    mailer
+        .send(OTP_TEMPLATE, address, "Your MyHouse login code", body)
+        .await;
 }
 
 /// Renders and sends the welcome email, triggered once by a brand-new
@@ -181,6 +202,7 @@ pub async fn send_welcome_email(mailer: &Mailer, to: &str, user_name: &str) {
         Ok(body) => body,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: failed to render welcome email");
+            record_email_send(WELCOME_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
@@ -189,11 +211,14 @@ pub async fn send_welcome_email(mailer: &Mailer, to: &str, user_name: &str) {
         Ok(address) => address,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: invalid welcome recipient address");
+            record_email_send(WELCOME_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
 
-    mailer.send(address, "Bienvenue sur MyHouse", body).await;
+    mailer
+        .send(WELCOME_TEMPLATE, address, "Bienvenue sur MyHouse", body)
+        .await;
 }
 
 /// Renders and sends the admin notification for a new owner request. Fixed
@@ -213,6 +238,7 @@ pub async fn send_owner_request_received_email(
         Ok(body) => body,
         Err(error) => {
             tracing::error!(error = %error, "notifications: failed to render owner_request_received email");
+            record_email_send(OWNER_REQUEST_RECEIVED_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
@@ -221,12 +247,18 @@ pub async fn send_owner_request_received_email(
         Ok(address) => address,
         Err(error) => {
             tracing::error!(error = %error, admin_email = %masked_email(admin_email), "notifications: invalid admin recipient address");
+            record_email_send(OWNER_REQUEST_RECEIVED_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
 
     mailer
-        .send(address, "New owner request received", body)
+        .send(
+            OWNER_REQUEST_RECEIVED_TEMPLATE,
+            address,
+            "New owner request received",
+            body,
+        )
         .await;
 }
 
@@ -237,6 +269,7 @@ pub async fn send_owner_request_approved_email(mailer: &Mailer, to: &str, user_n
         Ok(body) => body,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: failed to render owner_request_approved email");
+            record_email_send(OWNER_REQUEST_APPROVED_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
@@ -245,12 +278,18 @@ pub async fn send_owner_request_approved_email(mailer: &Mailer, to: &str, user_n
         Ok(address) => address,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: invalid owner_request_approved recipient address");
+            record_email_send(OWNER_REQUEST_APPROVED_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
 
     mailer
-        .send(address, "Your owner request has been approved", body)
+        .send(
+            OWNER_REQUEST_APPROVED_TEMPLATE,
+            address,
+            "Your owner request has been approved",
+            body,
+        )
         .await;
 }
 
@@ -266,6 +305,7 @@ pub async fn send_owner_request_rejected_email(
         Ok(body) => body,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: failed to render owner_request_rejected email");
+            record_email_send(OWNER_REQUEST_REJECTED_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
@@ -274,12 +314,18 @@ pub async fn send_owner_request_rejected_email(
         Ok(address) => address,
         Err(error) => {
             tracing::error!(error = %error, to = %masked_email(to), "notifications: invalid owner_request_rejected recipient address");
+            record_email_send(OWNER_REQUEST_REJECTED_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
 
     mailer
-        .send(address, "Your owner request has been rejected", body)
+        .send(
+            OWNER_REQUEST_REJECTED_TEMPLATE,
+            address,
+            "Your owner request has been rejected",
+            body,
+        )
         .await;
 }
 
@@ -300,6 +346,7 @@ pub async fn send_contact_message_email(
         Ok(body) => body,
         Err(error) => {
             tracing::error!(error = %error, "notifications: failed to render contact_message email");
+            record_email_send(CONTACT_MESSAGE_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
@@ -308,16 +355,38 @@ pub async fn send_contact_message_email(
         Ok(address) => address,
         Err(error) => {
             tracing::error!(error = %error, admin_email = %masked_email(admin_email), "notifications: invalid admin recipient address");
+            record_email_send(CONTACT_MESSAGE_TEMPLATE, EmailOutcome::Failed);
             return;
         }
     };
 
-    mailer.send(address, "New contact message", body).await;
+    mailer
+        .send(
+            CONTACT_MESSAGE_TEMPLATE,
+            address,
+            "New contact message",
+            body,
+        )
+        .await;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn email_template_labels_are_unique_and_name_a_template_file() {
+        let templates_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src/modules/notifications/templates");
+        let unique: std::collections::HashSet<_> = EMAIL_TEMPLATES.iter().collect();
+        assert_eq!(unique.len(), EMAIL_TEMPLATES.len());
+        for label in EMAIL_TEMPLATES {
+            assert!(
+                templates_dir.join(format!("{label}.html")).is_file(),
+                "{label}"
+            );
+        }
+    }
 
     #[test]
     fn renders_otp_template_with_sample_context() {

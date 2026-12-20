@@ -30,7 +30,7 @@ bytes = "1"
 lettre = { version = "0.11", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "smtp-transport", "builder"] }
 askama = "0.14"
 moka = { version = "0.12", features = ["future"] }
-jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 sha2 = "0.10"
 axum-extra = { version = "0.12", features = ["cookie", "query"] }
 time = "0.3"
@@ -39,6 +39,8 @@ ipnet = "2.12.1"
 infer = "0.22"
 argon2 = "0.5"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
 
 [features]
 # Compiles the `tests/integration` suite, which needs a reachable PostgreSQL

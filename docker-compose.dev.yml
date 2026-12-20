@@ -1,0 +1,9 @@
+# Development only: lets a host-side `cargo run` or test reach PostgreSQL.
+# Not named docker-compose.override.yml, which Compose would load in production too.
+# Enable it in the root .env of a dev machine:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.dev.yml
+services:
+  db:
+    # Loopback only: other machines cannot reach it.
+    ports:
+      - "127.0.0.1:5432:5432"

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 import { AuthLayout } from "./layout/AuthLayout";
+import { NotFoundPage } from "./NotFoundPage";
 import { RequireAuth } from "./RequireAuth";
 import { RequireAdmin } from "./RequireAdmin";
 import { RequireOwner } from "./RequireOwner";
@@ -156,6 +157,8 @@ export const router = createBrowserRouter([
           </RequireAuth>
         ),
       },
+      // Any address no other route matches, /admin and /login sub-paths included.
+      { path: "*", Component: NotFoundPage },
     ],
   },
   {

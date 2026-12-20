@@ -28,6 +28,45 @@ const SMTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// connection and then stalls cannot hold a task and a socket forever.
 const SMTP_SEND_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// Counter of email sends, labelled by `template` and `outcome`.
+pub const EMAIL_SENDS_TOTAL: &str = "email_sends_total";
+
+/// Result of one email send, as counted on [`EMAIL_SENDS_TOTAL`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EmailOutcome {
+    /// The relay accepted the message.
+    Sent,
+    /// The message never reached the relay, or the relay refused it.
+    Failed,
+}
+
+impl EmailOutcome {
+    const ALL: [Self; 2] = [Self::Sent, Self::Failed];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Sent => "sent",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+/// Counts one send of `template` with the given outcome.
+pub fn record_email_send(template: &'static str, outcome: EmailOutcome) {
+    metrics::counter!(EMAIL_SENDS_TOTAL, "template" => template, "outcome" => outcome.label())
+        .increment(1);
+}
+
+/// Creates every template and outcome pair at 0, so `increase()` sees the first failure.
+pub fn register_email_send_counters(templates: &[&'static str]) {
+    for &template in templates {
+        for outcome in EmailOutcome::ALL {
+            metrics::counter!(EMAIL_SENDS_TOTAL, "template" => template, "outcome" => outcome.label())
+                .increment(0);
+        }
+    }
+}
+
 /// Errors that can occur while building the SMTP transport at startup.
 ///
 /// Distinct from a send-time failure: an invalid `SMTP_HOST`/`SMTP_FROM`
@@ -86,8 +125,8 @@ impl Mailer {
     }
 
     /// Sends in a background task, so the request never waits on the relay.
-    /// An SMTP failure is logged, never returned.
-    pub async fn send(&self, to: Address, subject: &str, body: String) {
+    /// An SMTP failure is logged and counted under `template`, never returned.
+    pub async fn send(&self, template: &'static str, to: Address, subject: &str, body: String) {
         let message = Message::builder()
             .from(self.from.clone())
             .to(Mailbox::new(None, to.clone()))
@@ -98,16 +137,20 @@ impl Mailer {
             Ok(message) => message,
             Err(error) => {
                 tracing::error!(error = %error, to = %masked_email(to.as_ref()), "mailer: failed to build message");
+                record_email_send(template, EmailOutcome::Failed);
                 return;
             }
         };
 
         let transport = self.transport.clone();
         tokio::spawn(async move {
-            match tokio::time::timeout(SMTP_SEND_TIMEOUT, transport.send(message)).await {
-                Ok(Ok(_)) => {}
+            let outcome = match tokio::time::timeout(SMTP_SEND_TIMEOUT, transport.send(message))
+                .await
+            {
+                Ok(Ok(_)) => EmailOutcome::Sent,
                 Ok(Err(error)) => {
                     tracing::error!(error = %error, to = %masked_email(to.as_ref()), "mailer: SMTP send failed");
+                    EmailOutcome::Failed
                 }
                 Err(_) => {
                     tracing::error!(
@@ -115,8 +158,10 @@ impl Mailer {
                         to = %masked_email(to.as_ref()),
                         "mailer: SMTP send timed out"
                     );
+                    EmailOutcome::Failed
                 }
-            }
+            };
+            record_email_send(template, outcome);
         });
     }
 }
@@ -157,6 +202,28 @@ mod tests {
             security: SmtpSecurity::None,
             credentials: None,
             from: "noreply@myhouse.app".to_string(),
+        }
+    }
+
+    #[test]
+    fn every_template_and_outcome_starts_at_zero() {
+        let recorder = metrics_exporter_prometheus::PrometheusBuilder::new().build_recorder();
+        let handle = recorder.handle();
+        metrics::with_local_recorder(&recorder, || {
+            register_email_send_counters(&["otp", "welcome"]);
+            record_email_send("otp", EmailOutcome::Failed);
+        });
+        let output = handle.render();
+        for (template, outcome, count) in [
+            ("otp", "sent", 0),
+            ("otp", "failed", 1),
+            ("welcome", "sent", 0),
+            ("welcome", "failed", 0),
+        ] {
+            let line = format!(
+                r#"email_sends_total{{template="{template}",outcome="{outcome}"}} {count}"#
+            );
+            assert!(output.contains(&line), "missing {line} in {output}");
         }
     }
 

@@ -6,12 +6,24 @@
       {
         "ordinal": 0,
         "name": "id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "title",
-        "type_info": "Varchar"
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "title"
+          }
+        }
       },
       {
         "ordinal": 2,
@@ -30,6 +42,12 @@
               ]
             }
           }
+        },
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "type"
+          }
         }
       },
       {
@@ -45,47 +63,91 @@
               ]
             }
           }
+        },
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "status"
+          }
         }
       },
       {
         "ordinal": 4,
         "name": "city",
-        "type_info": "Varchar"
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "city"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "neighborhood",
-        "type_info": "Varchar"
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "neighborhood"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "price!",
-        "type_info": "Float8"
+        "type_info": "Float8",
+        "origin": "Expression"
       },
       {
         "ordinal": 7,
         "name": "cover_photo_url?",
-        "type_info": "Varchar"
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "url"
+          }
+        }
       },
       {
         "ordinal": 8,
         "name": "published_at",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": "Expression"
       },
       {
         "ordinal": 9,
         "name": "owner_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
       },
       {
         "ordinal": 10,
         "name": "owner_first_name",
-        "type_info": "Varchar"
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "first_name"
+          }
+        }
       },
       {
         "ordinal": 11,
         "name": "owner_last_name",
-        "type_info": "Varchar"
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "last_name"
+          }
+        }
       }
     ],
     "parameters": {

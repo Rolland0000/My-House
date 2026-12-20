@@ -12,38 +12,25 @@ use backend_my_house::{
         build_refresh_replay_cache, AppCache,
     },
     infra::db,
-    infra::mailer::Mailer,
+    infra::mailer::{register_email_send_counters, Mailer},
+    infra::metrics,
     infra::storage::build_storage_provider,
-    modules::users,
+    modules::{notifications, users},
 };
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer};
 
 #[tokio::main]
 async fn main() {
-    // ── 1. Resolve deployment phase from the REAL environment ─────────────────
-    //
-    // APP_ENV must be set by the OS / Docker / CI before the process
-    // starts.  It is the ONLY variable that is never loaded from a .env file.
-    //
-    //   APP_ENV=development  → developer machine  (loads .env)
-    //   APP_ENV=staging      → staging server      (no .env)
-    //   APP_ENV=production   → production          (no .env)
-    //
-    // Absence is fatal. `cargo run` on the host gets `development` from
-    // `.cargo/config.toml`; the runtime image defaults to `production`.
+    // ── 1. Resolve deployment phase from the REAL environment
     let app_env = AppEnv::from_real_env().unwrap_or_else(|err| {
         eprintln!("FATAL — APP_ENV: {err}");
         std::process::exit(1);
     });
 
-    // ── 2. Load .env ONLY in dev ──────────────────────────────────────────────
+    // ── 2. Load .env ONLY in dev
     //
     // In staging/prod, variables are injected by the orchestrator; loading a
     // .env file would silently override them — a security and ops hazard.
-    //
-    // `dotenv` (non-overriding) lets real env vars take precedence over .env
-    // values, which is the correct 12-factor behaviour when both sources are
-    // present — it only fills in variables that aren't already set.
     if app_env.is_dev() {
         match dotenvy::dotenv() {
             Ok(path) => eprintln!("[dev] Loaded .env from {}", path.display()),
@@ -55,12 +42,7 @@ async fn main() {
     //
     // Logging is initialised after dotenvy so that RUST_LOG from .env is
     // already in the environment when EnvFilter reads it.
-    //
     // Format is JSON in staging/production (machine-parseable for whatever
-    // log capture the hosting platform provides — no shipping/aggregation is
-    // wired at MVP, cf. Epic "(rattrapage) Logging & Request Tracing" scope
-    // boundary) and pretty/human-readable in development. Verbosity is
-    // controlled exclusively via RUST_LOG — no dedicated log-level config var.
     let fmt_layer = if app_env.is_dev() {
         tracing_subscriber::fmt::layer().pretty().boxed()
     } else {
@@ -82,6 +64,31 @@ async fn main() {
 
     let addr = SocketAddr::from(([0, 0, 0, 0], config.app_port));
 
+    // ── 4b. Metrics recorder and internal listener ────────────────────────────
+    //
+    // Bound before the database connects, so a taken METRICS_ADDR fails fast.
+    let metrics_handle = metrics::install_recorder().unwrap_or_else(|err| {
+        eprintln!("FATAL — metrics recorder: {err}");
+        std::process::exit(1);
+    });
+    register_email_send_counters(&notifications::service::EMAIL_TEMPLATES);
+    let metrics_listener = tokio::net::TcpListener::bind(config.metrics_addr)
+        .await
+        .unwrap_or_else(|err| {
+            eprintln!(
+                "FATAL — cannot bind METRICS_ADDR {}: {err}",
+                config.metrics_addr
+            );
+            std::process::exit(1);
+        });
+    tracing::info!("Metrics served on {}/metrics", config.metrics_addr);
+    let served_handle = metrics_handle.clone();
+    tokio::spawn(async move {
+        if let Err(err) = metrics::serve_metrics(metrics_listener, served_handle).await {
+            tracing::error!(error = %err, "metrics listener stopped");
+        }
+    });
+
     // ── 5. Connect to PostgreSQL and run pending migrations ──────────────────
     let db_pool = db::connect_db(&config.database_url)
         .await
@@ -90,8 +97,9 @@ async fn main() {
             std::process::exit(1);
         });
     tracing::info!("Connected to PostgreSQL — migrations applied");
+    metrics::spawn_sampler(metrics_handle, db_pool.clone());
 
-    // ── 5b. Bootstrap the admin account ───────────────────────────────────────
+    // ── 5b. Bootstrap the admin account
     users::service::bootstrap_admin(&db_pool, &config)
         .await
         .unwrap_or_else(|err| {
@@ -99,13 +107,13 @@ async fn main() {
             std::process::exit(1);
         });
 
-    // ── 6. Build the SMTP mailer ───────────────────────────────────────────────
+    // ── 6. Build the SMTP mailer
     let mailer = Mailer::new(&config.smtp).unwrap_or_else(|err| {
         eprintln!("FATAL — mailer configuration error: {err}");
         std::process::exit(1);
     });
 
-    // ── 7. Select infra providers (storage, cache) ────────────────────────────
+    // ── 7. Select infra providers (storage, cache)
     //
     // Engine choice happens once, here, at process startup — not inside
     // `AppState::new`, so swapping `STORAGE_PROVIDER` or a future cache

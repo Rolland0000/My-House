@@ -18,7 +18,7 @@ mod config_smtp;
 mod config_storage;
 mod env_reader;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use app_config::{AppConfig, AppEnv};
 pub use config_admin::{
