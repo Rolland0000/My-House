@@ -86,7 +86,9 @@ function Modal({
     <div
       className={cn(
         "fixed inset-0 z-50 flex justify-center bg-black/50",
-        placement === "center" ? "items-center p-4" : "items-end"
+        placement === "center"
+          ? "items-center px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          : "items-end"
       )}
       onClick={onClose}
     >
@@ -99,6 +101,7 @@ function Modal({
         className={cn(
           "w-full rounded-lg border border-border bg-surface p-6 shadow-elevated focus-visible:outline-none",
           sizeClasses[size],
+          placement === "center" && "max-h-full overflow-y-auto",
           placement === "bottom" &&
             "max-h-[85dvh] overflow-y-auto rounded-b-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         )}
@@ -114,7 +117,7 @@ function Modal({
             type="button"
             aria-label={t("actions.close")}
             onClick={onClose}
-            className="ml-auto rounded-sm text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="ml-auto rounded-sm text-text-muted max-lg:-my-3 max-lg:-mr-3 max-lg:p-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -122,7 +125,7 @@ function Modal({
 
         {children}
 
-        {footer && <div className="mt-6 flex justify-end gap-3">{footer}</div>}
+        {footer && <div className="mt-6 flex flex-wrap justify-end gap-3">{footer}</div>}
       </div>
     </div>,
     document.body

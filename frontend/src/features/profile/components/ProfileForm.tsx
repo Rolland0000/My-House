@@ -113,6 +113,7 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
       <FormField label={t("phone")} required error={fieldErrorText("phone")}>
         <Input
           type="tel"
+          autoComplete="tel"
           placeholder={PHONE_PLACEHOLDER}
           value={phone}
           maxLength={MAX_PHONE_LENGTH}

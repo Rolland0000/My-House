@@ -41,6 +41,7 @@
     "loadErrorTitle": "Impossible de charger cette annonce",
     "back": "Retour aux annonces",
     "photoAlt": "Photo {{index}} de « {{title}} »",
+    "photoPosition": "Photo {{current}} sur {{total}}",
     "noPhotos": "Aucune photo",
     "surface": "{{surface}} m²",
     "rooms_one": "{{count}} pièce",

@@ -68,7 +68,7 @@ function OwnerListingRow({ listing }: OwnerListingRowProps) {
           <Link
             to={`/owner/listings/${listing.id}/edit`}
             aria-label={t("owner.editLabel", { title: listing.title })}
-            className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
+            className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900 max-lg:min-h-11"
           >
             <Pencil className="size-4" aria-hidden="true" />
             {t("owner.edit")}

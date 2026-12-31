@@ -41,6 +41,7 @@
     "loadErrorTitle": "Unable to load this listing",
     "back": "Back to listings",
     "photoAlt": "Photo {{index}} of {{title}}",
+    "photoPosition": "Photo {{current}} of {{total}}",
     "noPhotos": "No photos",
     "surface": "{{surface}} m²",
     "rooms_one": "{{count}} room",
