@@ -164,6 +164,7 @@ pub async fn list_listings(
             l.bedrooms, \
             l.amenities, \
             lm.url AS cover_photo_url, \
+            lm.card_url AS cover_card_url, \
             to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS published_at, \
             u.id AS owner_id, \
             u.first_name AS owner_first_name, \
@@ -230,6 +231,7 @@ pub async fn list_owner_listings(
             l.bedrooms,
             l.amenities AS "amenities: Vec<ListingAmenity>",
             lm.url AS "cover_photo_url?",
+            lm.card_url AS "cover_card_url?",
             to_char(l.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS published_at,
             u.id AS "owner_id!",
             u.first_name AS owner_first_name,
@@ -431,7 +433,7 @@ pub async fn find_media_for_listing(
     sqlx::query_as!(
         ListingMediaRow,
         r#"
-        SELECT id, url, is_cover, position,
+        SELECT id, url, card_url, is_cover, position,
             (EXTRACT(EPOCH FROM created_at) * 1000000)::bigint AS "created_at_micros!"
         FROM listing_media
         WHERE listing_id = $1
@@ -597,13 +599,17 @@ where
         .map_err(|error| AppError::Database(error.to_string()))
 }
 
-/// Storage keys of every photo attached to `listing_id`.
+/// Storage keys of every photo attached to `listing_id`, card versions included.
 pub async fn list_media_keys<'e, E>(executor: E, listing_id: Uuid) -> Result<Vec<String>, AppError>
 where
     E: sqlx::PgExecutor<'e>,
 {
     sqlx::query_scalar!(
-        r#"SELECT storage_key FROM listing_media WHERE listing_id = $1"#,
+        r#"
+        SELECT key AS "key!"
+        FROM listing_media CROSS JOIN unnest(ARRAY[storage_key, card_storage_key]) AS key
+        WHERE listing_id = $1 AND key IS NOT NULL
+        "#,
         listing_id
     )
     .fetch_all(executor)

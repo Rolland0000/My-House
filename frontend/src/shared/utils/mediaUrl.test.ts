@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDisplayableMediaUrl, isRemoteMediaUrl } from "./mediaUrl";
+import { cardImageUrl, isDisplayableMediaUrl, isRemoteMediaUrl } from "./mediaUrl";
 
 describe("isRemoteMediaUrl", () => {
   it("accepts http and https URLs", () => {
@@ -53,5 +53,21 @@ describe("isDisplayableMediaUrl", () => {
 
   it("rejects a protocol-relative URL", () => {
     expect(isDisplayableMediaUrl("//evil.example.com/a.jpg")).toBe(false);
+  });
+});
+
+describe("cardImageUrl", () => {
+  it("prefers the card version", () => {
+    expect(cardImageUrl("/media/card.webp", "/media/full.webp")).toBe("/media/card.webp");
+  });
+
+  it("falls back to the original when the card version is missing or unsafe", () => {
+    expect(cardImageUrl(null, "/media/full.webp")).toBe("/media/full.webp");
+    expect(cardImageUrl("javascript:alert(1)", "/media/full.webp")).toBe("/media/full.webp");
+  });
+
+  it("returns null when neither is displayable", () => {
+    expect(cardImageUrl(undefined, null)).toBeNull();
+    expect(cardImageUrl(null, "data:image/png;base64,AA")).toBeNull();
   });
 });

@@ -3,8 +3,9 @@ import { cn } from "../utils/cn";
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "danger-outline";
 type ButtonSize = "sm" | "md";
 
+// 44 px touch target below `lg`; desktop keeps the compact sizes.
 const baseClasses =
-  "inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors duration-120 ease-out " +
+  "inline-flex items-center justify-center gap-2 rounded-sm max-lg:min-h-11 font-semibold transition-colors duration-120 ease-out " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 

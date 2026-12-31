@@ -58,7 +58,7 @@ function RevokeOwnerAction({ user }: RevokeOwnerActionProps) {
           </>
         }
       >
-        <p className="mb-2 font-bold break-words text-ink-900">{user.email}</p>
+        <p className="selectable mb-2 font-bold break-words text-ink-900">{user.email}</p>
         <p className="text-sm text-text">{t("users.revokeText")}</p>
         {revoke.isError && (
           <Alert variant="error" className="mt-4">

@@ -1,9 +1,11 @@
 import { Link, Outlet } from "react-router";
 import { Card } from "../../shared/components";
 import { useSuspendedRedirect } from "./useSuspendedRedirect";
+import { useTouchContextMenuGuard } from "./useTouchContextMenuGuard";
 
 export function AuthLayout() {
   useSuspendedRedirect();
+  useTouchContextMenuGuard();
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">

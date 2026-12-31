@@ -66,7 +66,14 @@
       "text": "Ces espaces arrivent. En attendant, parlez-nous de votre activité.",
       "link": "Nous écrire"
     },
-    "mySpace": "Mon espace"
+    "mySpace": "Mon espace",
+    "tabs": {
+      "home": "Accueil",
+      "search": "Rechercher",
+      "publish": "Publier",
+      "myProperties": "Mes biens",
+      "account": "Compte"
+    }
   },
   "upcoming": {
     "badge": "Bientôt",
@@ -158,5 +165,25 @@
     "required": "Ce champ est obligatoire.",
     "maxLength": "{{max}} caractères maximum.",
     "phone": "Saisissez un numéro camerounais : +237 puis 9 chiffres commençant par 2 ou 6."
+  },
+  "pwa": {
+    "offline": {
+      "title": "Pas de connexion",
+      "text": "My House a besoin d'Internet pour vous montrer les annonces. Vérifiez votre connexion, puis réessayez."
+    },
+    "install": {
+      "action": "Installer l'application",
+      "iosTitle": "Installer My House",
+      "iosStep1": "Touchez le bouton Partager de votre navigateur.",
+      "iosStep2": "Choisissez « Sur l'écran d'accueil ».",
+      "iosStep3": "Ouvrez My House depuis son icône. Vous vous connecterez une fois de plus dans l'application.",
+      "menuStep1": "Ouvrez le menu de votre navigateur.",
+      "menuStep2": "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
+      "menuStep3": "Ouvrez My House depuis son icône sur votre écran d'accueil."
+    },
+    "update": {
+      "available": "Une nouvelle version de My House est disponible.",
+      "action": "Mettre à jour"
+    }
   }
 }

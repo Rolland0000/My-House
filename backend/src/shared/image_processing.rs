@@ -71,29 +71,44 @@ pub fn check_image_dimensions(bytes: &[u8], validated: &ValidatedFile) -> Result
     }
 }
 
-/// Decodes within the limits above, applies the EXIF rotation and re-encodes.
-/// WebP becomes JPEG (PNG if transparent): the `image` WebP encoder is
-/// lossless only and would inflate photos.
-pub async fn reencode_public_image(
+/// Stored listing photos and their card versions never exceed these sides.
+pub const LISTING_PHOTO_MAX_SIDE_PX: u32 = 2048;
+pub const LISTING_CARD_MAX_SIDE_PX: u32 = 800;
+
+/// Decodes once and returns the stored photo and its card version, both
+/// re-encoded under a single permit.
+pub async fn reencode_listing_photo(
     bytes: Bytes,
     validated: &ValidatedFile,
-) -> Result<ReencodedImage, AppError> {
-    reencode_bounded(bytes, validated, None).await
+) -> Result<(ReencodedImage, ReencodedImage), AppError> {
+    run_bounded(validated, move |format| {
+        let photo = shrink_to_fit(decode(&bytes, format)?, LISTING_PHOTO_MAX_SIDE_PX);
+        let encoded_photo = encode(&photo, format)?;
+        let card = shrink_to_fit(photo, LISTING_CARD_MAX_SIDE_PX);
+        Ok((encoded_photo, encode(&card, format)?))
+    })
+    .await
 }
 
-/// Same as [`reencode_public_image`], shrunk to the avatar size.
+/// Re-encodes the avatar shrunk to [`AVATAR_MAX_SIDE_PX`].
 pub async fn reencode_avatar(
     bytes: Bytes,
     validated: &ValidatedFile,
 ) -> Result<ReencodedImage, AppError> {
-    reencode_bounded(bytes, validated, Some(AVATAR_MAX_SIDE_PX)).await
+    run_bounded(validated, move |format| {
+        encode(
+            &shrink_to_fit(decode(&bytes, format)?, AVATAR_MAX_SIDE_PX),
+            format,
+        )
+    })
+    .await
 }
 
-async fn reencode_bounded(
-    bytes: Bytes,
+/// Runs `job` on a blocking thread, at most [`MAX_CONCURRENT_REENCODES`] at once.
+async fn run_bounded<T: Send + 'static>(
     validated: &ValidatedFile,
-    max_side: Option<u32>,
-) -> Result<ReencodedImage, AppError> {
+    job: impl FnOnce(ImageFormat) -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
     let format = image_format(validated)?;
     // The semaphore is static and never closed, so acquiring cannot fail.
     let _permit = REENCODE_PERMITS
@@ -101,7 +116,7 @@ async fn reencode_bounded(
         .await
         .map_err(|_| AppError::Internal)?;
 
-    tokio::task::spawn_blocking(move || reencode(&bytes, format, max_side))
+    tokio::task::spawn_blocking(move || job(format))
         .await
         .map_err(|error| {
             tracing::error!(error = %error, "image re-encode task failed");
@@ -117,23 +132,21 @@ fn shrink_to_fit(image: DynamicImage, max_side: u32) -> DynamicImage {
     image.thumbnail(max_side, max_side)
 }
 
-fn reencode(
-    bytes: &[u8],
-    format: ImageFormat,
-    max_side: Option<u32>,
-) -> Result<ReencodedImage, AppError> {
+/// Decodes within the limits above and applies the EXIF rotation.
+fn decode(bytes: &[u8], format: ImageFormat) -> Result<DynamicImage, AppError> {
     let invalid = |_| AppError::InvalidFile;
     let mut decoder = reader(bytes, format).into_decoder().map_err(invalid)?;
     let orientation = decoder.orientation().map_err(invalid)?;
     let mut image = DynamicImage::from_decoder(decoder).map_err(invalid)?;
     image.apply_orientation(orientation);
-    if let Some(max_side) = max_side {
-        image = shrink_to_fit(image, max_side);
-    }
+    Ok(image)
+}
 
+/// Writes pixels only. WebP becomes JPEG (PNG if transparent): the `image`
+/// WebP encoder is lossless only and would inflate photos.
+fn encode(image: &DynamicImage, format: ImageFormat) -> Result<ReencodedImage, AppError> {
     let mut output = Vec::new();
-    let keep_png = format == ImageFormat::Png || image.has_alpha();
-    if keep_png {
+    if format == ImageFormat::Png || image.has_alpha() {
         image
             .write_to(&mut Cursor::new(&mut output), ImageFormat::Png)
             .map_err(encode_failed)?;
@@ -244,7 +257,7 @@ mod tests {
         let original = jpeg_with_exif(6);
         assert!(contains(&original, b"GPSLatitude"));
 
-        let output = reencode_public_image(Bytes::from(original), &JPEG)
+        let (output, _) = reencode_listing_photo(Bytes::from(original), &JPEG)
             .await
             .unwrap();
 
@@ -264,7 +277,7 @@ mod tests {
         let mut polyglot = jpeg_with_exif(1);
         polyglot.extend_from_slice(b"<html><script>alert(1)</script>");
 
-        let output = reencode_public_image(Bytes::from(polyglot), &JPEG)
+        let (output, _) = reencode_listing_photo(Bytes::from(polyglot), &JPEG)
             .await
             .unwrap();
 
@@ -279,7 +292,7 @@ mod tests {
             check_image_dimensions(&bomb, &PNG),
             Err(AppError::InvalidFile)
         ));
-        let reencoded = reencode_public_image(Bytes::from(bomb), &PNG).await;
+        let reencoded = reencode_listing_photo(Bytes::from(bomb), &PNG).await;
         assert!(matches!(reencoded, Err(AppError::InvalidFile)));
     }
 
@@ -295,6 +308,46 @@ mod tests {
             let shrunk = shrink_to_fit(image, 512);
             assert_eq!(shrunk.dimensions(), expected, "{original:?}");
         }
+    }
+
+    fn encoded_jpeg(width: u32, height: u32) -> Bytes {
+        let mut jpeg = Vec::new();
+        JpegEncoder::new_with_quality(&mut jpeg, 90)
+            .encode_image(&RgbImage::new(width, height))
+            .unwrap();
+        Bytes::from(jpeg)
+    }
+
+    #[tokio::test]
+    async fn a_listing_photo_and_its_card_are_bounded_without_enlarging() {
+        for (original, photo_side, card_side) in [
+            ((3000, 1500), (2048, 1024), (800, 400)),
+            ((1000, 2000), (1000, 2000), (400, 800)),
+            ((600, 400), (600, 400), (600, 400)),
+        ] {
+            let (photo, card) = reencode_listing_photo(encoded_jpeg(original.0, original.1), &JPEG)
+                .await
+                .unwrap();
+            let dimensions = |image: &ReencodedImage| {
+                image::load_from_memory(&image.bytes).unwrap().dimensions()
+            };
+            assert_eq!(dimensions(&photo), photo_side, "{original:?}");
+            assert_eq!(dimensions(&card), card_side, "{original:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_png_listing_photo_keeps_png_for_both_versions() {
+        let mut png = Vec::new();
+        DynamicImage::new_rgba8(1000, 500)
+            .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+            .unwrap();
+
+        let (photo, card) = reencode_listing_photo(Bytes::from(png), &PNG)
+            .await
+            .unwrap();
+
+        assert_eq!((photo.extension, card.extension), ("png", "png"));
     }
 
     #[test]

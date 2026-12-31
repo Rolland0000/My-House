@@ -146,6 +146,8 @@ pub struct OwnerDetailDto {
 pub struct ListingMediaDto {
     pub id: Uuid,
     pub url: String,
+    /// At most 800 px on its longest side; `null` on older photos, which show `url`.
+    pub card_url: Option<String>,
     pub is_cover: bool,
     pub position: i16,
 }
@@ -168,6 +170,8 @@ pub struct ListingSummaryDto {
     pub bedrooms: Option<i32>,
     pub amenities: Vec<ListingAmenity>,
     pub cover_photo_url: Option<String>,
+    /// Card version of the cover; `null` on older photos, which show `cover_photo_url`.
+    pub cover_card_url: Option<String>,
     /// ISO 8601 UTC, or `null` for a draft. Never `null` in the public feed.
     pub published_at: Option<String>,
     pub owner: OwnerSummaryDto,
@@ -187,6 +191,7 @@ impl From<ListingSummaryRow> for ListingSummaryDto {
             bedrooms: row.bedrooms,
             amenities: row.amenities,
             cover_photo_url: row.cover_photo_url,
+            cover_card_url: row.cover_card_url,
             published_at: row.published_at,
             owner: OwnerSummaryDto {
                 id: row.owner_id,
@@ -232,6 +237,7 @@ impl From<ListingMediaRow> for ListingMediaDto {
         Self {
             id: row.id,
             url: row.url,
+            card_url: row.card_url,
             is_cover: row.is_cover,
             position: row.position,
         }
@@ -428,6 +434,7 @@ mod tests {
             bedrooms: Some(1),
             amenities: vec![ListingAmenity::Furnished],
             cover_photo_url: None,
+            cover_card_url: None,
             published_at,
             owner_id: Uuid::from_u128(2),
             owner_first_name: None,

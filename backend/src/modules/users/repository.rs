@@ -268,8 +268,6 @@ pub async fn admin_exists(pool: &PgPool) -> Result<bool, AppError> {
         .map_err(|error| AppError::Database(error.to_string()))
 }
 
-/// Storage keys of every listing photo owned by `user_id`, read from
-/// `listing_media.storage_key` rather than reconstructed from `url`.
 /// Locks the account row and its listings for the caller's transaction and
 /// returns the avatar URL (`None` when the account is gone). A concurrent
 /// upload waits on these locks, then fails and deletes its own file.
@@ -299,6 +297,8 @@ pub async fn lock_account_for_deletion(
     Ok(Some(avatar_url))
 }
 
+/// Storage keys of every listing photo owned by `user_id`, card versions
+/// included, read from `listing_media` rather than reconstructed from URLs.
 pub async fn list_listing_media_keys_for_owner<'e, E>(
     executor: E,
     user_id: Uuid,
@@ -308,10 +308,11 @@ where
 {
     sqlx::query_scalar!(
         r#"
-        SELECT lm.storage_key
+        SELECT key AS "key!"
         FROM listing_media lm
         JOIN listings l ON l.id = lm.listing_id
-        WHERE l.owner_id = $1
+        CROSS JOIN unnest(ARRAY[lm.storage_key, lm.card_storage_key]) AS key
+        WHERE l.owner_id = $1 AND key IS NOT NULL
         "#,
         user_id
     )

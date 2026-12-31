@@ -10,9 +10,11 @@ use uuid::Uuid;
 
 use super::types::{ListingId, OwnerRequestId, UserId};
 
-/// Builds a key under the public `listings/{listing_id}/{uuid}.{ext}` prefix.
-pub fn listing_media_key(listing_id: ListingId, ext: &str) -> String {
-    format!("listings/{listing_id}/{}.{ext}", Uuid::new_v4())
+/// Builds a photo key under the public `listings/{listing_id}/{uuid}.{ext}`
+/// prefix and its card key `listings/{listing_id}/{uuid}_card.{ext}`.
+pub fn listing_media_keys(listing_id: ListingId, ext: &str) -> (String, String) {
+    let stem = format!("listings/{listing_id}/{}", Uuid::new_v4());
+    (format!("{stem}.{ext}"), format!("{stem}_card.{ext}"))
 }
 
 /// Builds a key under the public `avatars/{user_id}/{uuid}.{ext}` prefix.
@@ -76,10 +78,11 @@ mod tests {
     }
 
     #[test]
-    fn listing_media_key_has_expected_shape() {
+    fn listing_media_keys_pair_a_photo_with_its_card() {
         let listing_id = ListingId::generate();
-        let key = listing_media_key(listing_id, "jpg");
-        assert_key_shape(&key, "listings", &listing_id.to_string(), "jpg");
+        let (photo, card) = listing_media_keys(listing_id, "jpg");
+        assert_key_shape(&photo, "listings", &listing_id.to_string(), "jpg");
+        assert_eq!(card, photo.replace(".jpg", "_card.jpg"));
     }
 
     #[test]
@@ -133,7 +136,7 @@ mod tests {
         let user_id = UserId::generate();
         let url = format!(
             "http://localhost/media/{}",
-            listing_media_key(ListingId::generate(), "jpg")
+            listing_media_keys(ListingId::generate(), "jpg").0
         );
 
         assert_eq!(avatar_key_from_url(&url, user_id), None);
@@ -149,8 +152,8 @@ mod tests {
     #[test]
     fn generated_keys_are_unique_across_calls() {
         let listing_id = ListingId::generate();
-        let a = listing_media_key(listing_id, "jpg");
-        let b = listing_media_key(listing_id, "jpg");
+        let a = listing_media_keys(listing_id, "jpg").0;
+        let b = listing_media_keys(listing_id, "jpg").0;
         assert_ne!(a, b, "each call must generate a fresh server-side filename");
     }
 

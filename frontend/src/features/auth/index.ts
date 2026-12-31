@@ -12,6 +12,7 @@ export { useLeaveSession } from "./hooks/useLeaveSession";
 export { useAdminLogin } from "./hooks/useAdminLogin";
 export { useOtpRequest } from "./hooks/useOtpRequest";
 export { useOtpVerify } from "./hooks/useOtpVerify";
+export { useResumePendingSignIn } from "./hooks/useResumePendingSignIn";
 export { useRegister } from "./hooks/useRegister";
 
 export {

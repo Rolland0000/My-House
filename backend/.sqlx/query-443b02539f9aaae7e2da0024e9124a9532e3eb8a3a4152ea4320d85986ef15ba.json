@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        UPDATE listing_media SET is_cover = TRUE\n        WHERE id = $1\n        RETURNING id, url, is_cover, position\n        ",
+  "query": "\n        INSERT INTO listing_media\n            (id, listing_id, storage_key, url, card_storage_key, card_url, is_cover, position)\n        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\n        RETURNING id, url, card_url, is_cover, position\n        ",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "card_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "card_url"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "is_cover",
         "type_info": "Bool",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "position",
         "type_info": "Int2",
         "origin": {
@@ -50,15 +61,23 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Uuid",
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Text",
+        "Bool",
+        "Int2"
       ]
     },
     "nullable": [
       false,
       false,
+      true,
       false,
       false
     ]
   },
-  "hash": "474a1ecc3e1acbd3b8a44fe02f08763fc0ef40fbfa877e473a6f9d53c31b6a84"
+  "hash": "443b02539f9aaae7e2da0024e9124a9532e3eb8a3a4152ea4320d85986ef15ba"
 }

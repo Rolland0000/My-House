@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, url, is_cover, position,\n            (EXTRACT(EPOCH FROM created_at) * 1000000)::bigint AS \"created_at_micros!\"\n        FROM listing_media\n        WHERE listing_id = $1\n        ",
+  "query": "\n        SELECT id, url, card_url, is_cover, position,\n            (EXTRACT(EPOCH FROM created_at) * 1000000)::bigint AS \"created_at_micros!\"\n        FROM listing_media\n        WHERE listing_id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "card_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "card_url"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "is_cover",
         "type_info": "Bool",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "position",
         "type_info": "Int2",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "created_at_micros!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -62,10 +73,11 @@
     "nullable": [
       false,
       false,
+      true,
       false,
       false,
       null
     ]
   },
-  "hash": "8013cd2401523ff62a2b4e287f9cfdccb0910d300e42fef94189b03f83517f34"
+  "hash": "2775ee3b875b498356f08b368d98046769557b756a47819fde0750b7f90e02ac"
 }
