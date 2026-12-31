@@ -49,7 +49,8 @@ pub async fn get_me(
     request_body = UpdateMeDto,
     responses(
         (status = 200, description = "Profile updated", body = UserResponse),
-        (status = 400, description = "Missing or oversized first_name, last_name or phone"),
+        (status = 400, description = "Missing `phone`, or missing or oversized first_name or last_name"),
+        (status = 422, description = "`phone` is blank or not a Cameroon number (`VALIDATION_FAILED`)"),
         (status = 401, description = "Missing or invalid access token"),
         (status = 404, description = "User not found"),
     )
@@ -99,10 +100,8 @@ pub async fn upload_avatar(
     }))
 }
 
-/// Deletes the caller's own account only — `user_id` comes from the access
-/// token, never from a path or body parameter. The refresh cookie is cleared
-/// unconditionally: the account row (and its refresh tokens, via cascade) is
-/// already gone by the time this runs.
+/// Deletes the caller's own account, identified by the access token alone.
+/// Its refresh tokens go with the account row, and the cookie is expired.
 #[utoipa::path(
     delete,
     path = "/users/me",
@@ -110,6 +109,7 @@ pub async fn upload_avatar(
     responses(
         (status = 200, description = "Account deleted; session cookie cleared"),
         (status = 401, description = "Missing or invalid access token"),
+        (status = 403, description = "Caller is an admin (`ADMIN_ACCOUNT_PROTECTED`)"),
         (status = 404, description = "User not found"),
     )
 )]
@@ -121,13 +121,15 @@ pub async fn delete_me(
     service::delete_account(
         state.db(),
         state.storage().as_ref(),
-        state.cache().is_active_status().as_ref(),
+        state.cache().account_status().as_ref(),
         user.user_id,
     )
     .await?;
 
-    let cookie_domain = state.config().auth.cookie_domain.clone();
-    Ok(jar.remove(clear_refresh_cookie(cookie_domain)))
+    // The cookie's path keeps it off this request, and `remove` skips absent cookies.
+    let mut expired = clear_refresh_cookie(state.config().auth.cookie_domain.clone());
+    expired.make_removal();
+    Ok(jar.add(expired))
 }
 
 #[utoipa::path(
@@ -172,10 +174,10 @@ pub async fn delete_user(
 ) -> Result<StatusCode, AppError> {
     user.require_role(&[Role::Admin])?;
 
-    service::delete_for_admin(
+    service::delete_account(
         state.db(),
         state.storage().as_ref(),
-        state.cache().is_active_status().as_ref(),
+        state.cache().account_status().as_ref(),
         id,
     )
     .await?;
@@ -209,7 +211,7 @@ pub async fn update_user_state(
 
     let updated = service::set_active_for_admin(
         state.db(),
-        state.cache().is_active_status().as_ref(),
+        state.cache().account_status().as_ref(),
         user.user_id,
         id,
         payload,
@@ -263,6 +265,12 @@ pub async fn revoke_owner(
 ) -> Result<Json<AdminUserResponse>, AppError> {
     user.require_role(&[Role::Admin])?;
 
-    let updated = service::revoke_owner_for_admin(state.db(), user.user_id, id).await?;
+    let updated = service::revoke_owner_for_admin(
+        state.db(),
+        state.cache().account_status().as_ref(),
+        user.user_id,
+        id,
+    )
+    .await?;
     Ok(Json(AdminUserResponse { data: updated }))
 }

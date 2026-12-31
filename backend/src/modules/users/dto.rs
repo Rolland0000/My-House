@@ -133,7 +133,7 @@ mod tests {
             role: Role::Seeker,
             first_name: Some("Ada".to_string()),
             last_name: Some("Lovelace".to_string()),
-            phone: Some("+33600000000".to_string()),
+            phone: Some("+237600000000".to_string()),
             avatar_url: None,
             is_active: true,
             created_at: "2026-08-30T10:00:00Z".to_string(),
@@ -154,13 +154,13 @@ mod tests {
 
     #[test]
     fn missing_last_name_fails_deserialization() {
-        let json = r#"{"phone":"+33600000000"}"#;
+        let json = r#"{"phone":"+237600000000"}"#;
         assert!(serde_json::from_str::<UpdateMeDto>(json).is_err());
     }
 
     #[test]
     fn absent_first_name_is_none() {
-        let json = r#"{"last_name":"Lovelace","phone":"+33600000000"}"#;
+        let json = r#"{"last_name":"Lovelace","phone":"+237600000000"}"#;
         let dto: UpdateMeDto = serde_json::from_str(json).unwrap();
         assert!(dto.first_name.is_none());
     }
@@ -169,11 +169,11 @@ mod tests {
     /// parses fine and simply has nowhere to write them.
     #[test]
     fn email_and_role_in_body_are_ignored() {
-        let json = r#"{"last_name":"Lovelace","phone":"+33600000000",
+        let json = r#"{"last_name":"Lovelace","phone":"+237600000000",
                        "email":"attacker@example.com","role":"admin"}"#;
         let dto: UpdateMeDto = serde_json::from_str(json).unwrap();
         assert_eq!(dto.last_name, "Lovelace");
-        assert_eq!(dto.phone, "+33600000000");
+        assert_eq!(dto.phone, "+237600000000");
     }
 
     #[test]
@@ -184,7 +184,7 @@ mod tests {
         assert_eq!(dto.role, Role::Seeker);
         assert_eq!(dto.first_name.as_deref(), Some("Ada"));
         assert_eq!(dto.last_name.as_deref(), Some("Lovelace"));
-        assert_eq!(dto.phone.as_deref(), Some("+33600000000"));
+        assert_eq!(dto.phone.as_deref(), Some("+237600000000"));
         assert_eq!(dto.avatar_url, None);
         assert!(dto.is_active);
         assert_eq!(dto.created_at, "2026-08-30T10:00:00Z");

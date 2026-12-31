@@ -6,11 +6,11 @@ use uuid::Uuid;
 
 use lettre::Address;
 
-use crate::infra::cache::AppCacheProvider;
+use crate::infra::cache::{count_email_send, AppCacheProvider};
 use crate::infra::mailer::Mailer;
 use crate::modules::notifications;
 use crate::shared::errors::AppError;
-use crate::shared::types::RevealWindow;
+use crate::shared::types::{AttemptWindow, ClientIp, EmailFlow, RevealWindow};
 use crate::shared::validation::required_name;
 
 use super::dto::ContactDto;
@@ -112,18 +112,33 @@ fn validate_message<'a>(input: &ContactMessageInput<'a>) -> Result<ValidMessage<
 
 /// Validates a Contact-page message and mails it to the fixed admin recipient.
 ///
-/// One message per sender address per rate-limit window, on top of the
-/// per-IP limit. Delivery is best-effort, like every other email.
+/// One message per sender address per rate-limit window, and a few per
+/// client. Delivery is best-effort, like every other email.
 pub async fn send_contact_message(
     rate_limit_cache: &dyn AppCacheProvider<String, ()>,
+    email_sends: &dyn AppCacheProvider<(EmailFlow, ClientIp), Arc<AttemptWindow>>,
     mailer: &Mailer,
     admin_email: &str,
+    client_ip: ClientIp,
+    max_per_client: u32,
     input: ContactMessageInput<'_>,
 ) -> Result<(), AppError> {
     let valid = validate_message(&input)?;
 
     let key = format!("contact_message:{}", valid.email.to_lowercase());
     if rate_limit_cache.get(&key).await.is_some() {
+        return Err(AppError::RateLimited);
+    }
+    if count_email_send(
+        email_sends,
+        EmailFlow::ContactMessage,
+        client_ip,
+        max_per_client,
+    )
+    .await
+    .is_err()
+    {
+        tracing::warn!(client_ip = %client_ip.0, "contact: per-client message cap reached");
         return Err(AppError::RateLimited);
     }
     rate_limit_cache.insert(key, ()).await;

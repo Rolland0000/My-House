@@ -15,6 +15,7 @@ import { ApiError } from "../../../shared/api/client";
 import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../../shared/api/constants";
 import { formatInitials } from "../../../shared/utils/format";
+import { normalizePhone, PHONE_PLACEHOLDER } from "../../../shared/utils/phone";
 import type { Profile } from "../api";
 import { useProfile } from "../hooks/useProfile";
 import {
@@ -47,6 +48,7 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
   function fieldErrorText(field: keyof FieldErrors): string | undefined {
     const error = fieldErrors[field];
     if (!error) return undefined;
+    if (error === "invalidPhone") return t("common:validation.phone");
     return error === "required"
       ? t("common:validation.required")
       : t("common:validation.maxLength", { max: maxLengthOf(field) });
@@ -62,7 +64,7 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
       {
         first_name: firstName.trim() || null,
         last_name: lastName.trim(),
-        phone: phone.trim(),
+        phone: normalizePhone(phone),
       },
       {
         onSuccess: () => showToast(t("updated"), { variant: "success" }),
@@ -111,7 +113,7 @@ function ProfileFields({ profile }: ProfileFieldsProps) {
       <FormField label={t("phone")} required error={fieldErrorText("phone")}>
         <Input
           type="tel"
-          placeholder="+225 07 00 00 00 00"
+          placeholder={PHONE_PLACEHOLDER}
           value={phone}
           maxLength={MAX_PHONE_LENGTH}
           onChange={(event) => setPhone(event.target.value)}
@@ -156,7 +158,7 @@ function ProfileForm() {
             />
             <ProfileFields profile={data} />
             <OwnerRequestStatusBlock role={data.role} />
-            <DeleteAccountSection isOwner={data.role === "owner"} />
+            {data.role !== "admin" && <DeleteAccountSection isOwner={data.role === "owner"} />}
           </div>
         )}
       </Card>

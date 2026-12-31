@@ -5,7 +5,7 @@
   "firstName": "First name",
   "lastName": "Last name",
   "email": "Email",
-  "emailHint": "Email is how you sign in — changing it starts a new verification.",
+  "emailHint": "Email is how you sign in. It can't be changed here.",
   "phone": "Phone",
   "save": "Save changes",
   "updated": "Profile updated.",
@@ -24,6 +24,7 @@
     "errors": {
       "format": "Unsupported format. Choose a JPEG, PNG, or WebP image.",
       "size": "Image too large. Maximum size is {{max}} MB.",
+      "rejected": "This image can't be used. Choose a valid JPEG, PNG, or WebP image of at most {{pixels}} × {{pixels}} pixels.",
       "unreadable": "Unreadable file. Choose another image.",
       "generic": "Upload failed. Please try again."
     }

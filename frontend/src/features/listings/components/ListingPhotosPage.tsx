@@ -5,7 +5,11 @@ import { Trans, useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { Alert, Button, FileDropzone, Spinner, useToast } from "../../../shared/components";
 import { isNotFound } from "../../../shared/api/client";
-import { ACCEPTED_IMAGE_TYPES, MAX_PHOTOS_PER_LISTING } from "../../../shared/api/constants";
+import {
+  ACCEPTED_IMAGE_TYPES,
+  MAX_IMAGE_DIMENSION_PX,
+  MAX_PHOTOS_PER_LISTING,
+} from "../../../shared/api/constants";
 import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
 import { useProfile } from "../../profile";
 import { useListing } from "../hooks/useListings";
@@ -48,7 +52,11 @@ interface SelectionNotice {
 }
 
 /** Values the photo problem messages interpolate. */
-const PROBLEM_VALUES = { size: MAX_IMAGE_SIZE_MB, max: MAX_PHOTOS_PER_LISTING };
+const PROBLEM_VALUES = {
+  size: MAX_IMAGE_SIZE_MB,
+  max: MAX_PHOTOS_PER_LISTING,
+  pixels: MAX_IMAGE_DIMENSION_PX,
+};
 
 interface MoveAnnouncement {
   id: number;

@@ -25,7 +25,9 @@ pub fn build_refresh_cookie(
 
 pub fn clear_refresh_cookie(cookie_domain: String) -> Cookie<'static> {
     Cookie::build(REFRESH_TOKEN_COOKIE)
+        .http_only(true)
         .secure(true)
+        .same_site(SameSite::Strict)
         .domain(cookie_domain)
         .path(REFRESH_TOKEN_PATH)
         .build()

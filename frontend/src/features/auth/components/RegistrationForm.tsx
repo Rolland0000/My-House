@@ -5,6 +5,7 @@ import { Alert, Button, FormField, Input } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
 import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../../shared/api/constants";
+import { isCameroonPhone, normalizePhone, PHONE_PLACEHOLDER } from "../../../shared/utils/phone";
 import { useRegister } from "../hooks/useRegister";
 
 interface RegistrationFormProps {
@@ -14,10 +15,10 @@ interface RegistrationFormProps {
   onAccountExists: () => void;
 }
 
-/** Fields left empty; the message is looked up when rendering, so it follows the language. */
+/** Fields that failed their check; the message is looked up when rendering, so it follows the language. */
 interface FieldErrors {
   lastName?: true;
-  phone?: true;
+  phone?: "required" | "phone";
 }
 
 function RegistrationForm({
@@ -40,7 +41,8 @@ function RegistrationForm({
     event.preventDefault();
     const errors: FieldErrors = {};
     if (!lastName.trim()) errors.lastName = true;
-    if (!phone.trim()) errors.phone = true;
+    if (!phone.trim()) errors.phone = "required";
+    else if (!isCameroonPhone(phone)) errors.phone = "phone";
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -49,7 +51,7 @@ function RegistrationForm({
         registration_ticket: registrationTicket,
         first_name: firstName.trim() || null,
         last_name: lastName.trim(),
-        phone: phone.trim(),
+        phone: normalizePhone(phone),
       },
       { onSuccess: onRegistered }
     );
@@ -92,11 +94,11 @@ function RegistrationForm({
       <FormField
         label={t("register.phone")}
         required
-        error={fieldErrors.phone && t("common:validation.required")}
+        error={fieldErrors.phone && t(`common:validation.${fieldErrors.phone}`)}
       >
         <Input
           type="tel"
-          placeholder="+225 07 00 00 00 00"
+          placeholder={PHONE_PLACEHOLDER}
           value={phone}
           maxLength={MAX_PHONE_LENGTH}
           onChange={(event) => setPhone(event.target.value)}

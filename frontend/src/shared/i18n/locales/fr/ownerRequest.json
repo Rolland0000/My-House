@@ -76,7 +76,7 @@
     },
     "submitErrors": {
       "alreadyPending": "Vous avez déjà une demande en attente.",
-      "invalidDocument": "Choisissez exactement deux photos (recto et verso) ou un seul PDF.",
+      "invalidDocument": "Documents refusés. Envoyez un seul PDF, ou deux photos (recto et verso) en JPEG, PNG ou WebP de {{pixels}} × {{pixels}} pixels maximum.",
       "tooLarge": "Un document dépasse la taille maximale autorisée.",
       "invalidFile": "Format de document non pris en charge.",
       "badRequest": "Certains champs sont manquants ou non valides.",

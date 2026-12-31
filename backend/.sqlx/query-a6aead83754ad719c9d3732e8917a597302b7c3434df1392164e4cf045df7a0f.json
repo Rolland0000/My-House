@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            orq.id,\n            u.email,\n            u.first_name,\n            u.last_name,\n            orq.phone,\n            orq.secondary_phone,\n            orq.identity_data AS \"identity_data: sqlx::types::Json<ValidatedIdentityData>\",\n            orq.identity_documents,\n            orq.status AS \"status: OwnerRequestStatus\",\n            to_char(orq.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"created_at!\",\n            to_char(orq.reviewed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"reviewed_at\",\n            orq.admin_note\n        FROM owner_requests orq\n        JOIN users u ON u.id = orq.user_id\n        WHERE orq.id = $1\n        ",
+  "query": "\n        SELECT\n            orq.id,\n            orq.user_id,\n            u.email,\n            u.first_name,\n            u.last_name,\n            orq.phone,\n            orq.secondary_phone,\n            orq.identity_data AS \"identity_data: sqlx::types::Json<ValidatedIdentityData>\",\n            orq.identity_documents,\n            orq.status AS \"status: OwnerRequestStatus\",\n            to_char(orq.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"created_at!\",\n            to_char(orq.reviewed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS \"reviewed_at\",\n            orq.admin_note\n        FROM owner_requests orq\n        JOIN users u ON u.id = orq.user_id\n        WHERE orq.id = $1\n        ",
   "describe": {
     "columns": [
       {
@@ -16,6 +16,17 @@
       },
       {
         "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "owner_requests",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
         "name": "email",
         "type_info": "Varchar",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "first_name",
         "type_info": "Varchar",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "last_name",
         "type_info": "Varchar",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "phone",
         "type_info": "Varchar",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "secondary_phone",
         "type_info": "Varchar",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "identity_data: sqlx::types::Json<ValidatedIdentityData>",
         "type_info": "Jsonb",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "identity_documents",
         "type_info": "Jsonb",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "status: OwnerRequestStatus",
         "type_info": {
           "Custom": {
@@ -114,19 +125,19 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "created_at!",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "reviewed_at",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "admin_note",
         "type_info": "Text",
         "origin": {
@@ -145,6 +156,7 @@
     "nullable": [
       false,
       false,
+      false,
       true,
       true,
       false,
@@ -157,5 +169,5 @@
       true
     ]
   },
-  "hash": "18b7466f85fea3f3bf14fecf8ad3221a3d43f970e42af4da859aa1a00f797ae6"
+  "hash": "a6aead83754ad719c9d3732e8917a597302b7c3434df1392164e4cf045df7a0f"
 }

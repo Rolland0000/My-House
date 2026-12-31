@@ -156,6 +156,7 @@
   },
   "validation": {
     "required": "This field is required.",
-    "maxLength": "{{max}} characters maximum."
+    "maxLength": "{{max}} characters maximum.",
+    "phone": "Enter a Cameroon number: +237 then 9 digits starting with 2 or 6."
   }
 }

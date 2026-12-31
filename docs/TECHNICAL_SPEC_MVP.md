@@ -158,7 +158,7 @@ backend/
         ├── mod.rs
         ├── errors.rs                  # AppError → réponse HTTP structurée
         ├── pagination.rs              # PaginatedResponse<T>
-        ├── extractors.rs              # AuthUser, MaybeAuthUser (revérifient is_active), AppJson, AppQuery, AppPath
+        ├── extractors.rs              # AuthUser, MaybeAuthUser (relisent is_active et role), AppJson, AppQuery, AppPath
         ├── rbac.rs                    # Contrôle de rôle (seeker/owner/admin), appelé dans les handlers
         ├── types.rs                   # NewType wrappers (UserId, ListingId...), valeurs de cache (AuthChallenge, RevealWindow)
         ├── validation.rs              # Règles de champs (400 ou 422 FieldErrors), normalize_email, place_filter, keyword_filter
@@ -728,7 +728,9 @@ owner-requests/{request_id}/{uuid}.{ext}  — privé, jamais exposé en statique
 
 `shared::file_validation` contrôle les magic bytes (crate `infer`) et la taille. `shared::storage_key` est le seul endroit qui construit une clé : il impose le préfixe public ou privé et génère le nom de fichier (UUID). `media::service` ne gère que les photos de listing, et reste le seul module qui écrit dans `listing_media`.
 
-Les photos de biens et les avatars passent ensuite par `shared::image_processing`, qui les décode puis les ré-encode avant l'envoi au storage. Le fichier stocké ne contient que les pixels : aucune métadonnée (la position GPS de l'EXIF comprise) ni contenu ajouté à l'image. La rotation EXIF est appliquée aux pixels. JPEG reste JPEG (qualité 85) et PNG reste PNG ; WebP devient JPEG, ou PNG s'il a de la transparence. Une image de plus de 8000 px de côté, ou dont le décodage demanderait plus de 256 MiB, reçoit `422 INVALID_FILE`. Deux ré-encodages tournent au plus en même temps. Les pièces d'identité gardent leurs octets d'origine : seules les dimensions lues dans l'en-tête sont contrôlées.
+Les photos de biens et les avatars passent ensuite par `shared::image_processing`, qui les décode puis les ré-encode avant l'envoi au storage. Le fichier stocké ne contient que les pixels : aucune métadonnée (la position GPS de l'EXIF comprise) ni contenu ajouté à l'image. La rotation EXIF est appliquée aux pixels. JPEG reste JPEG (qualité 85) et PNG reste PNG ; WebP devient JPEG, ou PNG s'il a de la transparence. Un avatar dont un côté dépasse 512 px est réduit pour tenir dans 512×512, proportions conservées ; une image plus petite n'est pas agrandie. Une image de plus de 8000 px de côté, ou dont le décodage demanderait plus de 256 MiB, reçoit `422 INVALID_FILE`. Deux ré-encodages tournent au plus en même temps. Les pièces d'identité gardent leurs octets d'origine : seules les dimensions lues dans l'en-tête sont contrôlées.
+
+Après la suppression d'un fichier, `LocalFsStorage` retire les répertoires devenus vides, sans jamais retirer la racine du storage.
 
 L'ordre des écritures protège la base contre une URL morte. L'avatar est écrit, puis `users.avatar_url` est remplacée sous verrou de la ligne, qui rend l'ancienne URL, puis l'ancien fichier est supprimé en best-effort. Si le compte n'existe plus, le fichier qui vient d'être écrit est supprimé. Pour une demande owner, toutes les pièces sont validées en mémoire, puis envoyées au storage, puis la ligne `owner_requests` est insérée ; un échec à l'une des deux dernières étapes supprime les pièces déjà envoyées.
 
@@ -811,7 +813,9 @@ Vue bout-en-bout du chemin d'une notification, de l'événement déclencheur jus
 
 Le serveur coupe une connexion qui n'a pas fini d'envoyer ses en-têtes en 30 s. Un corps qui n'envoie plus rien pendant 30 s reçoit `400`. Devant le backend, nginx refuse un corps de plus de 11 Mo avec une page `413` hors enveloppe (cf. §7.3).
 
-Les noms, les téléphones et la note admin refusent tout caractère de contrôle avec `400 BAD_REQUEST`. La note accepte seulement le retour à la ligne et la tabulation.
+Les noms et la note admin refusent tout caractère de contrôle avec `400 BAD_REQUEST`. La note accepte seulement le retour à la ligne et la tabulation.
+
+Les téléphones (`phone`, `secondary_phone`) sont limités au Cameroun. Le serveur retire tous les espaces, exige `+237` suivi de 9 chiffres commençant par 2 ou 6, et enregistre la valeur sans espaces. Sinon : `422 VALIDATION_FAILED` sur le champ concerné. Un `secondary_phone` absent ou vide est accepté.
 
 ---
 
@@ -860,6 +864,8 @@ Les noms, les téléphones et la note admin refusent tout caractère de contrôl
 L'adresse est normalisée avant tout traitement : espaces retirés, minuscules, ASCII seulement, 254 caractères au plus. `/auth/otp/verify` refuse une adresse invalide avec `401 OTP_INVALID`.
 
 Entre deux demandes pour la même adresse, le délai vaut `OTP_RATE_LIMIT_SECONDS`. Il double pour chaque code dont les `OTP_MAX_ATTEMPTS` essais ont été consommés, jusqu'à 5 minutes. Le compteur d'essais est gardé 24 h par adresse et repart à zéro au premier code correct. Un essai est compté avant la comparaison du code, donc des essais concurrents ne dépassent pas le budget.
+
+Une IP cliente (IPv6 comptée par /64) peut demander au plus `OTP_REQUESTS_PER_IP_PER_HOUR` codes (20 par défaut) par fenêtre fixe d'une heure, toutes adresses confondues. Au-delà, la réponse est `429 OTP_RATE_LIMITED` avec `Retry-After`, et rien n'est envoyé ni écrit en cache. Ce décompte passe avant la lecture du compte, donc la réponse est la même pour toute adresse. Pour l'adresse de l'admin, le code est généré et gardé comme pour une autre adresse, avec les mêmes délais et le même compteur d'essais, mais il n'est jamais envoyé, et `/auth/otp/verify` répond toujours `401 OTP_INVALID` pour un admin.
 
 **`POST /auth/otp/verify`**
 
@@ -915,8 +921,8 @@ vérifié. Obligations par rôle sur les champs de profil :
 | `admin` | nullable | nullable | facultatif |
 
 Invariant garanti en base par la contrainte `users_profile_complete_for_non_admin`
-(migration `20260830120000`), et bornes `MAX_NAME_LENGTH = 100` /
-`MAX_PHONE_LENGTH = 30`.
+(migration `20260830120000`), borne `MAX_NAME_LENGTH = 100`
+et format du téléphone camerounais (cf. §4).
 
 ```json
 // Request
@@ -924,7 +930,7 @@ Invariant garanti en base par la contrainte `users_profile_complete_for_non_admi
   "registration_ticket": "a3f1c8e2-...",
   "first_name": "Moussa",
   "last_name": "Diallo",
-  "phone": "+225 07 00 00 00 00"
+  "phone": "+237 6 77 12 34 56"
 }
 
 // Response 200
@@ -946,7 +952,7 @@ Invariant garanti en base par la contrainte `users_profile_complete_for_non_admi
 | ---------- | --------------------------- | ---- | ---------- | ---------------------------------- |
 | `GET`    | `/users/me`               | JWT  | tous       | Profil de l'utilisateur connecté |
 | `PUT`    | `/users/me`               | JWT  | tous       | Mise à jour du profil            |
-| `DELETE` | `/users/me`               | JWT  | tous       | Suppression du compte — cascade DB + nettoyage storage (listings, médias, avatar) |
+| `DELETE` | `/users/me`               | JWT  | tous sauf `admin` | Suppression du compte — cascade DB + nettoyage storage (listings, médias, avatar). Efface le cookie de refresh. Compte admin : `403 ADMIN_ACCOUNT_PROTECTED` |
 | `POST`   | `/users/me/avatar`        | JWT  | tous       | Upload / remplacement de l'avatar — l'ancien fichier est supprimé du storage |
 | `GET`    | `/users/me/owner-request` | JWT  | tous¹      | Statut de la demande en cours     |
 
@@ -974,12 +980,12 @@ ne visait que `seeker` ; cet élargissement le remplace.
 ```
 
 **`PUT /users/me`** — édition d'un profil déjà complet, jamais une complétion :
-`last_name` et `phone` sont requis (mêmes bornes que `/auth/register`),
+`last_name` et `phone` sont requis (mêmes règles que `/auth/register`),
 `first_name` facultatif. Un `phone` omis est un 400, pas un effacement.
 
 ```json
 // Request
-{ "first_name": "Moussa", "last_name": "Diallo", "phone": "+225 07 00 00 00 00" }
+{ "first_name": "Moussa", "last_name": "Diallo", "phone": "+237 6 77 12 34 56" }
 
 // Response 404 — le compte n'existe plus
 { "error": { "code": "USER_NOT_FOUND", "message": "User not found.", "status": 404 } }
@@ -1463,13 +1469,13 @@ La cover ne peut pas être supprimée sans en avoir désigné une autre au préa
 | `GET`  | `/listings/:id/contact` | JWT  | `seeker` ou `owner` | Révèle les numéros de l'owner |
 | `POST` | `/contact/messages`     | —    | public               | Envoie un message de la page Contact à `ADMIN_NOTIFICATION_EMAIL` |
 
-`POST /contact/messages` reçoit `{ name, email, message }` (message de 10 à 2000 caractères) et répond `200`. Un message par adresse et par fenêtre `OTP_RATE_LIMIT_SECONDS`, sinon `429 RATE_LIMITED`; l'envoi SMTP est best-effort (template `contact_message.html`). `GET /admin/owner-requests?q=` cherche dans le nom et l'e-mail du demandeur, sans tenir compte de la casse ni des accents.
+`POST /contact/messages` reçoit `{ name, email, message }` (message de 10 à 2000 caractères) et répond `200`. Un message par adresse et par fenêtre `OTP_RATE_LIMIT_SECONDS`, et `CONTACT_MESSAGES_PER_IP_PER_HOUR` messages (3 par défaut) par heure par IP cliente toutes adresses confondues, sinon `429 RATE_LIMITED`; l'envoi SMTP est best-effort (template `contact_message.html`). `GET /admin/owner-requests?q=` cherche dans le nom et l'e-mail du demandeur, sans tenir compte de la casse ni des accents.
 
 Servi par le module `contact` (tag OpenAPI `contact`). `phone` est le téléphone du profil de l'owner. `secondary_phone` est le numéro secondaire saisi dans sa demande owner : celle approuvée le plus récemment, `null` s'il n'en a pas donné. Les deux numéros sont renvoyés tels que stockés.
 
 ```json
 // Response 200
-{ "data": { "phone": "+237 6 77 12 34 56", "secondary_phone": "+237 6 99 00 11 22" } }
+{ "data": { "phone": "+237677123456", "secondary_phone": "+237699001122" } }
 
 // Response 429 — plafond de révélations atteint (en-tête Retry-After: 5400)
 { "error": { "code": "CONTACT_RATE_LIMITED", "message": "Too many contact reveals. Please wait before trying again.", "status": 429 } }
@@ -1580,7 +1586,7 @@ Tous les comptes, le compte admin compris, du plus récent au plus ancien (`crea
       "email": "owner@example.com",
       "first_name": "Moussa",
       "last_name": "Diallo",
-      "phone": "+237 6 77 12 34 56",
+      "phone": "+237677123456",
       "role": "owner",
       "is_active": true,
       "created_at": "2026-09-01T10:00:00Z",
@@ -1625,7 +1631,7 @@ Supprime le compte, ses biens, ses demandes owner et leurs fichiers, avec le mê
 
 **`POST /admin/users/:id/revoke-owner`**
 
-Pas de corps. Remet le compte au rôle `seeker`, qu'il soit actif ou suspendu. Ses biens sont conservés et sortent de la vue publique (`hidden`). Aucun email n'est envoyé. Délai d'application et nouvelle demande : ARCHITECTURE.md §8.1 et R-14.
+Pas de corps. Remet le compte au rôle `seeker`, qu'il soit actif ou suspendu. Ses biens sont conservés et sortent de la vue publique (`hidden`). Aucun email n'est envoyé. Le retrait s'applique dès la requête suivante, même avec un access token émis avant (`403 FORBIDDEN` sur les routes owner). Nouvelle demande : ARCHITECTURE.md §8.1.
 
 ```json
 // Response 200 : même élément que GET /admin/users
@@ -1654,7 +1660,7 @@ File des demandes, de la plus récente à la plus ancienne. `status` : `pending\
       "id": "uuid",
       "email": "user@example.com",
       "full_name": "Moussa Diallo",
-      "phone": "+237 6 77 12 34 56",
+      "phone": "+237677123456",
       "secondary_phone": null,
       "status": "pending",
       "created_at": "2026-09-01T10:00:00Z",
@@ -1687,7 +1693,7 @@ Seule route qui renvoie `identity_data` et les descripteurs de documents, une de
 
 **`GET /admin/owner-requests/:id/documents/:doc_id`**
 
-Renvoie les octets du document : seule lecture du storage proxifiée par le backend (exception au principe no-proxy, cf. ARCHITECTURE.md §7.3). En-têtes : `Content-Type` déterminé à l'upload par les magic bytes, `Content-Disposition: inline` avec le nom d'origine assaini, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`. Chaque accès écrit une ligne de log. `404 OWNER_REQUEST_NOT_FOUND` pour une demande inconnue ; `404 OWNER_REQUEST_DOCUMENT_NOT_FOUND` pour un document inconnu dans cette demande, ou absent du storage.
+Renvoie les octets du document : seule lecture du storage proxifiée par le backend (exception au principe no-proxy, cf. ARCHITECTURE.md §7.3). En-têtes : `Content-Type` déterminé à l'upload par les magic bytes, `Content-Disposition: inline` avec un nom construit par le serveur (`document-<doc_id>.<ext>`, extension tirée du type détecté), `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`. Chaque accès écrit une ligne de log. `404 OWNER_REQUEST_NOT_FOUND` pour une demande inconnue ; `404 OWNER_REQUEST_DOCUMENT_NOT_FOUND` pour un document inconnu dans cette demande, ou absent du storage.
 
 **`PATCH /admin/owner-requests/:id`**
 
@@ -1753,8 +1759,9 @@ Chaque ticket de flux de l'EP-14 a livré un fichier de test :
 | `listing_lifecycle.rs` | MH-81  | Brouillon, photos, cover, ordre, publication, suppression          |
 | `discovery.rs`         | MH-82  | Visibilité publique, feed, filtres, recherche                      |
 | `contact_reveal.rs`    | MH-83  | Révélation du contact et son plafond                                |
+| `contact_message.rs`   | MH-90  | Messages de la page Contact, plafonds par adresse et par IP         |
 | `admin_moderation.rs`  | MH-84  | Modération admin, suppression de compte et nettoyage du stockage    |
-| `user_profile.rs`      | MH-85  | Remplacement de l'avatar                                             |
+| `user_profile.rs`      | MH-85  | Remplacement de l'avatar, refus de suppression d'un compte admin    |
 
 `harness_checks.rs` et `health.rs` vérifient le harness lui-même (fixtures, jetons, caches, images générées).
 
@@ -1849,6 +1856,13 @@ TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer 
 Le fichier racine inclut `backend/compose-backend.yml`, `frontend/compose-frontend.yml` et `monitoring/compose-monitoring.yml`. Le profil `dev` démarre `backend-dev`, `frontend-dev`, `adminer` et `mailhog` ; le profil `prod` démarre `backend-prod`, `frontend-prod`, `prometheus`, `node-exporter` et `grafana`. `db` n'a pas de profil.
 
 `storage-init` s'exécute une fois avant `backend-prod`, puis s'arrête. `backend-dev` tourne en `root` et partage le volume `storage_data` : sans ce passage, `backend-prod` (utilisateur `backend`) ne pourrait pas écrire dans les dossiers créés en dev.
+
+`frontend-prod` a une adresse fixe (`10.213.0.10`) sur le réseau `proxy`, et `backend-prod` ne fait confiance qu'à elle (`TRUSTED_PROXIES`). Un proxy TLS en amont de nginx doit aussi figurer dans `PROD_TRUSTED_PROXIES` (`.env` racine), sinon tous les clients sont comptés sous son adresse.
+
+- Option à préférer : le proxy TLS est un conteneur du réseau `proxy` avec sa propre adresse fixe (par exemple `10.213.0.11`), et `PROD_TRUSTED_PROXIES=10.213.0.10,10.213.0.11`.
+- Proxy TLS installé sur l'hôte : nginx le voit sous la passerelle du bridge (`10.213.0.1`). Publier d'abord nginx sur la boucle locale seulement (`"127.0.0.1:80:8080"`) ou filtrer le port 80 par pare-feu (chaîne `DOCKER-USER`, les ports publiés contournant `ufw`).
+- Ne jamais faire confiance à une plage large, ni à la passerelle du bridge tant que le port 80 est joignable de l'extérieur : une connexion directe peut arriver sous cette adresse et forger `X-Forwarded-For`.
+- Changer le sous-réseau `10.213.0.0/24` (conflit avec un VPN, par exemple) impose de changer ensemble l'`ipv4_address` de nginx et la valeur par défaut de `PROD_TRUSTED_PROXIES`.
 
 En production, seul nginx publie un port joignable depuis l'extérieur de l'hôte. `grafana` ne publie que sur `127.0.0.1`, et `db` ne publie rien.
 
@@ -1974,13 +1988,17 @@ ADMIN_BOOTSTRAP_ON_STARTUP=true # si true, crée l'admin au boot, ou lui pose un
 # ── Rate limiting générique ──────────────────────────────────
 RATE_LIMIT_MAX_REQUESTS=100     # obligatoire, > 0 ; requêtes par IP et par fenêtre (distinct de OTP_RATE_LIMIT_SECONDS)
 RATE_LIMIT_WINDOW_SECONDS=60    # obligatoire, > 0
-TRUSTED_PROXIES=                # obligatoire, même vide ; IP/CIDR dont X-Forwarded-For est cru ; vide = IP du pair (cargo run en local)
-                                # en staging/prod : la plage la plus étroite couvrant nginx seul ;
-                                # backend-prod n'est pas publié, nginx est son seul client (cf. §7.4)
+TRUSTED_PROXIES=                # obligatoire ; IP/CIDR dont X-Forwarded-For est cru ; vide admis en development seulement (IP du pair)
+                                # en staging/prod : vide, le backend refuse de démarrer ; la plage la plus étroite couvrant les proxys ;
+                                # compose fixe l'adresse de nginx pour backend-prod (cf. §7.4)
 
 # ── Révélation du contact ────────────────────────────────────
 CONTACT_REVEAL_MAX_PER_WINDOW=30      # obligatoire, > 0 ; biens distincts révélés par utilisateur et par fenêtre (cf. §4.6)
 CONTACT_REVEAL_WINDOW_SECONDS=28800   # obligatoire, > 0 ; 8 heures
+
+# ── E-mails par IP cliente ───────────────────────────────────
+OTP_REQUESTS_PER_IP_PER_HOUR=20       # facultatif, > 0 ; demandes OTP par IP et par heure, toutes adresses (cf. §4.1)
+CONTACT_MESSAGES_PER_IP_PER_HOUR=3    # facultatif, > 0 ; messages de la page Contact par IP et par heure (cf. §4.6)
 ```
 
 Grafana lit ses identifiants admin, sa clé de chiffrement et le bot Telegram dans `monitoring/grafana.env` (modèle : `monitoring/grafana.env.example`), chargé par le seul service `grafana` :

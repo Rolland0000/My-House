@@ -39,7 +39,7 @@
             "description": "Wrong email or password (`INVALID_CREDENTIALS`), or suspended account (`ACCOUNT_SUSPENDED`)"
           },
           "429": {
-            "description": "Account locked after repeated failures (`ADMIN_LOGIN_LOCKED`, `Retry-After` header)"
+            "description": "Too many attempts for this email from this client (`ADMIN_LOGIN_LOCKED`, `Retry-After` header)"
           }
         }
       }
@@ -617,7 +617,7 @@
             "description": "Not a valid ASCII email address (`VALIDATION_FAILED`)"
           },
           "429": {
-            "description": "Too many requests for this email within the rate-limit window"
+            "description": "Too many requests for this email, or from this client, within the rate-limit window (`OTP_RATE_LIMITED`, `Retry-After` header)"
           }
         }
       }
@@ -702,13 +702,16 @@
             }
           },
           "400": {
-            "description": "Missing or over-long last_name / phone"
+            "description": "Missing `phone`, or missing or over-long last_name"
           },
           "401": {
             "description": "Unknown, expired, or already-used registration ticket"
           },
           "409": {
             "description": "An account already exists for this email"
+          },
+          "422": {
+            "description": "`phone` is blank or not a Cameroon number (`VALIDATION_FAILED`)"
           }
         }
       }
@@ -743,7 +746,7 @@
             "description": "Missing or over-long field, invalid email address, or message outside 10-2000 characters"
           },
           "429": {
-            "description": "This address already sent a message recently, or too many requests from this IP"
+            "description": "This address already sent a message recently, or this client reached its message or request cap (`RATE_LIMITED`)"
           }
         }
       }
@@ -1392,7 +1395,7 @@
             "description": "A document exceeds its maximum allowed size"
           },
           "422": {
-            "description": "Wrong number or combination of documents, or an unsupported format"
+            "description": "Invalid `phone` or `secondary_phone` (`VALIDATION_FAILED`), wrong number or combination of documents, or an unsupported format"
           }
         }
       }
@@ -1580,19 +1583,22 @@
             }
           },
           "400": {
-            "description": "Missing or oversized first_name, last_name or phone"
+            "description": "Missing `phone`, or missing or oversized first_name or last_name"
           },
           "401": {
             "description": "Missing or invalid access token"
           },
           "404": {
             "description": "User not found"
+          },
+          "422": {
+            "description": "`phone` is blank or not a Cameroon number (`VALIDATION_FAILED`)"
           }
         }
       },
       "delete": {
         "tags": ["users"],
-        "summary": "Deletes the caller's own account only — `user_id` comes from the access\ntoken, never from a path or body parameter. The refresh cookie is cleared\nunconditionally: the account row (and its refresh tokens, via cascade) is\nalready gone by the time this runs.",
+        "summary": "Deletes the caller's own account, identified by the access token alone.\nIts refresh tokens go with the account row, and the cookie is expired.",
         "operationId": "delete_me",
         "responses": {
           "200": {
@@ -1600,6 +1606,9 @@
           },
           "401": {
             "description": "Missing or invalid access token"
+          },
+          "403": {
+            "description": "Caller is an admin (`ADMIN_ACCOUNT_PROTECTED`)"
           },
           "404": {
             "description": "User not found"

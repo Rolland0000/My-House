@@ -11,15 +11,14 @@ use uuid::Uuid;
 
 use crate::app_state::AppState;
 use crate::infra::cache::AppCacheProvider;
-use crate::modules::users::repository::find_is_active;
+use crate::modules::users::repository::find_account_status;
 use crate::shared::errors::AppError;
-use crate::shared::rbac::{require_role, Role};
+use crate::shared::rbac::{require_role, AccountStatus, Role};
 use crate::shared::token_decoder::TokenDecoder;
 
-/// Authenticated caller identity, extracted from the access token on every
-/// protected route. `is_active` is rechecked on each request through a
-/// short-TTL cache, so a suspension takes effect within the cache TTL even
-/// against a token still inside its own validity window.
+/// Authenticated caller identity. The user id comes from the access token;
+/// `is_active` and `role` are reread on each request through a short-TTL
+/// cache, so a suspension or role change applies to a token already issued.
 #[derive(Debug, Clone, Copy)]
 pub struct AuthUser {
     pub user_id: Uuid,
@@ -74,7 +73,7 @@ where
 #[derive(Clone)]
 struct AuthState {
     db: PgPool,
-    cache: Arc<dyn AppCacheProvider<Uuid, bool>>,
+    cache: Arc<dyn AppCacheProvider<Uuid, AccountStatus>>,
     token_decoder: Arc<dyn TokenDecoder>,
 }
 
@@ -82,7 +81,7 @@ impl FromRef<AppState> for AuthState {
     fn from_ref(state: &AppState) -> Self {
         Self {
             db: state.db().clone(),
-            cache: state.cache().is_active_status(),
+            cache: state.cache().account_status(),
             token_decoder: Arc::clone(state.token_decoder()),
         }
     }
@@ -206,29 +205,29 @@ fn optional_bearer_token(parts: &Parts) -> Result<Option<&str>, AppError> {
 async fn resolve_identity(
     token: &str,
     decoder: &dyn TokenDecoder,
-    cache: &dyn AppCacheProvider<Uuid, bool>,
+    cache: &dyn AppCacheProvider<Uuid, AccountStatus>,
     db: &PgPool,
 ) -> Result<AuthUser, AppError> {
     let claims = decoder.decode(token)?;
 
-    let is_active = match cache.get(&claims.user_id).await {
+    let status = match cache.get(&claims.user_id).await {
         Some(cached) => cached,
         None => {
-            let is_active = find_is_active(db, claims.user_id)
+            let status = find_account_status(db, claims.user_id)
                 .await?
                 .ok_or(AppError::Unauthorized)?;
-            cache.insert(claims.user_id, is_active).await;
-            is_active
+            cache.insert(claims.user_id, status).await;
+            status
         }
     };
 
-    if !is_active {
+    if !status.is_active {
         return Err(AppError::AccountSuspended);
     }
 
     Ok(AuthUser {
         user_id: claims.user_id,
-        role: claims.role,
+        role: status.role,
     })
 }
 

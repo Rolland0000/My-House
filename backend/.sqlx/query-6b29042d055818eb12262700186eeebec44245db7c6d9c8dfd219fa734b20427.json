@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO users (email, role, is_active, password_hash)\n        VALUES ($1, 'admin', true, $2)\n        ON CONFLICT (email) DO UPDATE SET\n            role = 'admin',\n            is_active = true,\n            password_hash = EXCLUDED.password_hash,\n            failed_login_attempts = 0,\n            locked_until = NULL\n        RETURNING id, (xmax = 0) AS \"created!\"\n        ",
+  "query": "\n        INSERT INTO users (email, role, is_active, password_hash)\n        VALUES ($1, 'admin', true, $2)\n        ON CONFLICT (email) DO UPDATE SET\n            role = 'admin',\n            is_active = true,\n            password_hash = EXCLUDED.password_hash\n        RETURNING id, (xmax = 0) AS \"created!\"\n        ",
   "describe": {
     "columns": [
       {
@@ -32,5 +32,5 @@
       null
     ]
   },
-  "hash": "ec70bc9ad8da8c531c591d02b9461c2cc5f4daddd57532118fafb1d60019fa4f"
+  "hash": "6b29042d055818eb12262700186eeebec44245db7c6d9c8dfd219fa734b20427"
 }

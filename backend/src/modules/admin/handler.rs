@@ -111,10 +111,7 @@ pub async fn get_owner_request_document(
         "identity document accessed"
     );
 
-    let disposition = format!(
-        "inline; filename=\"{}\"",
-        sanitize_for_header(&file.original_filename)
-    );
+    let disposition = format!("inline; filename=\"{}\"", file.download_name);
 
     Ok((
         [
@@ -155,6 +152,7 @@ pub async fn review_owner_request(
 
     let data = service::review(
         state.db(),
+        state.cache().account_status().as_ref(),
         state.mailer(),
         id,
         user.user_id,
@@ -169,14 +167,4 @@ pub async fn review_owner_request(
     );
 
     Ok(Json(AdminOwnerRequestDetailResponse { data }))
-}
-
-/// Strips characters that would break out of the quoted `filename="..."`
-/// value — `original_filename` is whatever the uploader's browser sent, so
-/// it reaches this header unsanitized otherwise.
-fn sanitize_for_header(filename: &str) -> String {
-    filename
-        .chars()
-        .filter(|c| !c.is_control() && *c != '"' && *c != '\\')
-        .collect()
 }

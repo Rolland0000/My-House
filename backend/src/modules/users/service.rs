@@ -8,10 +8,10 @@ use crate::infra::storage::{delete_storage_objects, StorageProvider};
 use crate::shared::crypto;
 use crate::shared::errors::AppError;
 use crate::shared::file_validation::{validate_image, MAX_IMAGE_SIZE_BYTES};
-use crate::shared::image_processing::reencode_public_image;
+use crate::shared::image_processing::reencode_avatar;
 use crate::shared::pagination::{PaginatedResponse, PaginationMeta};
 use crate::shared::pii::masked_email;
-use crate::shared::rbac::Role;
+use crate::shared::rbac::{AccountStatus, Role};
 use crate::shared::storage_key::{avatar_key, avatar_key_from_url};
 use crate::shared::types::UserId;
 use crate::shared::validation::{
@@ -94,9 +94,9 @@ pub async fn update_me(
 ) -> Result<UserRow, AppError> {
     let first_name = optional_name(payload.first_name.as_deref(), "first_name")?;
     let last_name = required_name(&payload.last_name, "last_name")?;
-    let phone = required_phone(&payload.phone)?;
+    let phone = required_phone(&payload.phone, "phone")?;
 
-    repository::update_profile(pool, user_id, first_name, last_name, phone)
+    repository::update_profile(pool, user_id, first_name, last_name, &phone)
         .await?
         .ok_or(AppError::UserNotFound)
 }
@@ -113,7 +113,7 @@ pub async fn replace_avatar(
     bytes: Bytes,
 ) -> Result<UserRow, AppError> {
     let validated = validate_image(&bytes, MAX_IMAGE_SIZE_BYTES)?;
-    let image = reencode_public_image(bytes, &validated).await?;
+    let image = reencode_avatar(bytes, &validated).await?;
 
     let key = avatar_key(UserId::new(user_id), image.extension);
     let avatar_url = storage
@@ -140,17 +140,21 @@ pub async fn replace_avatar(
     Ok(updated)
 }
 
-/// Deletes the caller's account. Dropping the cached `is_active` makes the
-/// next request with the same token a 401 instead of a write against a
-/// deleted user.
+/// Deletes an account and its files, refused for an admin. Dropping the cached
+/// account status turns that user's next request into a 401.
 pub async fn delete_account(
     pool: &PgPool,
     storage: &dyn StorageProvider,
-    is_active_cache: &dyn AppCacheProvider<Uuid, bool>,
+    account_cache: &dyn AppCacheProvider<Uuid, AccountStatus>,
     user_id: Uuid,
 ) -> Result<(), AppError> {
+    let user = repository::find_by_id(pool, user_id)
+        .await?
+        .ok_or(AppError::UserNotFound)?;
+    ensure_not_admin(user.role)?;
+
     delete_user_and_files(pool, storage, user_id).await?;
-    is_active_cache.invalidate(&user_id).await;
+    account_cache.invalidate(&user_id).await;
     Ok(())
 }
 
@@ -178,29 +182,11 @@ pub async fn list_for_admin(
     Ok(PaginatedResponse::new(data, meta))
 }
 
-/// Backs `DELETE /admin/users/:id`: `delete_account`'s cleanup, refused for an
-/// admin account. Dropping the cached `is_active` ends the user's open session.
-pub async fn delete_for_admin(
-    pool: &PgPool,
-    storage: &dyn StorageProvider,
-    is_active_cache: &dyn AppCacheProvider<Uuid, bool>,
-    user_id: Uuid,
-) -> Result<(), AppError> {
-    let user = repository::find_by_id(pool, user_id)
-        .await?
-        .ok_or(AppError::UserNotFound)?;
-    ensure_not_admin(user.role)?;
-
-    delete_user_and_files(pool, storage, user_id).await?;
-    is_active_cache.invalidate(&user_id).await;
-    Ok(())
-}
-
 /// Backs `PATCH /admin/users/:id`. Sending the current value changes nothing.
-/// Dropping the cached `is_active` applies the new state to open sessions at once.
+/// Dropping the cached account status applies the new state to open sessions at once.
 pub async fn set_active_for_admin(
     pool: &PgPool,
-    is_active_cache: &dyn AppCacheProvider<Uuid, bool>,
+    account_cache: &dyn AppCacheProvider<Uuid, AccountStatus>,
     admin_id: Uuid,
     user_id: Uuid,
     request: UpdateAccountStateDto,
@@ -212,7 +198,7 @@ pub async fn set_active_for_admin(
     ensure_not_admin(user.role)?;
 
     if repository::set_is_active(pool, user_id, is_active).await? {
-        is_active_cache.invalidate(&user_id).await;
+        account_cache.invalidate(&user_id).await;
         tracing::info!(%admin_id, %user_id, is_active, "account state changed by admin");
     }
 
@@ -220,9 +206,11 @@ pub async fn set_active_for_admin(
 }
 
 /// Backs `POST /admin/users/:id/revoke-owner`. Listings are kept; the visibility
-/// rule hides them until the user is approved as owner again.
+/// rule hides them until the user is approved as owner again. Dropping the
+/// cached account status removes the owner rights from open sessions at once.
 pub async fn revoke_owner_for_admin(
     pool: &PgPool,
+    account_cache: &dyn AppCacheProvider<Uuid, AccountStatus>,
     admin_id: Uuid,
     user_id: Uuid,
 ) -> Result<AdminUserDto, AppError> {
@@ -235,6 +223,7 @@ pub async fn revoke_owner_for_admin(
     if !repository::demote_owner(pool, user_id).await? {
         return Err(AppError::NotAnOwner);
     }
+    account_cache.invalidate(&user_id).await;
     tracing::info!(%admin_id, %user_id, "owner role revoked by admin");
 
     Ok(AdminUserRow {
@@ -295,7 +284,7 @@ fn db_err(error: sqlx::Error) -> AppError {
     AppError::Database(error.to_string())
 }
 
-/// The admin routes never act on an admin account, the caller's own included.
+/// Admin accounts can't be suspended, demoted or deleted, even by themselves.
 fn ensure_not_admin(role: Role) -> Result<(), AppError> {
     match role {
         Role::Admin => Err(AppError::AdminAccountProtected),

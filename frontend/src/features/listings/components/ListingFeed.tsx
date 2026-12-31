@@ -91,7 +91,7 @@ function ListingFeed() {
           className="max-w-xs"
         />
         <span className="flex-1" />
-        {data && (
+        {data && data.pagination.total_pages > 0 && (
           <span className="text-sm font-medium text-ink-500">
             {t("feed.summary", {
               count: data.pagination.total,

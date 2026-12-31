@@ -2,7 +2,7 @@ import { ApiError } from "../../shared/api/client";
 import { imageFileProblem } from "../../shared/utils/imageFileCheck";
 
 /** Each problem has its message under `profile:avatar.errors`. */
-export type AvatarProblem = "format" | "size" | "unreadable" | "generic";
+export type AvatarProblem = "format" | "size" | "rejected" | "unreadable" | "generic";
 
 /** The server can still reject a file that passes here; see `serverProblem`. */
 export function preCheck(file: File): AvatarProblem | null {
@@ -14,7 +14,7 @@ export function preCheck(file: File): AvatarProblem | null {
 export function serverProblem(error: unknown): AvatarProblem {
   if (!(error instanceof ApiError)) return "generic";
   if (error.code === "PAYLOAD_TOO_LARGE") return "size";
-  if (error.code === "INVALID_FILE") return "format";
+  if (error.code === "INVALID_FILE") return "rejected";
   if (error.code === "BAD_REQUEST") return "unreadable";
   return "generic";
 }

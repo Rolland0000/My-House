@@ -4,8 +4,10 @@ use crate::shared::extractors::{AppJson, AuthUser};
 use crate::shared::session_cookie::{
     build_refresh_cookie, clear_refresh_cookie, REFRESH_TOKEN_COOKIE,
 };
+use crate::shared::types::ClientIp;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
+use axum::Extension;
 use axum::Json;
 use axum_extra::extract::cookie::CookieJar;
 
@@ -26,11 +28,12 @@ use super::service;
     responses(
         (status = 200, description = "OTP code generated and emailed", body = OtpRequestResponse),
         (status = 422, description = "Not a valid ASCII email address (`VALIDATION_FAILED`)"),
-        (status = 429, description = "Too many requests for this email within the rate-limit window"),
+        (status = 429, description = "Too many requests for this email, or from this client, within the rate-limit window (`OTP_RATE_LIMITED`, `Retry-After` header)"),
     )
 )]
 pub async fn otp_request(
     State(state): State<AppState>,
+    Extension(client_ip): Extension<ClientIp>,
     AppJson(payload): AppJson<OtpRequestDto>,
 ) -> Result<Json<OtpRequestResponse>, AppError> {
     let config = state.config();
@@ -39,12 +42,15 @@ pub async fn otp_request(
         state.cache().auth_challenge().as_ref(),
         state.cache().otp_rate_limit().as_ref(),
         state.cache().otp_attempts().as_ref(),
+        state.cache().email_sends().as_ref(),
         state.mailer(),
         &service::OtpRequestConfig {
             otp_ttl_seconds: config.auth.otp_ttl_seconds,
             otp_rate_limit_seconds: config.auth.otp_rate_limit_seconds,
             otp_max_attempts: config.auth.otp_max_attempts,
+            otp_requests_per_ip_per_hour: config.rate_limit.otp_requests_per_ip_per_hour,
         },
+        client_ip,
         &payload.email,
     )
     .await?;
@@ -132,7 +138,8 @@ pub async fn otp_verify(
     request_body = RegisterDto,
     responses(
         (status = 200, description = "Account created; session issued", body = RegisterResponse),
-        (status = 400, description = "Missing or over-long last_name / phone"),
+        (status = 400, description = "Missing `phone`, or missing or over-long last_name"),
+        (status = 422, description = "`phone` is blank or not a Cameroon number (`VALIDATION_FAILED`)"),
         (status = 401, description = "Unknown, expired, or already-used registration ticket"),
         (status = 409, description = "An account already exists for this email"),
     )
@@ -266,11 +273,12 @@ pub async fn logout(
     responses(
         (status = 200, description = "Admin session issued; refresh cookie set", body = AdminLoginResponse),
         (status = 401, description = "Wrong email or password (`INVALID_CREDENTIALS`), or suspended account (`ACCOUNT_SUSPENDED`)"),
-        (status = 429, description = "Account locked after repeated failures (`ADMIN_LOGIN_LOCKED`, `Retry-After` header)"),
+        (status = 429, description = "Too many attempts for this email from this client (`ADMIN_LOGIN_LOCKED`, `Retry-After` header)"),
     )
 )]
 pub async fn admin_login(
     State(state): State<AppState>,
+    Extension(client_ip): Extension<ClientIp>,
     jar: CookieJar,
     AppJson(payload): AppJson<AdminLoginDto>,
 ) -> Result<(CookieJar, Json<AdminLoginResponse>), AppError> {
@@ -281,8 +289,15 @@ pub async fn admin_login(
         app_config.auth.jwt_access_ttl_seconds,
         app_config.auth.jwt_refresh_ttl_days,
     );
-    let outcome =
-        service::admin_login(state.db(), &config, &payload.email, &payload.password).await?;
+    let outcome = service::admin_login(
+        state.db(),
+        &config,
+        state.cache().admin_login_attempts().as_ref(),
+        client_ip,
+        &payload.email,
+        &payload.password,
+    )
+    .await?;
 
     Ok((
         jar.add(build_refresh_cookie(

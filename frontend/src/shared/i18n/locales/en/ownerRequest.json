@@ -76,7 +76,7 @@
     },
     "submitErrors": {
       "alreadyPending": "You already have a pending request.",
-      "invalidDocument": "Choose exactly two photos (front and back) or one PDF.",
+      "invalidDocument": "Documents not accepted. Send one PDF, or two photos (front and back) in JPEG, PNG, or WebP of at most {{pixels}} × {{pixels}} pixels.",
       "tooLarge": "A document exceeds the maximum allowed size.",
       "invalidFile": "Unsupported document format.",
       "badRequest": "Some fields are missing or invalid.",

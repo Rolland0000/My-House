@@ -95,6 +95,7 @@ pub struct AdminOwnerRequestRow {
 /// never filtered or paginated alongside other requests.
 pub struct AdminOwnerRequestDetailRow {
     pub id: Uuid,
+    pub user_id: Uuid,
     pub email: String,
     pub first_name: Option<String>,
     pub last_name: Option<String>,
@@ -108,11 +109,8 @@ pub struct AdminOwnerRequestDetailRow {
     pub admin_note: Option<String>,
 }
 
-/// Read-side counterpart to [`OwnerRequestDocument`], used to parse
-/// `identity_documents` back out of the JSONB column. `storage_key` is
-/// deliberately absent — it is never re-exposed once written. Mirrors
-/// [`StoredDocumentKey`]'s fields other than `storage_key`; keep both in
-/// sync if a field is ever added to `identity_documents`.
+/// What the admin detail view reads from `identity_documents`. `storage_key`
+/// is left out so it is never exposed once written.
 #[derive(Deserialize)]
 pub struct StoredDocumentEntry {
     pub doc_id: Uuid,
@@ -130,6 +128,5 @@ pub struct StoredDocumentEntry {
 pub struct StoredDocumentKey {
     pub doc_id: Uuid,
     pub storage_key: String,
-    pub original_filename: String,
     pub content_type: String,
 }

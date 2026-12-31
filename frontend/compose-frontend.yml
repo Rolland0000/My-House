@@ -46,9 +46,19 @@ services:
         condition: service_healthy
     ports:
       - "80:8080"
+    # Fixed address: the only one backend-prod trusts for X-Forwarded-For.
+    networks:
+      proxy:
+        ipv4_address: 10.213.0.10
     volumes:
       - storage_data:/usr/share/nginx/media:ro
     logging: *default-logging
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: 10.213.0.0/24
 
 volumes:
   frontend_node_modules:

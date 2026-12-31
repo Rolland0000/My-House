@@ -189,7 +189,12 @@ pub async fn send_otp_email(mailer: &Mailer, to: &str, otp_code: &str, ttl_minut
     };
 
     mailer
-        .send(OTP_TEMPLATE, address, "MyHouse: Your login code", body)
+        .send(
+            OTP_TEMPLATE,
+            address,
+            "Votre code de connexion MyHouse",
+            body,
+        )
         .await;
 }
 
@@ -256,7 +261,7 @@ pub async fn send_owner_request_received_email(
         .send(
             OWNER_REQUEST_RECEIVED_TEMPLATE,
             address,
-            "New owner request received",
+            "Nouvelle demande de statut propriétaire",
             body,
         )
         .await;
@@ -287,7 +292,7 @@ pub async fn send_owner_request_approved_email(mailer: &Mailer, to: &str, user_n
         .send(
             OWNER_REQUEST_APPROVED_TEMPLATE,
             address,
-            "Your owner request has been approved",
+            "Votre demande propriétaire a été approuvée",
             body,
         )
         .await;
@@ -323,7 +328,7 @@ pub async fn send_owner_request_rejected_email(
         .send(
             OWNER_REQUEST_REJECTED_TEMPLATE,
             address,
-            "Your owner request has been rejected",
+            "Votre demande propriétaire n'a pas été retenue",
             body,
         )
         .await;
@@ -364,7 +369,7 @@ pub async fn send_contact_message_email(
         .send(
             CONTACT_MESSAGE_TEMPLATE,
             address,
-            "New contact message",
+            "Nouveau message de contact",
             body,
         )
         .await;

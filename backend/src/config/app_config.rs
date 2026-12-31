@@ -114,7 +114,7 @@ impl AppConfig {
         let allowed_origins = require_origins("ALLOWED_ORIGINS")?;
         let smtp = SmtpConfig::from_env(&app_env)?;
         let admin = AdminConfig::from_env(&app_env)?;
-        let rate_limit = RateLimitConfig::from_env()?;
+        let rate_limit = RateLimitConfig::from_env(&app_env)?;
 
         Ok(AppConfig {
             app_port,

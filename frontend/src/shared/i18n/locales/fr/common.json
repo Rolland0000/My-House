@@ -156,6 +156,7 @@
   },
   "validation": {
     "required": "Ce champ est obligatoire.",
-    "maxLength": "{{max}} caractères maximum."
+    "maxLength": "{{max}} caractères maximum.",
+    "phone": "Saisissez un numéro camerounais : +237 puis 9 chiffres commençant par 2 ou 6."
   }
 }

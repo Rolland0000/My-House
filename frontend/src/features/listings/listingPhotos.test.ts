@@ -69,8 +69,8 @@ describe("planPhotoSelection", () => {
 });
 
 describe("photoUploadProblem", () => {
-  it("maps INVALID_FILE to the format message", () => {
-    expect(photoUploadProblem(new ApiError(422, "INVALID_FILE", "x"))).toBe("format");
+  it("maps INVALID_FILE to the rejected message", () => {
+    expect(photoUploadProblem(new ApiError(422, "INVALID_FILE", "x"))).toBe("rejected");
   });
 
   it("maps a 413 to the size message, with or without an error code", () => {

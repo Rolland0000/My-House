@@ -18,6 +18,7 @@ use ipnet::IpNet;
 
 use crate::infra::cache::AppCacheProvider;
 use crate::shared::errors::AppError;
+use crate::shared::types::ClientIp;
 
 const X_FORWARDED_FOR: &str = "x-forwarded-for";
 
@@ -118,15 +119,18 @@ fn rate_limit_key(ip: IpAddr) -> IpAddr {
 
 /// Axum middleware: rejects with `AppError::RateLimited` (429) once a
 /// client IP exceeds `max_requests` within the configured fixed window.
+/// Admitted requests carry the counted key as a [`ClientIp`] extension.
 pub async fn rate_limit(
     State(state): State<RateLimitState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
-    request: Request,
+    mut request: Request,
     next: Next,
 ) -> Response {
     let ip = state.resolve_client_ip(request.headers(), peer);
+    let key = rate_limit_key(ip);
 
-    if state.allow(rate_limit_key(ip)).await {
+    if state.allow(key).await {
+        request.extensions_mut().insert(ClientIp(key));
         return next.run(request).await;
     }
 

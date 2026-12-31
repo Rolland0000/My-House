@@ -20,6 +20,14 @@ pub enum Role {
     Admin,
 }
 
+/// The account state an authenticated request is checked against, read from
+/// the database rather than from the access token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AccountStatus {
+    pub is_active: bool,
+    pub role: Role,
+}
+
 /// Checks `role` against the set of `allowed` roles, with no hierarchy applied.
 pub fn require_role(role: Role, allowed: &[Role]) -> Result<(), AppError> {
     if allowed.contains(&role) {

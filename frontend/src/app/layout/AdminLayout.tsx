@@ -1,14 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Outlet, useNavigate } from "react-router";
+import { Outlet } from "react-router";
 import { SiteHeader } from "../../shared/components";
-import { logout, useAuth } from "../../features/auth";
+import { logout, useLeaveSession } from "../../features/auth";
 import { removeAdminQueries, useOwnerRequestQueue } from "../../features/admin";
 import { removeOwnerScopedQueries } from "../../features/listings";
 import { useProfile } from "../../features/profile";
 
 export function AdminLayout() {
-  const { clearSession } = useAuth();
-  const navigate = useNavigate();
+  const leaveSession = useLeaveSession();
   const queryClient = useQueryClient();
   // per_page: 1 only to read pagination.total for the header badge — a separate
   // cache entry from the queue list's own query, not meant to share one.
@@ -19,10 +18,9 @@ export function AdminLayout() {
     try {
       await logout();
     } finally {
-      clearSession();
+      await leaveSession("/");
       removeOwnerScopedQueries(queryClient);
       removeAdminQueries(queryClient);
-      navigate("/");
     }
   }
 

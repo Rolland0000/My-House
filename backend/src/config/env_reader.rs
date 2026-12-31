@@ -90,6 +90,14 @@ fn reject_zero<T: PartialEq + Default>(key: &str, value: T) -> Result<T, ConfigE
     Ok(value)
 }
 
+/// Parse an optional variable as a strictly positive `u32`, falling back to `default`.
+pub(super) fn optional_positive_u32_or(key: &str, default: u32) -> Result<u32, ConfigError> {
+    match env::var(key) {
+        Err(_) => Ok(default),
+        Ok(_) => require_positive_u32(key),
+    }
+}
+
 /// Parse an optional variable as `u16`, falling back to `default`.
 pub(super) fn optional_u16_or(key: &str, default: u16) -> Result<u16, ConfigError> {
     match env::var(key) {
@@ -171,6 +179,17 @@ mod tests {
         env::set_var(KEY, "7");
         assert_eq!(require_positive_u32(KEY).unwrap(), 7);
         assert_eq!(require_positive_u64(KEY).unwrap(), 7);
+    }
+
+    #[test]
+    fn optional_positive_u32_or_uses_the_default_and_rejects_zero() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        env::remove_var(KEY);
+        assert_eq!(optional_positive_u32_or(KEY, 20).unwrap(), 20);
+        env::set_var(KEY, "5");
+        assert_eq!(optional_positive_u32_or(KEY, 20).unwrap(), 5);
+        env::set_var(KEY, "0");
+        assert!(optional_positive_u32_or(KEY, 20).is_err());
     }
 
     #[test]
