@@ -3,7 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate, type Location } from "react-router";
 import { SiteFooter, SiteHeader } from "../../shared/components";
 import type { SiteHeaderRole } from "../../shared/components";
-import { logout, OwnerActivationModal, useAuth, useLeaveSession } from "../../features/auth";
+import {
+  logout,
+  OwnerActivationModal,
+  useAuth,
+  useLeaveSession,
+  useResumePendingSignIn,
+} from "../../features/auth";
 import {
   ownerRequestStatusView,
   publishPath,
@@ -28,6 +34,7 @@ export function RootLayout() {
   useSuspendedRedirect();
   useScrollToTop();
   useTouchContextMenuGuard();
+  useResumePendingSignIn();
   // Tied to the location it was opened on: each navigation, back included, brings a new one.
   const location = useLocation();
   const [accountOpenedOn, setAccountOpenedOn] = useState<Location | null>(null);

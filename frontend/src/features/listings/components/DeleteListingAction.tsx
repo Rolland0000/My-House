@@ -36,7 +36,7 @@ function DeleteListingAction({ listingId, listingTitle }: DeleteListingActionPro
         onClick={handleOpen}
         disabled={isStatusPending}
         aria-label={t("owner.deleteLabel", { title: listingTitle })}
-        className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex items-center gap-1 text-sm font-semibold text-ink-500 max-lg:min-h-11 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Trash2 className="size-4" aria-hidden="true" />
         {t("owner.delete")}

@@ -92,7 +92,7 @@ function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
       <button
         type="button"
         onClick={onBack}
-        className="self-start text-sm text-text-muted hover:text-text"
+        className="self-start text-sm text-text-muted hover:text-text max-lg:min-h-11"
       >
         {t("verify.editEmail")}
       </button>
@@ -144,7 +144,7 @@ function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
           type="button"
           onClick={handleResend}
           disabled={resendDisabled}
-          className="font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-11"
         >
           {resendCooldown > 0
             ? t("verify.resendIn", { time: formatCountdown(resendCooldown) })

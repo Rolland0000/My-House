@@ -39,7 +39,7 @@ function ListingStatusSwitch({
         <label
           key={value}
           className={cn(
-            "flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-ink-500 first:rounded-l-sm last:rounded-r-sm has-focus-visible:ring-2 has-focus-visible:ring-focus",
+            "flex cursor-pointer items-center gap-1 px-2.5 py-1.5 text-ink-500 max-lg:min-h-11 first:rounded-l-sm last:rounded-r-sm has-focus-visible:ring-2 has-focus-visible:ring-focus",
             isPending && "cursor-not-allowed",
             CHECKED_CLASSES[value]
           )}
