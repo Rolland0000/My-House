@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::shared::errors::AppError;
 
-use super::model::{MediaForDeletion, MediaRow, OrderedMediaRow};
+use super::model::{MediaForDeletion, MediaRow, OrderedMediaRow, StoredFile};
 
 fn db_err(error: sqlx::Error) -> AppError {
     AppError::Database(error.to_string())
@@ -66,15 +66,13 @@ where
 }
 
 /// Inserts the new photo row. Callers are expected to have already uploaded
-/// the object at `storage_key` — on failure here, the caller is responsible
-/// for deleting that now-orphaned upload.
-#[allow(clippy::too_many_arguments)]
+/// both stored files — on failure here, the caller is responsible for
+/// deleting those now-orphaned uploads.
 pub async fn insert_media<'e, E>(
     executor: E,
-    id: Uuid,
     listing_id: Uuid,
-    storage_key: &str,
-    url: &str,
+    photo: &StoredFile,
+    card: &StoredFile,
     is_cover: bool,
     position: i16,
 ) -> Result<MediaRow, AppError>
@@ -84,14 +82,17 @@ where
     sqlx::query_as!(
         MediaRow,
         r#"
-        INSERT INTO listing_media (id, listing_id, storage_key, url, is_cover, position)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING id, url, is_cover, position
+        INSERT INTO listing_media
+            (id, listing_id, storage_key, url, card_storage_key, card_url, is_cover, position)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING id, url, card_url, is_cover, position
         "#,
-        id,
+        Uuid::new_v4(),
         listing_id,
-        storage_key,
-        url,
+        photo.key,
+        photo.url,
+        card.key,
+        card.url,
         is_cover,
         position,
     )
@@ -112,7 +113,7 @@ where
     sqlx::query_as!(
         MediaForDeletion,
         r#"
-        SELECT m.listing_id, l.owner_id, m.storage_key, m.is_cover
+        SELECT m.listing_id, l.owner_id, m.storage_key, m.card_storage_key, m.is_cover
         FROM listing_media m
         JOIN listings l ON l.id = m.listing_id
         WHERE m.id = $1
@@ -148,7 +149,7 @@ where
     sqlx::query_as!(
         MediaRow,
         r#"
-        SELECT id, url, is_cover, position
+        SELECT id, url, card_url, is_cover, position
         FROM listing_media
         WHERE id = $1 AND listing_id = $2
         "#,
@@ -193,7 +194,7 @@ where
         r#"
         UPDATE listing_media SET is_cover = TRUE
         WHERE id = $1
-        RETURNING id, url, is_cover, position
+        RETURNING id, url, card_url, is_cover, position
         "#,
         media_id
     )
@@ -213,7 +214,7 @@ where
     sqlx::query_as!(
         OrderedMediaRow,
         r#"
-        SELECT id, url, is_cover, position,
+        SELECT id, url, card_url, is_cover, position,
             (EXTRACT(EPOCH FROM created_at) * 1000000)::bigint AS "created_at_micros!"
         FROM listing_media
         WHERE listing_id = $1

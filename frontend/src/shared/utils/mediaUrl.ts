@@ -14,3 +14,8 @@ export function isRemoteMediaUrl(url: string): boolean {
 export function isDisplayableMediaUrl(url: string): boolean {
   return HTTP_OR_BLOB_URL_PATTERN.test(url) || ROOT_RELATIVE_PATTERN.test(url);
 }
+
+/** The card-size version when displayable, else the original; `null` when neither is. */
+export function cardImageUrl(cardUrl?: string | null, url?: string | null): string | null {
+  return [cardUrl, url].find((candidate) => candidate && isRemoteMediaUrl(candidate)) ?? null;
+}

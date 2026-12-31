@@ -6,6 +6,7 @@ use uuid::Uuid;
 pub struct MediaRow {
     pub id: Uuid,
     pub url: String,
+    pub card_url: Option<String>,
     pub is_cover: bool,
     pub position: i16,
 }
@@ -15,6 +16,7 @@ pub struct MediaRow {
 pub struct OrderedMediaRow {
     pub id: Uuid,
     pub url: String,
+    pub card_url: Option<String>,
     pub is_cover: bool,
     pub position: i16,
     pub created_at_micros: i64,
@@ -25,7 +27,14 @@ pub struct MediaForDeletion {
     pub listing_id: Uuid,
     pub owner_id: Uuid,
     pub storage_key: String,
+    pub card_storage_key: Option<String>,
     pub is_cover: bool,
+}
+
+/// A file written to storage: its key and the public URL it is served at.
+pub struct StoredFile {
+    pub key: String,
+    pub url: String,
 }
 
 /// Everything read off the multipart body, handed to the service as one value.

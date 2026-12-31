@@ -42,5 +42,17 @@
     "monthly": "Monthly",
     "nightly": "Nightly",
     "hint": "Pick monthly or nightly to filter by price."
+  },
+  "mobile": {
+    "resultsTitle": "Search results",
+    "share": "Share this search",
+    "linkCopied": "Link copied",
+    "copyFailed": "The link could not be copied",
+    "keywordSearch": "Search by keyword",
+    "price": "Price",
+    "place": "City and neighborhood",
+    "showResults": "Show results",
+    "loadingMore": "Loading more properties…",
+    "loadMoreError": "More properties could not be loaded."
   }
 }

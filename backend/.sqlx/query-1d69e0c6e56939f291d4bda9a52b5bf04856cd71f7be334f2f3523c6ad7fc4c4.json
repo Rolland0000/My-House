@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO listing_media (id, listing_id, storage_key, url, is_cover, position)\n        VALUES ($1, $2, $3, $4, $5, $6)\n        RETURNING id, url, is_cover, position\n        ",
+  "query": "\n        SELECT id, url, card_url, is_cover, position\n        FROM listing_media\n        WHERE id = $1 AND listing_id = $2\n        ",
   "describe": {
     "columns": [
       {
@@ -27,6 +27,17 @@
       },
       {
         "ordinal": 2,
+        "name": "card_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "card_url"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
         "name": "is_cover",
         "type_info": "Bool",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "position",
         "type_info": "Int2",
         "origin": {
@@ -51,19 +62,16 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Varchar",
-        "Varchar",
-        "Bool",
-        "Int2"
+        "Uuid"
       ]
     },
     "nullable": [
       false,
       false,
+      true,
       false,
       false
     ]
   },
-  "hash": "d78397c7d1d372dde97d48204f99f0eba553f8254566ad263caaa6a2e54821b2"
+  "hash": "1d69e0c6e56939f291d4bda9a52b5bf04856cd71f7be334f2f3523c6ad7fc4c4"
 }

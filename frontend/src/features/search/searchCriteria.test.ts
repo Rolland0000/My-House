@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countActiveFilters,
   EMPTY_CRITERIA,
   hasSearchCriteria,
   parseSearchCriteria,
@@ -192,5 +193,21 @@ describe("hasSearchCriteria", () => {
     expect(hasSearchCriteria({ ...EMPTY_CRITERIA, ownerId: OWNER_ID })).toBe(true);
     expect(hasSearchCriteria({ ...EMPTY_CRITERIA, rate: "nightly" })).toBe(true);
     expect(hasSearchCriteria({ ...EMPTY_CRITERIA, rate: "monthly", priceMax: 0 })).toBe(true);
+  });
+});
+
+describe("countActiveFilters", () => {
+  it("counts each filter group once, leaving out the keyword and the owner", () => {
+    expect(countActiveFilters({ ...EMPTY_CRITERIA, q: "villa", ownerId: OWNER_ID })).toBe(0);
+    expect(
+      countActiveFilters({
+        ...EMPTY_CRITERIA,
+        types: ["studio", "house"],
+        rate: "monthly",
+        statuses: ["available"],
+        city: "Douala",
+        neighborhood: "Akwa",
+      })
+    ).toBe(4);
   });
 });

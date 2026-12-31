@@ -156,6 +156,7 @@ pub struct ListingSummaryRow {
     pub bedrooms: Option<i32>,
     pub amenities: Vec<ListingAmenity>,
     pub cover_photo_url: Option<String>,
+    pub cover_card_url: Option<String>,
     /// `NULL` means draft; formatted the same way as `ListingDetailRow::created_at`.
     pub published_at: Option<String>,
     pub owner_id: Uuid,
@@ -205,6 +206,7 @@ pub struct ListingDetailRow {
 pub struct ListingMediaRow {
     pub id: Uuid,
     pub url: String,
+    pub card_url: Option<String>,
     pub is_cover: bool,
     pub position: i16,
     /// Upload time in microseconds since the Unix epoch; breaks position ties.

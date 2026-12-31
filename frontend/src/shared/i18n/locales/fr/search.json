@@ -42,5 +42,17 @@
     "monthly": "Au mois",
     "nightly": "À la nuit",
     "hint": "Choisissez au mois ou à la nuit pour filtrer par prix."
+  },
+  "mobile": {
+    "resultsTitle": "Résultats de recherche",
+    "share": "Partager cette recherche",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien",
+    "keywordSearch": "Rechercher par mot-clé",
+    "price": "Prix",
+    "place": "Ville et quartier",
+    "showResults": "Voir les résultats",
+    "loadingMore": "Chargement d'autres biens…",
+    "loadMoreError": "Impossible de charger plus de biens."
   }
 }

@@ -7,7 +7,7 @@ use axum::http::StatusCode;
 use backend_my_house::shared::crypto::{hash_otp_code, hash_password, issue_access_token};
 use backend_my_house::shared::rbac::Role;
 use backend_my_house::shared::session_cookie::REFRESH_TOKEN_COOKIE;
-use backend_my_house::shared::storage_key::listing_media_key;
+use backend_my_house::shared::storage_key::listing_media_keys;
 use backend_my_house::shared::token_decoder::TokenClaims;
 use backend_my_house::shared::types::{otp_key, AuthChallenge, ListingId, PendingOtp};
 use backend_my_house::shared::validation::normalize_email;
@@ -194,7 +194,7 @@ async fn insert_listing(pool: &PgPool, owner: &TestUser, published: bool) -> Uui
 /// A published listing with one cover photo, whose file exists in the app's storage.
 pub async fn published_listing(app: &TestApp, owner: &TestUser) -> TestListing {
     let id = insert_listing(&app.pool, owner, true).await;
-    let storage_key = listing_media_key(ListingId::new(id), "jpg");
+    let (storage_key, _) = listing_media_keys(ListingId::new(id), "jpg");
     let url = app
         .state
         .storage()
