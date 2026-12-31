@@ -1,6 +1,7 @@
 #![cfg(feature = "integration")]
 //! Sign-in, refresh and sign-out chain, driven through the HTTP API.
 
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::time::Duration;
 
 use axum::http::{header, StatusCode};
@@ -21,14 +22,18 @@ use crate::harness::{TestApp, TestAppOptions, TestRequest};
 const OTP_CODE: &str = "482913";
 const WRONG_OTP_CODE: &str = "000000";
 const WRONG_ADMIN_PASSWORD: &str = "not-the-admin-password";
-/// Wrong passwords after which the admin account locks.
+/// Password attempts per email and client before admin sign-in is refused.
 const ADMIN_LOGIN_MAX_ATTEMPTS: usize = 5;
+/// A client other than the harness default peer (TEST-NET-2).
+const OTHER_PEER: SocketAddr =
+    SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(198, 51, 100, 20), 40_000));
+const UNKNOWN_EMAIL: &str = "nobody@test.myhouse.app";
 /// Expired refresh tokens older than this are purged on rotation.
 const REFRESH_TOKEN_RETENTION_DAYS: i32 = 30;
 const NEW_ACCOUNT_REFRESH_TTL_DAYS: i32 = 30;
 /// Width of the `refresh_tokens.token_hash` column.
 const TOKEN_HASH_MAX_LENGTH: usize = 255;
-/// TTL of the production `is_active` cache.
+/// TTL of the production account status cache.
 const IS_ACTIVE_CACHE_TTL: Duration = Duration::from_secs(8);
 const NEW_USER_EMAIL: &str = "ada@test.myhouse.app";
 
@@ -67,17 +72,22 @@ async fn register(app: &TestApp, registration_ticket: &str) -> TestResponse {
     .await
 }
 
+fn otp_request(email: &str) -> TestRequest {
+    TestRequest::post("/api/v1/auth/otp/request").json(json!({ "email": email }))
+}
+
 async fn refresh(app: &TestApp, raw_refresh_token: &str) -> TestResponse {
     app.send(TestRequest::post("/api/v1/auth/refresh").refresh_cookie(raw_refresh_token))
         .await
 }
 
+fn admin_login_request(email: &str, password: &str) -> TestRequest {
+    TestRequest::post("/api/v1/admin/auth/login")
+        .json(json!({ "email": email, "password": password }))
+}
+
 async fn admin_login(app: &TestApp, email: &str, password: &str) -> TestResponse {
-    app.send(
-        TestRequest::post("/api/v1/admin/auth/login")
-            .json(json!({ "email": email, "password": password })),
-    )
-    .await
+    app.send(admin_login_request(email, password)).await
 }
 
 /// `(id, replaced_by_id, is_revoked)` of the row holding `raw_refresh_token`.
@@ -278,22 +288,90 @@ async fn failed_attempts_survive_a_new_code_and_lengthen_the_cooldown(pool: PgPo
 }
 
 #[sqlx::test]
-async fn otp_request_for_the_admin_email_issues_no_code(pool: PgPool) {
+async fn otp_request_for_the_admin_email_answers_like_any_email_and_never_signs_in(pool: PgPool) {
     let app = TestApp::new(pool);
     let admin = fixtures::admin(&app.pool).await;
 
-    let requested = app
-        .send(TestRequest::post("/api/v1/auth/otp/request").json(json!({ "email": admin.email })))
-        .await;
+    for email in [admin.email.as_str(), UNKNOWN_EMAIL] {
+        let first = app.send(otp_request(email)).await;
+        let again = app.send(otp_request(email)).await;
+        assert_eq!(first.status, StatusCode::OK, "{email}");
+        assert_eq!(again.status, StatusCode::TOO_MANY_REQUESTS, "{email}");
+        assert_eq!(error_code(&again), "OTP_RATE_LIMITED", "{email}");
+    }
 
-    assert_eq!(requested.status, StatusCode::OK);
+    fixtures::seed_otp(&app, &admin.email, OTP_CODE).await;
+    let verified = verify(&app, &admin.email, OTP_CODE).await;
+    assert_eq!(verified.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(error_code(&verified), "OTP_INVALID");
+}
+
+#[sqlx::test]
+async fn wrong_codes_lengthen_the_cooldown_alike_for_the_admin_and_an_unknown_email(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let admin = fixtures::admin(&app.pool).await;
+    let auth = &app.config().auth;
+
+    for email in [admin.email.as_str(), UNKNOWN_EMAIL] {
+        let requested = app.send(otp_request(email)).await;
+        assert_eq!(requested.status, StatusCode::OK, "{email}");
+        for _ in 0..auth.otp_max_attempts {
+            let wrong = verify(&app, email, WRONG_OTP_CODE).await;
+            assert_eq!(wrong.status, StatusCode::UNAUTHORIZED, "{email}");
+        }
+        // Stands in for the base cooldown running out.
+        app.state
+            .cache()
+            .otp_rate_limit()
+            .invalidate(&email.to_string())
+            .await;
+
+        let again = app.send(otp_request(email)).await;
+        assert_eq!(again.status, StatusCode::TOO_MANY_REQUESTS, "{email}");
+        assert!(
+            retry_after_seconds(&again) > auth.otp_rate_limit_seconds,
+            "{email}"
+        );
+    }
+}
+
+#[sqlx::test]
+async fn otp_requests_are_capped_per_client_whatever_the_email(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let admin = fixtures::admin(&app.pool).await;
+    for number in 0..app.config().rate_limit.otp_requests_per_ip_per_hour {
+        let email = format!("flood-{number}@test.myhouse.app");
+        let requested = app.send(otp_request(&email)).await;
+        assert_eq!(requested.status, StatusCode::OK, "request {number}");
+    }
+
+    let for_unknown = app.send(otp_request(UNKNOWN_EMAIL)).await;
+    let for_admin = app.send(otp_request(&admin.email)).await;
+
+    assert_eq!(for_unknown.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(error_code(&for_unknown), "OTP_RATE_LIMITED");
+    assert!(retry_after_seconds(&for_unknown) > app.config().auth.otp_rate_limit_seconds);
+    assert_eq!(for_admin.status, for_unknown.status);
+    assert_eq!(for_admin.body, for_unknown.body);
     let challenge = app
         .state
         .cache()
         .auth_challenge()
-        .get(&otp_key(&admin.email))
+        .get(&otp_key(UNKNOWN_EMAIL))
         .await;
-    assert!(challenge.is_none());
+    assert!(challenge.is_none(), "a capped request issues no code");
+    let attempt_window = app
+        .state
+        .cache()
+        .otp_attempts()
+        .get(&UNKNOWN_EMAIL.to_string())
+        .await;
+    assert!(
+        attempt_window.is_none(),
+        "a capped request writes no attempt window"
+    );
+    let other_client = app.send_from(OTHER_PEER, otp_request(UNKNOWN_EMAIL)).await;
+    assert_eq!(other_client.status, StatusCode::OK);
 }
 
 #[sqlx::test]
@@ -441,7 +519,7 @@ async fn a_suspended_user_is_refused_at_refresh(pool: PgPool) {
 #[sqlx::test]
 async fn a_valid_access_token_is_refused_within_the_is_active_ttl_of_a_suspension(pool: PgPool) {
     let options = TestAppOptions {
-        real_is_active_cache: true,
+        real_account_status_cache: true,
         ..TestAppOptions::default()
     };
     let app = TestApp::with_options(pool, options);
@@ -494,4 +572,47 @@ async fn admin_login_locks_after_five_wrong_passwords_even_for_the_right_one(poo
     assert_eq!(error_code(&locked), "ADMIN_LOGIN_LOCKED");
     assert!(retry_after_seconds(&locked) > 0);
     assert!(locked.set_cookie(REFRESH_TOKEN_COOKIE).is_none());
+}
+
+#[sqlx::test]
+async fn admin_login_refused_for_one_client_still_opens_for_another(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let admin = fixtures::admin(&app.pool).await;
+    for _ in 0..ADMIN_LOGIN_MAX_ATTEMPTS {
+        admin_login(&app, &admin.email, WRONG_ADMIN_PASSWORD).await;
+    }
+    let refused = admin_login(&app, &admin.email, ADMIN_PASSWORD).await;
+    assert_eq!(refused.status, StatusCode::TOO_MANY_REQUESTS);
+
+    let login = app
+        .send_from(
+            OTHER_PEER,
+            admin_login_request(&admin.email, ADMIN_PASSWORD),
+        )
+        .await;
+
+    assert_eq!(login.status, StatusCode::OK);
+    assert!(login.body["data"]["access_token"].is_string());
+}
+
+#[sqlx::test]
+async fn admin_login_answers_an_unknown_email_like_the_admin_email(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let admin = fixtures::admin(&app.pool).await;
+
+    for attempt in 1..=ADMIN_LOGIN_MAX_ATTEMPTS + 1 {
+        let for_admin = admin_login(&app, &admin.email, WRONG_ADMIN_PASSWORD).await;
+        let for_unknown = admin_login(&app, UNKNOWN_EMAIL, WRONG_ADMIN_PASSWORD).await;
+
+        assert_eq!(for_admin.status, for_unknown.status, "attempt {attempt}");
+        assert_eq!(for_admin.body, for_unknown.body, "attempt {attempt}");
+        assert_eq!(
+            for_admin.headers.contains_key(header::RETRY_AFTER),
+            for_unknown.headers.contains_key(header::RETRY_AFTER),
+            "attempt {attempt}"
+        );
+    }
+    let refused = admin_login(&app, UNKNOWN_EMAIL, WRONG_ADMIN_PASSWORD).await;
+    assert_eq!(refused.status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(error_code(&refused), "ADMIN_LOGIN_LOCKED");
 }

@@ -250,6 +250,7 @@ where
         r#"
         SELECT
             orq.id,
+            orq.user_id,
             u.email,
             u.first_name,
             u.last_name,

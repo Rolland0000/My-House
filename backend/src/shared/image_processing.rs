@@ -20,6 +20,9 @@ const MAX_DECODE_ALLOC_BYTES: u64 = 256 * 1024 * 1024;
 
 const JPEG_QUALITY: u8 = 85;
 
+/// Longest side of a stored avatar.
+const AVATAR_MAX_SIDE_PX: u32 = 512;
+
 /// Re-encodes running at once. Each holds a decoded image in memory and a CPU
 /// core, so concurrent uploads queue instead of exhausting a small server.
 const MAX_CONCURRENT_REENCODES: usize = 2;
@@ -75,6 +78,22 @@ pub async fn reencode_public_image(
     bytes: Bytes,
     validated: &ValidatedFile,
 ) -> Result<ReencodedImage, AppError> {
+    reencode_bounded(bytes, validated, None).await
+}
+
+/// Same as [`reencode_public_image`], shrunk to the avatar size.
+pub async fn reencode_avatar(
+    bytes: Bytes,
+    validated: &ValidatedFile,
+) -> Result<ReencodedImage, AppError> {
+    reencode_bounded(bytes, validated, Some(AVATAR_MAX_SIDE_PX)).await
+}
+
+async fn reencode_bounded(
+    bytes: Bytes,
+    validated: &ValidatedFile,
+    max_side: Option<u32>,
+) -> Result<ReencodedImage, AppError> {
     let format = image_format(validated)?;
     // The semaphore is static and never closed, so acquiring cannot fail.
     let _permit = REENCODE_PERMITS
@@ -82,7 +101,7 @@ pub async fn reencode_public_image(
         .await
         .map_err(|_| AppError::Internal)?;
 
-    tokio::task::spawn_blocking(move || reencode(&bytes, format))
+    tokio::task::spawn_blocking(move || reencode(&bytes, format, max_side))
         .await
         .map_err(|error| {
             tracing::error!(error = %error, "image re-encode task failed");
@@ -90,12 +109,27 @@ pub async fn reencode_public_image(
         })?
 }
 
-fn reencode(bytes: &[u8], format: ImageFormat) -> Result<ReencodedImage, AppError> {
+/// Keeps the aspect ratio and never enlarges.
+fn shrink_to_fit(image: DynamicImage, max_side: u32) -> DynamicImage {
+    if image.width() <= max_side && image.height() <= max_side {
+        return image;
+    }
+    image.thumbnail(max_side, max_side)
+}
+
+fn reencode(
+    bytes: &[u8],
+    format: ImageFormat,
+    max_side: Option<u32>,
+) -> Result<ReencodedImage, AppError> {
     let invalid = |_| AppError::InvalidFile;
     let mut decoder = reader(bytes, format).into_decoder().map_err(invalid)?;
     let orientation = decoder.orientation().map_err(invalid)?;
     let mut image = DynamicImage::from_decoder(decoder).map_err(invalid)?;
     image.apply_orientation(orientation);
+    if let Some(max_side) = max_side {
+        image = shrink_to_fit(image, max_side);
+    }
 
     let mut output = Vec::new();
     let keep_png = format == ImageFormat::Png || image.has_alpha();
@@ -247,6 +281,20 @@ mod tests {
         ));
         let reencoded = reencode_public_image(Bytes::from(bomb), &PNG).await;
         assert!(matches!(reencoded, Err(AppError::InvalidFile)));
+    }
+
+    #[test]
+    fn shrink_to_fit_bounds_the_longest_side_without_enlarging() {
+        for (original, expected) in [
+            ((1200, 800), (512, 341)),
+            ((600, 1800), (171, 512)),
+            ((512, 512), (512, 512)),
+            ((200, 100), (200, 100)),
+        ] {
+            let image = DynamicImage::new_rgb8(original.0, original.1);
+            let shrunk = shrink_to_fit(image, 512);
+            assert_eq!(shrunk.dimensions(), expected, "{original:?}");
+        }
     }
 
     #[test]

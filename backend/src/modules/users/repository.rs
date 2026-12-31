@@ -2,7 +2,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::shared::errors::AppError;
-use crate::shared::rbac::Role;
+use crate::shared::rbac::{AccountStatus, Role};
 
 use super::model::{AdminUserRow, UserRow};
 
@@ -10,13 +10,20 @@ fn db_err(error: sqlx::Error) -> AppError {
     AppError::Database(error.to_string())
 }
 
-/// `is_active` for `user_id`, or `None` if the user no longer exists.
-/// Backs the `AuthUser` extractor's cache-miss fallback (MH-32).
-pub async fn find_is_active(pool: &PgPool, user_id: Uuid) -> Result<Option<bool>, AppError> {
-    sqlx::query_scalar!("SELECT is_active FROM users WHERE id = $1", user_id)
-        .fetch_optional(pool)
-        .await
-        .map_err(|error| AppError::Database(error.to_string()))
+/// `is_active` and `role` for `user_id`, or `None` if the user no longer exists.
+/// Backs the `AuthUser` extractor's cache-miss fallback.
+pub async fn find_account_status(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Option<AccountStatus>, AppError> {
+    sqlx::query_as!(
+        AccountStatus,
+        r#"SELECT is_active, role AS "role: Role" FROM users WHERE id = $1"#,
+        user_id
+    )
+    .fetch_optional(pool)
+    .await
+    .map_err(db_err)
 }
 
 /// Full profile row for `user_id`, or `None` if the user no longer exists.
@@ -368,7 +375,7 @@ where
 /// `true` = row inserted, `false` = existing account promoted (`xmax = 0`
 /// distinguishes the two in an upsert). A promoted account loses its refresh tokens:
 /// sessions opened before the promotion, a suspended account's included, don't come back.
-/// `password_hash` replaces any previous value and the lockout counters restart.
+/// `password_hash` replaces any previous value.
 pub async fn upsert_admin(
     pool: &PgPool,
     email: &str,
@@ -383,9 +390,7 @@ pub async fn upsert_admin(
         ON CONFLICT (email) DO UPDATE SET
             role = 'admin',
             is_active = true,
-            password_hash = EXCLUDED.password_hash,
-            failed_login_attempts = 0,
-            locked_until = NULL
+            password_hash = EXCLUDED.password_hash
         RETURNING id, (xmax = 0) AS "created!"
         "#,
         email,

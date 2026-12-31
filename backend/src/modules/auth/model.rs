@@ -27,14 +27,9 @@ pub struct RefreshTokenLookup {
     pub replacement_revoked: bool,
 }
 
-/// Admin row as `/admin/auth/login` needs it. The lock state is computed in SQL
-/// because this crate's sqlx build has no chrono/time feature.
+/// Admin row as `/admin/auth/login` needs it.
 pub struct AdminLoginRow {
     pub id: Uuid,
     pub password_hash: Option<String>,
     pub is_active: bool,
-    /// Seconds left on an active lock, `None` when not locked.
-    pub lock_remaining_seconds: Option<i64>,
-    /// A lock was set and has run out; its counters are stale.
-    pub lock_expired: bool,
 }

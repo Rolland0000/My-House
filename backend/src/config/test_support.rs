@@ -46,4 +46,6 @@ pub(crate) fn set_valid_env() {
     env::set_var("TRUSTED_PROXIES", "");
     env::set_var("CONTACT_REVEAL_MAX_PER_WINDOW", "20");
     env::set_var("CONTACT_REVEAL_WINDOW_SECONDS", "3600");
+    env::remove_var("OTP_REQUESTS_PER_IP_PER_HOUR");
+    env::remove_var("CONTACT_MESSAGES_PER_IP_PER_HOUR");
 }

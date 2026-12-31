@@ -17,11 +17,18 @@ import { ApiError } from "../../../shared/api/client";
 import {
   MAX_ID_IMAGE_SIZE_BYTES,
   MAX_ID_PDF_SIZE_BYTES,
+  MAX_IMAGE_DIMENSION_PX,
   MAX_NAME_LENGTH,
   MAX_PHONE_LENGTH,
 } from "../../../shared/api/constants";
 import { useFormatters } from "../../../shared/hooks/useFormatters";
 import { formatMegabytes, toWholeMegabytes } from "../../../shared/utils/format";
+import {
+  isCameroonPhone,
+  isOptionalCameroonPhone,
+  normalizePhone,
+  PHONE_PLACEHOLDER,
+} from "../../../shared/utils/phone";
 import { useProfile } from "../../profile/hooks/useProfile";
 import { useSubmitOwnerRequest } from "../hooks/useSubmitOwnerRequest";
 import {
@@ -167,7 +174,7 @@ function PdfSlot({ file, error, disabled, onSelect, onRemove }: PdfSlotProps) {
 }
 
 function OwnerRequestForm() {
-  const { t } = useTranslation("ownerRequest");
+  const { t } = useTranslation(["ownerRequest", "common"]);
   const navigate = useNavigate();
   const { data: profile, isPending: profileLoading } = useProfile();
   const submit = useSubmitOwnerRequest();
@@ -234,10 +241,9 @@ function OwnerRequestForm() {
     }
 
     const formData = new FormData();
-    formData.append("phone", values.phone.trim());
-    if (values.secondary_phone.trim()) {
-      formData.append("secondary_phone", values.secondary_phone.trim());
-    }
+    formData.append("phone", normalizePhone(values.phone));
+    const secondaryPhone = normalizePhone(values.secondary_phone);
+    if (secondaryPhone) formData.append("secondary_phone", secondaryPhone);
     formData.append(
       "identity_data",
       JSON.stringify({
@@ -279,25 +285,39 @@ function OwnerRequestForm() {
             label={t("form.phone")}
             required
             hint={t("form.phoneHint")}
-            error={errors.phone && t("form.phoneRequired")}
+            error={
+              errors.phone &&
+              (errors.phone.type === "required"
+                ? t("form.phoneRequired")
+                : t("common:validation.phone"))
+            }
           >
             <Input
               type="tel"
-              placeholder="+225 07 00 00 00 00"
+              placeholder={PHONE_PLACEHOLDER}
               maxLength={MAX_PHONE_LENGTH}
               disabled={disabled}
               hasError={Boolean(errors.phone)}
-              {...register("phone", { required: true })}
+              {...register("phone", {
+                required: true,
+                setValueAs: normalizePhone,
+                validate: isCameroonPhone,
+              })}
             />
           </FormField>
 
-          <FormField label={t("form.secondaryPhone")} hint={t("form.secondaryPhoneHint")}>
+          <FormField
+            label={t("form.secondaryPhone")}
+            hint={t("form.secondaryPhoneHint")}
+            error={errors.secondary_phone && t("common:validation.phone")}
+          >
             <Input
               type="tel"
+              placeholder={PHONE_PLACEHOLDER}
               maxLength={MAX_PHONE_LENGTH}
               disabled={disabled}
               hasError={Boolean(errors.secondary_phone)}
-              {...register("secondary_phone")}
+              {...register("secondary_phone", { validate: isOptionalCameroonPhone })}
             />
           </FormField>
 
@@ -419,7 +439,11 @@ function OwnerRequestForm() {
           </div>
 
           {requestError && (
-            <Alert variant="error">{t(`form.submitErrors.${serverProblem(requestError)}`)}</Alert>
+            <Alert variant="error">
+              {t(`form.submitErrors.${serverProblem(requestError)}`, {
+                pixels: MAX_IMAGE_DIMENSION_PX,
+              })}
+            </Alert>
           )}
 
           <Button type="submit" isLoading={submit.isPending} className="self-start">

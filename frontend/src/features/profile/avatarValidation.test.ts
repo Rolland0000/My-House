@@ -30,8 +30,8 @@ describe("serverProblem", () => {
     expect(serverProblem(new ApiError(413, "PAYLOAD_TOO_LARGE", "Payload too large"))).toBe("size");
   });
 
-  it("maps INVALID_FILE to the format problem", () => {
-    expect(serverProblem(new ApiError(400, "INVALID_FILE", "Invalid file"))).toBe("format");
+  it("maps INVALID_FILE to the rejected problem", () => {
+    expect(serverProblem(new ApiError(400, "INVALID_FILE", "Invalid file"))).toBe("rejected");
   });
 
   it("maps BAD_REQUEST to the unreadable-file problem", () => {

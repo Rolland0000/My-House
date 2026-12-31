@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::infra::cache::AppCacheProvider;
+use crate::infra::cache::{count_email_send, AppCacheProvider, ADMIN_LOGIN_WINDOW};
 use crate::infra::mailer::Mailer;
 use crate::modules::notifications;
 use crate::shared::crypto;
@@ -12,7 +12,8 @@ use crate::shared::errors::{AppError, FieldError};
 use crate::shared::rbac::Role;
 use crate::shared::token_decoder::TokenClaims;
 use crate::shared::types::{
-    otp_key, registration_key, AuthChallenge, OtpAttemptWindow, PendingOtp, RefreshTokenId,
+    otp_key, registration_key, AttemptWindow, AuthChallenge, ClientIp, EmailFlow, OtpAttemptWindow,
+    PendingOtp, RefreshTokenId,
 };
 use crate::shared::validation::{normalize_email, optional_name, required_name, required_phone};
 
@@ -197,17 +198,22 @@ pub struct OtpRequestConfig {
     pub otp_ttl_seconds: u64,
     pub otp_rate_limit_seconds: u64,
     pub otp_max_attempts: u32,
+    pub otp_requests_per_ip_per_hour: u32,
 }
 
 /// Entry point wired by the handler. Never reveals to the caller whether
 /// `email` is already registered — every branch returns the same `Ok(())`.
+// Each cache has its own type, so a misplaced argument fails to compile.
+#[allow(clippy::too_many_arguments)]
 pub async fn otp_request(
     pool: &PgPool,
     challenge_cache: &dyn AppCacheProvider<String, AuthChallenge>,
     rate_limit_cache: &dyn AppCacheProvider<String, ()>,
     attempt_cache: &dyn AppCacheProvider<String, Arc<OtpAttemptWindow>>,
+    email_sends: &dyn AppCacheProvider<(EmailFlow, ClientIp), Arc<AttemptWindow>>,
     mailer: &Mailer,
     config: &OtpRequestConfig,
+    client_ip: ClientIp,
     email: &str,
 ) -> Result<(), AppError> {
     let email = normalize_email(email).ok_or_else(|| {
@@ -223,39 +229,58 @@ pub async fn otp_request(
             retry_after_seconds: config.otp_rate_limit_seconds,
         });
     }
-    let attempt_window = attempt_cache
-        .get_or_insert(email.to_string(), Arc::default())
-        .await;
     // Failed attempts survive a new code, so each spent code makes the next
     // one wait longer: guessing stays bounded without ever locking the account.
     let now = Instant::now();
-    let attempts_at_issue = attempt_window.attempts();
-    if let Some(last_issued_at) = attempt_window.last_code_issued_at() {
-        let cooldown = request_cooldown(
-            config.otp_rate_limit_seconds,
-            attempts_at_issue,
-            config.otp_max_attempts,
-        );
-        let remaining = (last_issued_at + cooldown).saturating_duration_since(now);
-        if !remaining.is_zero() {
-            tracing::warn!(
-                attempts = attempts_at_issue,
-                retry_after_seconds = remaining.as_secs(),
-                "otp: code withheld after repeated failed attempts"
+    let known_window = attempt_cache.get(&email.to_string()).await;
+    if let Some(window) = &known_window {
+        let attempts = window.attempts();
+        if let Some(last_issued_at) = window.last_code_issued_at() {
+            let cooldown = request_cooldown(
+                config.otp_rate_limit_seconds,
+                attempts,
+                config.otp_max_attempts,
             );
-            return Err(AppError::OtpRateLimited {
-                retry_after_seconds: retry_after_seconds(remaining),
-            });
+            let remaining = (last_issued_at + cooldown).saturating_duration_since(now);
+            if !remaining.is_zero() {
+                tracing::warn!(
+                    attempts,
+                    retry_after_seconds = remaining.as_secs(),
+                    "otp: code withheld after repeated failed attempts"
+                );
+                return Err(AppError::OtpRateLimited {
+                    retry_after_seconds: retry_after_seconds(remaining),
+                });
+            }
         }
     }
 
+    // Counted before the account lookup, so the cap answers alike for every email.
+    count_email_send(
+        email_sends,
+        EmailFlow::OtpRequest,
+        client_ip,
+        config.otp_requests_per_ip_per_hour,
+    )
+    .await
+    .map_err(|retry_after_seconds| {
+        tracing::warn!(client_ip = %client_ip.0, "otp: per-client request cap reached");
+        AppError::OtpRateLimited {
+            retry_after_seconds,
+        }
+    })?;
+
+    let attempt_window = match known_window {
+        Some(window) => window,
+        None => {
+            attempt_cache
+                .get_or_insert(email.to_string(), Arc::default())
+                .await
+        }
+    };
+    let attempts_at_issue = attempt_window.attempts();
     let existing = repository::find_user_by_email(pool, email).await?;
-    // Admins sign in with a password only. Answering like any other request
-    // keeps the response from revealing which email belongs to an admin.
-    if matches!(existing, Some((_, Role::Admin, _))) {
-        return Ok(());
-    }
-    let is_new = existing.is_none();
+    let is_admin = matches!(existing, Some((_, Role::Admin, _)));
     let raw_code = crypto::generate_otp_code();
     let code_hash = crypto::hash_otp_code(&raw_code);
 
@@ -265,7 +290,7 @@ pub async fn otp_request(
             otp_key(email),
             AuthChallenge::PendingOtp(PendingOtp {
                 code_hash,
-                is_new,
+                is_new: existing.is_none(),
                 expires_at: now + Duration::from_secs(config.otp_ttl_seconds),
                 attempt_window,
                 attempts_at_issue,
@@ -274,8 +299,17 @@ pub async fn otp_request(
         .await;
     rate_limit_cache.insert(email.to_string(), ()).await;
 
-    notifications::service::send_otp_email(mailer, email, &raw_code, config.otp_ttl_seconds / 60)
+    // An admin's code is stored like any other, so cooldowns and attempts
+    // behave the same, but it is never sent: admins sign in with a password.
+    if !is_admin {
+        notifications::service::send_otp_email(
+            mailer,
+            email,
+            &raw_code,
+            config.otp_ttl_seconds / 60,
+        )
         .await;
+    }
 
     Ok(())
 }
@@ -387,7 +421,7 @@ pub(in crate::modules::auth) async fn verify_otp(
         .await?
         .ok_or(AppError::OtpInvalid)?;
 
-    // Defence in depth: `otp_request` never issues a code for an admin.
+    // An admin's code is never sent, and an admin never signs in by OTP.
     if role == Role::Admin {
         return Err(AppError::OtpInvalid);
     }
@@ -450,7 +484,7 @@ pub(in crate::modules::auth) async fn register(
 
     let first_name = optional_name(input.first_name, "first_name")?;
     let last_name = required_name(input.last_name, "last_name")?;
-    let phone = required_phone(input.phone)?;
+    let phone = required_phone(input.phone, "phone")?;
 
     // Single-use, consumed before any write; a rejected payload above leaves
     // the ticket usable for the retry.
@@ -465,7 +499,7 @@ pub(in crate::modules::auth) async fn register(
             email: &email,
             first_name,
             last_name,
-            phone,
+            phone: &phone,
             refresh_token_hash: &refresh_token_hash,
             refresh_ttl_days: config.jwt_refresh_ttl_days as i32,
         },
@@ -486,30 +520,42 @@ pub(in crate::modules::auth) async fn register(
     })
 }
 
-/// Wrong passwords tolerated before the admin account locks.
-const ADMIN_LOGIN_MAX_ATTEMPTS: i32 = 5;
-/// How long the admin account stays locked once the limit is reached.
-const ADMIN_LOGIN_LOCK_MINUTES: i32 = 15;
+/// Password attempts allowed per email and client within [`ADMIN_LOGIN_WINDOW`].
+const ADMIN_LOGIN_MAX_ATTEMPTS: u32 = 5;
 const ADMIN_PASSWORD_MAX_LENGTH: usize = 1024;
 
-/// Entry point wired by the handler. Unknown email, non-admin account, account
-/// without a password and wrong password all answer
-/// [`AppError::InvalidCredentials`]; an unknown email still pays the hashing
-/// cost so timing doesn't tell them apart.
+/// Attempts are capped per email and client, whatever the email, so the cap can't lock the
+/// admin out from another client and answers alike for an unknown email. Every bad credential
+/// answers [`AppError::InvalidCredentials`]; an unknown email still pays the hashing cost.
 pub(in crate::modules::auth) async fn admin_login(
     pool: &PgPool,
     config: &SessionConfig,
+    attempts: &dyn AppCacheProvider<(String, ClientIp), Arc<AttemptWindow>>,
+    client_ip: ClientIp,
     email: &str,
     password: &str,
 ) -> Result<SessionOutcome, AppError> {
     let Some(email) = normalize_email(email) else {
         return Err(AppError::InvalidCredentials);
     };
+
+    // Counted before the password is checked, so a capped client learns
+    // nothing about it, even from the right password.
+    let attempt_key = (email, client_ip);
+    let window = attempts
+        .get_or_insert(attempt_key.clone(), Arc::new(AttemptWindow::start()))
+        .await;
+    if window.reserve_attempt() > ADMIN_LOGIN_MAX_ATTEMPTS {
+        tracing::warn!(client_ip = %client_ip.0, "admin login attempts capped");
+        return Err(AppError::AdminLoginLocked {
+            retry_after_seconds: window.seconds_left(ADMIN_LOGIN_WINDOW),
+        });
+    }
     if password.is_empty() || password.len() > ADMIN_PASSWORD_MAX_LENGTH {
         return Err(AppError::InvalidCredentials);
     }
 
-    let admin = match repository::find_admin_for_login(pool, &email).await? {
+    let admin = match repository::find_admin_for_login(pool, &attempt_key.0).await? {
         Some(admin) if admin.password_hash.is_some() => admin,
         _ => {
             run_blocking(|password| crypto::verify_against_dummy(&password), password).await?;
@@ -518,39 +564,21 @@ pub(in crate::modules::auth) async fn admin_login(
     };
     let stored_hash = admin.password_hash.unwrap_or_default();
 
-    // Refused before the password is checked: a locked account must not act as
-    // a guessing oracle, and the counter must not grow while it is locked.
-    if let Some(remaining) = admin.lock_remaining_seconds {
-        return Err(AppError::AdminLoginLocked {
-            retry_after_seconds: remaining.max(1) as u64,
-        });
-    }
-    if admin.lock_expired {
-        repository::reset_login_failures(pool, admin.id).await?;
-    }
-
     let password_matches = run_blocking(
         move |password| crypto::verify_password(&password, &stored_hash),
         password,
     )
     .await?;
     if !password_matches {
-        repository::record_failed_login(
-            pool,
-            admin.id,
-            ADMIN_LOGIN_MAX_ATTEMPTS,
-            ADMIN_LOGIN_LOCK_MINUTES,
-        )
-        .await?;
+        tracing::warn!(client_ip = %client_ip.0, "admin login: wrong password");
         return Err(AppError::InvalidCredentials);
     }
+    attempts.invalidate(&attempt_key).await;
 
     // Only for a proven password: refusing earlier would reveal the suspension.
     if !admin.is_active {
         return Err(AppError::AccountSuspended);
     }
-
-    repository::reset_login_failures(pool, admin.id).await?;
 
     let raw_refresh_token = Uuid::new_v4().to_string();
     let refresh_token_hash = crypto::hash_refresh_token(&raw_refresh_token);

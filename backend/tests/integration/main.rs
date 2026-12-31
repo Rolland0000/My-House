@@ -5,6 +5,7 @@
 
 mod admin_moderation;
 mod auth_session;
+mod contact_message;
 mod contact_reveal;
 mod discovery;
 mod harness;

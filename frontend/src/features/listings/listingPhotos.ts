@@ -5,7 +5,8 @@ import { imageFileProblem, type ImageFileProblem } from "../../shared/utils/imag
 export const MAX_IMAGE_SIZE_MB = MAX_IMAGE_SIZE_BYTES / (1024 * 1024);
 
 /** Each problem has its message under `listings:photos.problems`. */
-export type PhotoUploadProblem = ImageFileProblem | "quota" | "listingGone" | "generic";
+export type PhotoUploadProblem =
+  ImageFileProblem | "rejected" | "quota" | "listingGone" | "generic";
 
 export interface PhotoSelectionPlan {
   rejected: { file: File; problem: ImageFileProblem }[];
@@ -34,7 +35,7 @@ export function planPhotoSelection(files: File[], freeSlots: number): PhotoSelec
 export function photoUploadProblem(error: unknown): PhotoUploadProblem {
   if (!(error instanceof ApiError)) return "generic";
   if (error.status === 413) return "size";
-  if (error.code === "INVALID_FILE") return "format";
+  if (error.code === "INVALID_FILE") return "rejected";
   if (error.code === "MEDIA_QUOTA_EXCEEDED") return "quota";
   if (error.status === 404) return "listingGone";
   return "generic";

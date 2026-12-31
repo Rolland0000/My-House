@@ -328,6 +328,10 @@ async fn approval_makes_the_user_an_owner_and_the_next_refresh_carries_the_role(
     assert_eq!(approved.body["data"]["status"], "approved");
     assert_eq!(user_role(&app.pool, seeker.id).await, "owner");
     assert_eq!(status_of(&app, &access_token).await["status"], "approved");
+    let my_listings = app
+        .send(TestRequest::get("/api/v1/users/me/listings").bearer(&access_token))
+        .await;
+    assert_eq!(my_listings.status, StatusCode::OK);
 
     let refreshed = app
         .send(TestRequest::post("/api/v1/auth/refresh").refresh_cookie(&raw_refresh_token))
@@ -423,7 +427,11 @@ async fn only_the_admin_can_download_a_document(pool: PgPool) {
     let owner = fixtures::owner(&app.pool).await;
     let admin = fixtures::admin(&app.pool).await;
     let admin_token = token_for(&admin);
-    let submitted = submit(&app, &token_for(&seeker), image_pair()).await;
+    let hostile_names = vec![
+        document("front.html", "text/html", front_image()),
+        document("back\".svg", "image/svg+xml", back_image()),
+    ];
+    let submitted = submit(&app, &token_for(&seeker), hostile_names).await;
     assert_eq!(submitted.status, StatusCode::CREATED);
     let request_id = response_id(&submitted);
     let documents = admin_documents(&app, &admin_token, request_id).await;
@@ -445,6 +453,16 @@ async fn only_the_admin_can_download_a_document(pool: PgPool) {
             "{side:?}"
         );
         assert_eq!(downloaded.raw_body, expected_bytes, "{side:?}");
+        assert_eq!(
+            downloaded.headers[header::CONTENT_DISPOSITION],
+            format!("inline; filename=\"document-{doc_id}.jpg\""),
+            "{side:?}"
+        );
+        assert_eq!(
+            downloaded.headers[header::X_CONTENT_TYPE_OPTIONS],
+            "nosniff",
+            "{side:?}"
+        );
 
         for (caller, token) in [("seeker", token_for(&seeker)), ("owner", token_for(&owner))] {
             let refused = app.send(TestRequest::get(&uri).bearer(&token)).await;

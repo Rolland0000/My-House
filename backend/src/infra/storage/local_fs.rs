@@ -12,6 +12,7 @@ use std::path::{Component, Path, PathBuf};
 use async_trait::async_trait;
 use bytes::Bytes;
 use tokio::fs;
+use tokio::sync::RwLock;
 
 use crate::shared::errors::AppError;
 
@@ -22,6 +23,8 @@ const OWNER_REQUESTS_PREFIX: &str = "owner-requests/";
 pub struct LocalFsStorage {
     root: PathBuf,
     public_media_base_url: String,
+    /// Uploads share it, pruning takes it alone, so a directory never vanishes mid-write.
+    directories: RwLock<()>,
 }
 
 impl LocalFsStorage {
@@ -32,6 +35,7 @@ impl LocalFsStorage {
         Self {
             root: local_storage_path.into(),
             public_media_base_url: public_media_base_url.into(),
+            directories: RwLock::new(()),
         }
     }
 
@@ -49,6 +53,32 @@ impl LocalFsStorage {
             return Err(AppError::Storage(format!("invalid storage key: {key}")));
         }
         Ok(self.root.join(key_path))
+    }
+
+    /// Removes the directories above `file` that are now empty, keeping the root.
+    /// `remove_dir` refuses a directory that still has entries, which ends the walk.
+    async fn prune_empty_dirs(&self, file: &Path) {
+        let _exclusive = self.directories.write().await;
+        for dir in file.ancestors().skip(1) {
+            if dir == self.root || !dir.starts_with(&self.root) {
+                break;
+            }
+            match fs::remove_dir(dir).await {
+                Ok(()) => {}
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::DirectoryNotEmpty | std::io::ErrorKind::NotFound
+                    ) =>
+                {
+                    break;
+                }
+                Err(error) => {
+                    tracing::warn!(%error, path = %dir.display(), "storage: empty directory not pruned");
+                    break;
+                }
+            }
+        }
     }
 
     /// Builds the public URL for a public-prefixed key.
@@ -70,10 +100,13 @@ impl StorageProvider for LocalFsStorage {
         _content_type: &str,
     ) -> Result<String, AppError> {
         let path = self.resolve(key)?;
-        if let Some(parent) = Path::new(&path).parent() {
-            fs::create_dir_all(parent).await?;
+        {
+            let _shared = self.directories.read().await;
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent).await?;
+            }
+            fs::write(&path, &data).await?;
         }
-        fs::write(&path, &data).await?;
 
         if key.starts_with(OWNER_REQUESTS_PREFIX) {
             Ok(key.to_string())
@@ -101,7 +134,9 @@ impl StorageProvider for LocalFsStorage {
             } else {
                 AppError::from(error)
             }
-        })
+        })?;
+        self.prune_empty_dirs(&path).await;
+        Ok(())
     }
 
     async fn presigned_url(
@@ -179,6 +214,40 @@ mod tests {
         store.delete(key).await.expect("delete should succeed");
 
         assert!(store.read(key).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn delete_prunes_emptied_directories_up_to_the_root() {
+        let dir = tempdir();
+        let store = storage(dir.path());
+        let key = "listings/55555555-5555-5555-5555-555555555555/photo.jpg";
+        store
+            .upload(key, Bytes::from_static(b"data"), "image/jpeg")
+            .await
+            .expect("upload should succeed");
+
+        store.delete(key).await.expect("delete should succeed");
+
+        assert!(!dir.path().join("listings").exists());
+        assert!(dir.path().is_dir());
+    }
+
+    #[tokio::test]
+    async fn delete_keeps_a_directory_that_still_holds_a_file() {
+        let dir = tempdir();
+        let store = storage(dir.path());
+        let kept = "listings/66666666-6666-6666-6666-666666666666/kept.jpg";
+        let removed = "listings/66666666-6666-6666-6666-666666666666/removed.jpg";
+        for key in [kept, removed] {
+            store
+                .upload(key, Bytes::from_static(b"data"), "image/jpeg")
+                .await
+                .expect("upload should succeed");
+        }
+
+        store.delete(removed).await.expect("delete should succeed");
+
+        assert!(dir.path().join(kept).is_file());
     }
 
     #[tokio::test]

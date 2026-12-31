@@ -267,7 +267,7 @@ mod tests {
             email: "awa@example.com".to_string(),
             first_name: Some("Awa".to_string()),
             last_name: Some("Diop".to_string()),
-            phone: "+221771234567".to_string(),
+            phone: "+237677123456".to_string(),
             secondary_phone: None,
             status: OwnerRequestStatus::Pending,
             created_at: "2026-09-01T10:00:00Z".to_string(),
@@ -279,10 +279,11 @@ mod tests {
     fn admin_detail_row(identity_documents: serde_json::Value) -> AdminOwnerRequestDetailRow {
         AdminOwnerRequestDetailRow {
             id: Uuid::nil(),
+            user_id: Uuid::nil(),
             email: "awa@example.com".to_string(),
             first_name: Some("Awa".to_string()),
             last_name: Some("Diop".to_string()),
-            phone: "+221771234567".to_string(),
+            phone: "+237677123456".to_string(),
             secondary_phone: None,
             identity_data: sqlx::types::Json(ValidatedIdentityData {
                 full_name: "Awa Diop".to_string(),

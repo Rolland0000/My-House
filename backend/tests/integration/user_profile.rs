@@ -1,7 +1,8 @@
 #![cfg(feature = "integration")]
 //! Profile writes that touch storage, driven through the HTTP API.
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
+use backend_my_house::shared::session_cookie::REFRESH_TOKEN_COOKIE;
 use sqlx::PgPool;
 
 use crate::harness::app::{TestResponse, TEST_PUBLIC_MEDIA_BASE_URL};
@@ -58,4 +59,40 @@ async fn replacing_the_avatar_deletes_the_previous_file(pool: PgPool) {
         .expect("read the avatar directory")
         .count();
     assert_eq!(remaining, 1);
+}
+
+#[sqlx::test]
+async fn an_admin_cannot_delete_their_own_account(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let admin = fixtures::admin(&app.pool).await;
+
+    let refused = app
+        .send(TestRequest::new(Method::DELETE, "/api/v1/users/me").bearer(&token_for(&admin)))
+        .await;
+
+    assert_eq!(refused.status, StatusCode::FORBIDDEN);
+    assert_eq!(refused.body["error"]["code"], "ADMIN_ACCOUNT_PROTECTED");
+    let kept: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)")
+        .bind(admin.id)
+        .fetch_one(&app.pool)
+        .await
+        .expect("query the admin row");
+    assert!(kept);
+}
+
+#[sqlx::test]
+async fn deleting_your_account_expires_the_refresh_cookie(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let seeker = fixtures::seeker(&app.pool).await;
+
+    // No cookie on the request: its path excludes this route in a browser.
+    let deleted = app
+        .send(TestRequest::new(Method::DELETE, "/api/v1/users/me").bearer(&token_for(&seeker)))
+        .await;
+
+    assert_eq!(deleted.status, StatusCode::OK);
+    assert_eq!(
+        deleted.set_cookie(REFRESH_TOKEN_COOKIE).as_deref(),
+        Some("")
+    );
 }

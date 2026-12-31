@@ -7,9 +7,9 @@ use backend_my_house::{
     app_state::AppState,
     config::{AppConfig, AppEnv},
     infra::cache::{
-        build_auth_challenge_cache, build_cache_provider, build_contact_reveal_rate_limit_cache,
-        build_ip_rate_limit_cache, build_otp_attempt_cache, build_otp_rate_limit_cache,
-        build_refresh_replay_cache, AppCache,
+        build_admin_login_attempt_cache, build_auth_challenge_cache, build_cache_provider,
+        build_contact_reveal_rate_limit_cache, build_email_send_cache, build_ip_rate_limit_cache,
+        build_otp_attempt_cache, build_otp_rate_limit_cache, build_refresh_replay_cache, AppCache,
     },
     infra::db,
     infra::mailer::{register_email_send_counters, Mailer},
@@ -131,6 +131,8 @@ async fn main() {
         build_contact_reveal_rate_limit_cache(Duration::from_secs(
             config.rate_limit.contact_reveal_window_seconds,
         )),
+        build_admin_login_attempt_cache(),
+        build_email_send_cache(),
     );
 
     // ── 8. Build shared state and start the server ────────────────────────────

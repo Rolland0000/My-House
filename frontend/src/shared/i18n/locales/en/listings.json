@@ -176,6 +176,7 @@
     "problems": {
       "format": "Unsupported format. Choose a JPEG, PNG, or WebP image.",
       "size": "Image too large. Maximum size is {{size}} MB.",
+      "rejected": "This image can't be used. Choose a valid JPEG, PNG, or WebP image of at most {{pixels}} × {{pixels}} pixels.",
       "quota": "This listing already has {{max}} photos.",
       "listingGone": "This listing no longer exists.",
       "generic": "Upload failed. Please try again."

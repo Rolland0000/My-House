@@ -107,9 +107,9 @@ mod tests {
     use crate::config::test_support::{set_valid_env, ENV_LOCK};
     use crate::config::{AppConfig, AppEnv};
     use crate::infra::cache::{
-        build_auth_challenge_cache, build_cache_provider, build_contact_reveal_rate_limit_cache,
-        build_ip_rate_limit_cache, build_otp_attempt_cache, build_otp_rate_limit_cache,
-        build_refresh_replay_cache, AppCache,
+        build_admin_login_attempt_cache, build_auth_challenge_cache, build_cache_provider,
+        build_contact_reveal_rate_limit_cache, build_email_send_cache, build_ip_rate_limit_cache,
+        build_otp_attempt_cache, build_otp_rate_limit_cache, build_refresh_replay_cache, AppCache,
     };
     use crate::infra::mailer::Mailer;
     use crate::infra::storage::LocalFsStorage;
@@ -133,6 +133,8 @@ mod tests {
             build_otp_attempt_cache(),
             build_ip_rate_limit_cache(WINDOW),
             build_contact_reveal_rate_limit_cache(WINDOW),
+            build_admin_login_attempt_cache(),
+            build_email_send_cache(),
         );
         let state = AppState::new(
             config,

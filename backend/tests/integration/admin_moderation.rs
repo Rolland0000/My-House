@@ -20,6 +20,7 @@ use crate::harness::{images, MultipartPart, TestApp, TestRequest};
 const ADMIN_USERS_URI: &str = "/api/v1/admin/users";
 const ADMIN_LISTINGS_URI: &str = "/api/v1/admin/listings";
 const LISTINGS_URI: &str = "/api/v1/listings";
+const MY_LISTINGS_URI: &str = "/api/v1/users/me/listings";
 const UPLOAD_URI: &str = "/api/v1/media/upload";
 const AVATAR_URI: &str = "/api/v1/users/me/avatar";
 const REFRESH_URI: &str = "/api/v1/auth/refresh";
@@ -326,6 +327,43 @@ async fn revoking_an_owner_demotes_hides_and_refreshes_as_seeker(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn a_revoked_owner_loses_owner_rights_on_the_token_already_issued(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let admin_token = token_for(&fixtures::admin(&app.pool).await);
+    let owner = fixtures::owner(&app.pool).await;
+    let owner_token = token_for(&owner);
+    let my_listings = || TestRequest::get(MY_LISTINGS_URI).bearer(&owner_token);
+    assert_eq!(app.send(my_listings()).await.status, StatusCode::OK);
+
+    assert_eq!(
+        revoke_owner(&app, &admin_token, owner.id).await.status,
+        StatusCode::OK
+    );
+
+    let listed = app.send(my_listings()).await;
+    assert_error_envelope(&listed, StatusCode::FORBIDDEN, "FORBIDDEN");
+    let created = app
+        .send(
+            TestRequest::post(LISTINGS_URI)
+                .bearer(&owner_token)
+                .json(json!({
+                    "title": "Studio meublé à Akwa",
+                    "description": "Studio lumineux proche du marché, eau et électricité incluses.",
+                    "type": "studio",
+                    "price": 85000,
+                    "city": "Douala",
+                    "neighborhood": "Akwa"
+                })),
+        )
+        .await;
+    assert_error_envelope(&created, StatusCode::FORBIDDEN, "FORBIDDEN");
+    let profile = app
+        .send(TestRequest::get("/api/v1/users/me").bearer(&owner_token))
+        .await;
+    assert_eq!(profile.status, StatusCode::OK);
+}
+
+#[sqlx::test]
 async fn the_admin_listing_table_filters_by_status_visibility_and_owner(pool: PgPool) {
     let app = TestApp::new(pool);
     let admin_token = token_for(&fixtures::admin(&app.pool).await);
@@ -565,7 +603,7 @@ async fn account_deletion_removes_every_file_then_the_rows(pool: PgPool, deleter
     }
 
     for prefix in &prefixes {
-        assert_eq!(file_count(&app, prefix), 0, "{prefix}");
+        assert!(!app.storage_root().join(prefix).exists(), "{prefix}");
     }
     let rows: (i64, i64, i64, i64, i64) = sqlx::query_as(
         "SELECT (SELECT COUNT(*) FROM users WHERE id = $1),

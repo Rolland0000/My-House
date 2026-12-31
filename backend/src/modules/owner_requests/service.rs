@@ -2,15 +2,17 @@ use bytes::Bytes;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::infra::cache::AppCacheProvider;
 use crate::infra::mailer::Mailer;
 use crate::infra::storage::StorageProvider;
 use crate::modules::notifications;
 use crate::shared::errors::AppError;
 use crate::shared::file_validation::{
-    validate_image, validate_pdf, MAX_IMAGE_SIZE_BYTES, MAX_PDF_SIZE_BYTES,
+    extension_for, validate_image, validate_pdf, MAX_IMAGE_SIZE_BYTES, MAX_PDF_SIZE_BYTES,
 };
 use crate::shared::image_processing::check_image_dimensions;
 use crate::shared::pagination::{PaginatedResponse, PaginationMeta};
+use crate::shared::rbac::AccountStatus;
 use crate::shared::storage_key::owner_request_document_key;
 use crate::shared::types::OwnerRequestId;
 use crate::shared::validation::{
@@ -47,9 +49,8 @@ pub async fn submit(
     requester_email: &str,
     submission: OwnerRequestSubmission,
 ) -> Result<OwnerRequestRow, AppError> {
-    let phone = required_phone(&submission.phone)?.to_string();
-    let secondary_phone =
-        optional_phone(submission.secondary_phone.as_deref())?.map(str::to_string);
+    let phone = required_phone(&submission.phone, "phone")?;
+    let secondary_phone = optional_phone(submission.secondary_phone.as_deref(), "secondary_phone")?;
     let identity_data = parse_identity_data(&submission.identity_data_raw)?;
 
     if repository::pending_exists_for_user(pool, user_id).await? {
@@ -155,11 +156,12 @@ pub async fn get_for_admin(
     Ok(AdminOwnerRequestDetailDto::from(row))
 }
 
-/// Backs `PATCH /admin/owner-requests/:id`: records the admin's decision,
-/// promotes the user on approval, and sends the matching email once the
-/// decision is durably committed.
+/// Backs `PATCH /admin/owner-requests/:id`: records the decision, promotes the user
+/// on approval and emails them once committed. Dropping the cached account status
+/// gives an approved owner the new role on their current session.
 pub async fn review(
     pool: &PgPool,
+    account_cache: &dyn AppCacheProvider<Uuid, AccountStatus>,
     mailer: &Mailer,
     request_id: Uuid,
     admin_id: Uuid,
@@ -177,6 +179,7 @@ pub async fn review(
 
     match status {
         ReviewDecision::Approved => {
+            account_cache.invalidate(&row.user_id).await;
             notifications::service::send_owner_request_approved_email(
                 mailer,
                 &row.email,
@@ -202,7 +205,7 @@ pub async fn review(
 pub struct OwnerRequestDocumentFile {
     pub bytes: Bytes,
     pub content_type: String,
-    pub original_filename: String,
+    pub download_name: String,
 }
 
 /// Backs `GET /admin/owner-requests/:id/documents/:doc_id` — the one place
@@ -225,11 +228,24 @@ pub async fn get_document_for_admin(
         .await
         .map_err(|error| as_document_not_found(error, request_id, doc_id, &entry.storage_key))?;
 
+    // A stored type outside the accepted list is served as opaque bytes.
+    let content_type = match extension_for(&entry.content_type) {
+        Some(_) => entry.content_type,
+        None => "application/octet-stream".to_string(),
+    };
     Ok(OwnerRequestDocumentFile {
         bytes,
-        content_type: entry.content_type,
-        original_filename: entry.original_filename,
+        download_name: download_name(doc_id, &content_type),
+        content_type,
     })
+}
+
+/// Built from server-side values only, so it is safe to quote in a header.
+fn download_name(doc_id: Uuid, content_type: &str) -> String {
+    match extension_for(content_type) {
+        Some(extension) => format!("document-{doc_id}.{extension}"),
+        None => format!("document-{doc_id}"),
+    }
 }
 
 /// A DB row pointing at a `storage_key` the storage backend no longer has is
@@ -394,6 +410,18 @@ mod tests {
         assert_eq!(display_filename("C:\\scans\\recto.jpg"), "recto.jpg");
         assert_eq!(display_filename("../../id\0card.pdf"), "idcard.pdf");
         assert_eq!(display_filename(" \n "), DEFAULT_ORIGINAL_FILENAME);
+    }
+
+    #[test]
+    fn download_name_takes_its_extension_from_the_detected_type() {
+        let id = Uuid::nil();
+        for (content_type, extension) in [("image/jpeg", ".jpg"), ("application/pdf", ".pdf")] {
+            assert_eq!(
+                download_name(id, content_type),
+                format!("document-{id}{extension}")
+            );
+        }
+        assert_eq!(download_name(id, "text/html"), format!("document-{id}"));
     }
 
     #[test]

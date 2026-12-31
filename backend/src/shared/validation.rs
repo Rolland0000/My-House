@@ -1,13 +1,12 @@
-//! Field validation shared across modules: profile fields (`/auth/register`,
-//! `PUT /users/me`) fail fast with a `400`; multi-field request bodies use
-//! [`FieldErrors`] to report every violation at once as a `422`.
+//! Field validation shared across modules: profile names (`/auth/register`,
+//! `PUT /users/me`) fail fast with a `400` and phones with a `422`; multi-field
+//! request bodies use [`FieldErrors`] to report every violation at once as a `422`.
 
 use std::ops::RangeInclusive;
 
 use crate::shared::errors::{AppError, FieldError};
 
 pub const MAX_NAME_LENGTH: usize = 100;
-pub const MAX_PHONE_LENGTH: usize = 30;
 pub const MAX_ADMIN_NOTE_LENGTH: usize = 1000;
 
 /// Single-line fields hold no control character at all: NUL would make
@@ -44,27 +43,39 @@ pub fn optional_name<'a>(raw: Option<&'a str>, field: &str) -> Result<Option<&'a
     }
 }
 
-/// Trims and rejects an empty, over-long or control-character phone number;
-/// the format itself is not validated.
-pub fn required_phone(raw: &str) -> Result<&str, AppError> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err(AppError::BadRequest("phone is required.".to_string()));
-    }
-    if trimmed.chars().count() > MAX_PHONE_LENGTH {
-        return Err(AppError::BadRequest(format!(
-            "phone must be at most {MAX_PHONE_LENGTH} characters."
-        )));
-    }
-    reject_control_chars(trimmed, "phone")?;
-    Ok(trimmed)
+/// Strips all whitespace and accepts only a Cameroon number:
+/// `+237`, then 9 digits starting with 2 or 6.
+fn normalize_phone(raw: &str) -> Option<String> {
+    let phone: String = raw.split_whitespace().collect();
+    let national = phone.strip_prefix("+237")?.as_bytes();
+    let is_valid = national.len() == 9
+        && matches!(national[0], b'2' | b'6')
+        && national.iter().all(u8::is_ascii_digit);
+    is_valid.then_some(phone)
 }
 
-/// Same bound as [`required_phone`], but absent or blank is `None`, not an error.
-pub fn optional_phone(raw: Option<&str>) -> Result<Option<&str>, AppError> {
-    match raw.map(str::trim) {
-        None | Some("") => Ok(None),
-        Some(value) => required_phone(value).map(Some),
+fn phone_error(field: &'static str, message: String) -> AppError {
+    AppError::Validation(vec![FieldError { field, message }])
+}
+
+/// Returns the number without whitespace; a blank or non-Cameroon value is a `422` on `field`.
+pub fn required_phone(raw: &str, field: &'static str) -> Result<String, AppError> {
+    if raw.trim().is_empty() {
+        return Err(phone_error(field, format!("{field} is required.")));
+    }
+    normalize_phone(raw).ok_or_else(|| {
+        phone_error(
+            field,
+            format!("{field} must be a Cameroon number: +237 then 9 digits starting with 2 or 6."),
+        )
+    })
+}
+
+/// Same rule as [`required_phone`], but absent or blank is `None`, not an error.
+pub fn optional_phone(raw: Option<&str>, field: &'static str) -> Result<Option<String>, AppError> {
+    match raw {
+        Some(value) if !value.trim().is_empty() => required_phone(value, field).map(Some),
+        _ => Ok(None),
     }
 }
 
@@ -318,34 +329,64 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn required_phone_trims_and_accepts_the_upper_bound() {
-        assert_eq!(required_phone(" +33600000000 ").unwrap(), "+33600000000");
-        let at_bound = "0".repeat(MAX_PHONE_LENGTH);
-        assert_eq!(required_phone(&at_bound).unwrap(), at_bound);
+    fn rejected_field(result: Result<impl std::fmt::Debug, AppError>) -> &'static str {
+        match result {
+            Err(AppError::Validation(entries)) if entries.len() == 1 => entries[0].field,
+            other => panic!("expected one field error, got {other:?}"),
+        }
     }
 
     #[test]
-    fn required_phone_rejects_blank_and_over_length() {
-        assert!(matches!(required_phone("  "), Err(AppError::BadRequest(_))));
-        assert!(matches!(
-            required_phone(&"0".repeat(MAX_PHONE_LENGTH + 1)),
-            Err(AppError::BadRequest(_))
-        ));
+    fn required_phone_returns_the_number_without_whitespace() {
+        for raw in [
+            "+237677123456",
+            " +237 6 77 12 34 56 ",
+            "+237\t233\u{00A0}421010",
+        ] {
+            let phone = required_phone(raw, "phone").unwrap();
+            assert_eq!(phone, raw.split_whitespace().collect::<String>());
+            assert_eq!(phone.len(), 13);
+        }
     }
 
     #[test]
-    fn optional_phone_treats_absent_and_blank_as_cleared_but_still_bounds_a_value() {
-        assert_eq!(optional_phone(None).unwrap(), None);
-        assert_eq!(optional_phone(Some("  ")).unwrap(), None);
+    fn required_phone_rejects_anything_but_a_cameroon_number() {
+        for raw in [
+            "",
+            "   ",
+            "abc",
+            "677123456",
+            "+225677123456",
+            "00237677123456",
+            "+23767712345",
+            "+2376771234567",
+            "+237577123456",
+            "+23767712345a",
+            "+237-677123456",
+            "+237677123456\0",
+            "+2376771234\u{0665}6",
+            "+23767712345\u{FF16}",
+        ] {
+            assert_eq!(
+                rejected_field(required_phone(raw, "phone")),
+                "phone",
+                "{raw:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn optional_phone_treats_absent_and_blank_as_cleared_but_checks_a_value() {
+        assert_eq!(optional_phone(None, "secondary_phone").unwrap(), None);
+        assert_eq!(optional_phone(Some("  "), "secondary_phone").unwrap(), None);
         assert_eq!(
-            optional_phone(Some(" +33600000000 ")).unwrap(),
-            Some("+33600000000")
+            optional_phone(Some("+237 699 00 11 22"), "secondary_phone").unwrap(),
+            Some("+237699001122".to_owned())
         );
-        assert!(matches!(
-            optional_phone(Some(&"0".repeat(MAX_PHONE_LENGTH + 1))),
-            Err(AppError::BadRequest(_))
-        ));
+        assert_eq!(
+            rejected_field(optional_phone(Some("abc"), "secondary_phone")),
+            "secondary_phone"
+        );
     }
 
     #[test]
@@ -557,7 +598,6 @@ mod tests {
                 required_name(raw, "last_name"),
                 Err(AppError::BadRequest(_))
             ));
-            assert!(matches!(required_phone(raw), Err(AppError::BadRequest(_))));
         }
     }
 

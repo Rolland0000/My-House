@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 use std::fmt;
+use std::net::IpAddr;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -206,9 +208,59 @@ impl RevealWindow {
 
     /// Whole seconds, rounded up and at least 1, until a window of `length` ends.
     pub fn seconds_left(&self, length: Duration) -> u64 {
-        let remaining = length.saturating_sub(self.started_at.elapsed());
-        let rounded_up = remaining.as_secs() + u64::from(remaining.subsec_nanos() > 0);
-        rounded_up.max(1)
+        seconds_left(self.started_at, length)
+    }
+}
+
+fn seconds_left(started_at: Instant, length: Duration) -> u64 {
+    let remaining = length.saturating_sub(started_at.elapsed());
+    let rounded_up = remaining.as_secs() + u64::from(remaining.subsec_nanos() > 0);
+    rounded_up.max(1)
+}
+
+/// The caller's address as the per-IP rate limiter counts it: an IPv4
+/// address, or the /64 prefix of an IPv6 one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ClientIp(pub IpAddr);
+
+/// A public endpoint that emails a caller-supplied address or the team,
+/// capped per client on top of its per-email limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EmailFlow {
+    OtpRequest,
+    ContactMessage,
+}
+
+/// Attempts counted in a fixed window that opens with the first one.
+#[derive(Debug)]
+pub struct AttemptWindow {
+    started_at: Instant,
+    attempts: AtomicU32,
+}
+
+impl AttemptWindow {
+    pub fn start() -> Self {
+        Self {
+            started_at: Instant::now(),
+            attempts: AtomicU32::new(0),
+        }
+    }
+
+    /// Counts one attempt and returns the total, so concurrent attempts can
+    /// never exceed the budget.
+    pub fn reserve_attempt(&self) -> u32 {
+        let previous = self
+            .attempts
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
+                Some(count.saturating_add(1))
+            })
+            .unwrap_or_else(|previous| previous);
+        previous.saturating_add(1)
+    }
+
+    /// Whole seconds, rounded up and at least 1, until a window of `length` ends.
+    pub fn seconds_left(&self, length: Duration) -> u64 {
+        seconds_left(self.started_at, length)
     }
 }
 

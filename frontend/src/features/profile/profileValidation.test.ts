@@ -4,11 +4,11 @@ import { serverFieldError, validate } from "./profileValidation";
 
 describe("validate", () => {
   it("passes with a last name and a phone", () => {
-    expect(validate("", "Doe", "0700000000")).toEqual({});
+    expect(validate("", "Doe", "+237699999999")).toEqual({});
   });
 
   it("requires a last name", () => {
-    expect(validate("Jane", "", "0700000000")).toEqual({ lastName: "required" });
+    expect(validate("Jane", "", "+237699999999")).toEqual({ lastName: "required" });
   });
 
   it("requires a phone", () => {
@@ -16,13 +16,13 @@ describe("validate", () => {
   });
 
   it("rejects a first name over the max length", () => {
-    const errors = validate("a".repeat(MAX_NAME_LENGTH + 1), "Doe", "0700000000");
+    const errors = validate("a".repeat(MAX_NAME_LENGTH + 1), "Doe", "+237699999999");
     expect(errors.firstName).toBe("tooLong");
   });
 
-  it("rejects a phone over the max length", () => {
-    const errors = validate("Jane", "Doe", "0".repeat(MAX_PHONE_LENGTH + 1));
-    expect(errors.phone).toBe("tooLong");
+  it("rejects a phone that is not a Cameroon number", () => {
+    const errors = validate("Jane", "Doe", "abc");
+    expect(errors.phone).toBe("invalidPhone");
   });
 });
 

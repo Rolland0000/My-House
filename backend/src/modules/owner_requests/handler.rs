@@ -33,7 +33,7 @@ const DOCUMENTS_FIELD_NAME: &str = "documents";
         (status = 403, description = "Caller is an admin"),
         (status = 409, description = "A pending request already exists for this user"),
         (status = 413, description = "A document exceeds its maximum allowed size"),
-        (status = 422, description = "Wrong number or combination of documents, or an unsupported format"),
+        (status = 422, description = "Invalid `phone` or `secondary_phone` (`VALIDATION_FAILED`), wrong number or combination of documents, or an unsupported format"),
     )
 )]
 pub async fn submit_owner_request(

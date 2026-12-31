@@ -8,6 +8,7 @@ export { OwnerActivationModal } from "./components/OwnerActivationModal";
 export { isSuspendedSignOut, SUSPENDED_SIGN_OUT_STATE } from "./suspendedSignOut";
 
 export { useAuth } from "./hooks/useAuth";
+export { useLeaveSession } from "./hooks/useLeaveSession";
 export { useAdminLogin } from "./hooks/useAdminLogin";
 export { useOtpRequest } from "./hooks/useOtpRequest";
 export { useOtpVerify } from "./hooks/useOtpVerify";

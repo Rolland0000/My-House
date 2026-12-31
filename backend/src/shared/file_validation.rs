@@ -30,6 +30,15 @@ const ALLOWED_IMAGE_TYPES: [(&str, &str); 3] = [
 
 const PDF_TYPE: (&str, &str) = ("application/pdf", "pdf");
 
+/// The canonical extension of an accepted type, `None` for any other.
+pub fn extension_for(content_type: &str) -> Option<&'static str> {
+    ALLOWED_IMAGE_TYPES
+        .iter()
+        .chain([&PDF_TYPE])
+        .find(|(mime, _)| *mime == content_type)
+        .map(|&(_, extension)| extension)
+}
+
 /// A payload whose format was identified from its own magic bytes.
 pub struct ValidatedFile {
     pub extension: &'static str,

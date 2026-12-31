@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate } from "react-router";
 import { SiteFooter, SiteHeader } from "../../shared/components";
 import type { SiteHeaderRole } from "../../shared/components";
-import { logout, OwnerActivationModal, useAuth } from "../../features/auth";
+import { logout, OwnerActivationModal, useAuth, useLeaveSession } from "../../features/auth";
 import { ownerRequestStatusView, useOwnerRequestStatus } from "../../features/owner-request";
 import { useProfile } from "../../features/profile";
 import { formatInitials } from "../../shared/utils/format";
@@ -14,6 +14,7 @@ import { removeSessionQueries, useSuspendedRedirect } from "./useSuspendedRedire
 export function RootLayout() {
   const { status, sessionRole, clearSession } = useAuth();
   const navigate = useNavigate();
+  const leaveSession = useLeaveSession();
   const signInPath = useLoginPath();
   const queryClient = useQueryClient();
   useSuspendedRedirect();
@@ -54,14 +55,19 @@ export function RootLayout() {
     isProfileFresh &&
     profile?.role === "owner";
 
-  async function signOutTo(destination: string) {
+  async function endSession(leave: () => void | Promise<void>) {
     try {
       await logout();
     } finally {
-      clearSession();
+      await leave();
       removeSessionQueries(queryClient);
-      navigate(destination);
     }
+  }
+
+  // The sign-in page sends a signed-in visitor back, so the session is cleared first.
+  function signInAgain() {
+    clearSession();
+    navigate(signInPath);
   }
 
   return (
@@ -72,7 +78,7 @@ export function RootLayout() {
         ownerRequestStatus={ownerRequestView?.state === "pending" ? "pending" : null}
         ownerRequestCta={ownerRequestView?.showCta ?? false}
         showAdminLink={status === "authenticated" && profile?.role === "admin"}
-        onSignOut={() => signOutTo("/")}
+        onSignOut={() => endSession(() => leaveSession("/"))}
       />
       <main className="flex-1">
         <Outlet />
@@ -80,7 +86,7 @@ export function RootLayout() {
       <SiteFooter variant="public" isOwner={role === "owner"} />
       <OwnerActivationModal
         isOpen={needsOwnerActivation && !isActivationDismissed}
-        onSignInAgain={() => signOutTo(signInPath)}
+        onSignInAgain={() => endSession(signInAgain)}
         onClose={() => setIsActivationDismissed(true)}
       />
     </div>

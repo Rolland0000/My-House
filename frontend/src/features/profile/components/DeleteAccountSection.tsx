@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Alert, Button, Input, Modal, useToast } from "../../../shared/components";
+import { Alert, Button, Input, Modal } from "../../../shared/components";
 import { ApiError } from "../../../shared/api/client";
 import { apiErrorMessage } from "../../../shared/i18n/apiErrorMessage";
-import { useAuth } from "../../auth";
 import { useDeleteAccount } from "../hooks/useDeleteAccount";
 
 interface DeleteAccountSectionProps {
@@ -17,9 +15,6 @@ function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
   const confirmWord = t("delete.confirmWord");
   const [isOpen, setIsOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
-  const { clearSession } = useAuth();
-  const { showToast } = useToast();
-  const navigate = useNavigate();
   const deleteAccount = useDeleteAccount();
 
   function handleClose() {
@@ -30,13 +25,7 @@ function DeleteAccountSection({ isOwner }: DeleteAccountSectionProps) {
 
   function handleConfirm() {
     if (confirmText !== confirmWord) return;
-    deleteAccount.mutate(undefined, {
-      onSuccess: () => {
-        clearSession();
-        navigate("/", { replace: true });
-        showToast(t("delete.deleted"), { variant: "success" });
-      },
-    });
+    deleteAccount.mutate();
   }
 
   const requestError = deleteAccount.error instanceof ApiError ? deleteAccount.error : null;

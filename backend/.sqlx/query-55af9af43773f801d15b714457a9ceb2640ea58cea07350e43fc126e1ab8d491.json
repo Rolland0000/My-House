@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT\n            id,\n            password_hash,\n            is_active,\n            CASE WHEN locked_until > NOW()\n                THEN CEIL(EXTRACT(EPOCH FROM (locked_until - NOW())))::BIGINT\n            END AS \"lock_remaining_seconds\",\n            (locked_until IS NOT NULL AND locked_until <= NOW()) AS \"lock_expired!\"\n        FROM users\n        WHERE email = $1 AND role = 'admin'\n        ",
+  "query": "\n        SELECT id, password_hash, is_active\n        FROM users\n        WHERE email = $1 AND role = 'admin'\n        ",
   "describe": {
     "columns": [
       {
@@ -35,18 +35,6 @@
             "name": "is_active"
           }
         }
-      },
-      {
-        "ordinal": 3,
-        "name": "lock_remaining_seconds",
-        "type_info": "Int8",
-        "origin": "Expression"
-      },
-      {
-        "ordinal": 4,
-        "name": "lock_expired!",
-        "type_info": "Bool",
-        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -57,10 +45,8 @@
     "nullable": [
       false,
       true,
-      false,
-      null,
-      null
+      false
     ]
   },
-  "hash": "9db99539ce98cd605d9e515324ff845a21744572ad2c893bfee6d0e95f9531e6"
+  "hash": "55af9af43773f801d15b714457a9ceb2640ea58cea07350e43fc126e1ab8d491"
 }

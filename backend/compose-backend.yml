@@ -86,11 +86,16 @@ services:
       # Overrides env_file: a loopback value there would hide /metrics from
       # Prometheus. Port 9000 is not published on the host.
       METRICS_ADDR: 0.0.0.0:9000
+      # nginx's address. A TLS proxy container on the proxy network gets its own fixed IP, listed
+      # in PROD_TRUSTED_PROXIES (root .env). Never trust a broad range, or the bridge gateway
+      # 10.213.0.1 while port 80 is reachable from outside: clients could forge X-Forwarded-For.
+      TRUSTED_PROXIES: ${PROD_TRUSTED_PROXIES:-10.213.0.10}
     # Not published: nginx reaches it over the compose network, as the only entry point.
     # The monitoring network is where Prometheus scrapes it.
     networks:
       - default
       - monitoring
+      - proxy
     depends_on:
       db:
         condition: service_healthy

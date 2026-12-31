@@ -45,6 +45,9 @@ const TEST_RATE_LIMIT_WINDOW_SECONDS: u64 = 60;
 /// Low so the contact-reveal suite reaches the cap in a few requests.
 const TEST_CONTACT_REVEAL_MAX_PER_WINDOW: u32 = 3;
 const TEST_CONTACT_REVEAL_WINDOW_SECONDS: u64 = 28_800;
+/// Low so the per-IP email caps are reached in a few requests.
+const TEST_OTP_REQUESTS_PER_IP_PER_HOUR: u32 = 5;
+const TEST_CONTACT_MESSAGES_PER_IP_PER_HOUR: u32 = 3;
 const MULTIPART_BOUNDARY: &str = "myhouse-integration-boundary";
 
 /// Knobs a test may turn before the app is built.
@@ -52,8 +55,8 @@ const MULTIPART_BOUNDARY: &str = "myhouse-integration-boundary";
 pub struct TestAppOptions {
     /// Expiry applied to every test cache; `None` keeps entries until invalidated.
     pub cache_ttl: Option<Duration>,
-    /// Uses the production `is_active` cache (8 s TTL) instead of a test cache.
-    pub real_is_active_cache: bool,
+    /// Uses the production account status cache (8 s TTL) instead of a test cache.
+    pub real_account_status_cache: bool,
 }
 
 /// The real router on a per-test database, storage directory and caches.
@@ -104,24 +107,32 @@ impl TestApp {
     }
 
     pub async fn send(&self, request: TestRequest) -> TestResponse {
-        let response = self
-            .router
-            .clone()
-            .oneshot(request.into_http())
-            .await
-            .expect("the router is infallible");
-        let status = response.status();
-        let headers = response.headers().clone();
-        let raw = to_bytes(response.into_body(), usize::MAX)
-            .await
-            .expect("read the response body");
-        let body = serde_json::from_slice(&raw).unwrap_or(Value::Null);
-        TestResponse {
-            status,
-            headers,
-            body,
-            raw_body: raw,
-        }
+        send_through(self.router.clone(), request).await
+    }
+
+    /// Sends `request` from `peer` instead of [`TEST_PEER`], against the same state.
+    pub async fn send_from(&self, peer: SocketAddr, request: TestRequest) -> TestResponse {
+        let router = build_router(self.state.clone()).layer(MockConnectInfo(peer));
+        send_through(router, request).await
+    }
+}
+
+async fn send_through(router: Router, request: TestRequest) -> TestResponse {
+    let response = router
+        .oneshot(request.into_http())
+        .await
+        .expect("the router is infallible");
+    let status = response.status();
+    let headers = response.headers().clone();
+    let raw = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("read the response body");
+    let body = serde_json::from_slice(&raw).unwrap_or(Value::Null);
+    TestResponse {
+        status,
+        headers,
+        body,
+        raw_body: raw,
     }
 }
 
@@ -165,6 +176,8 @@ fn test_config(storage_dir: &TempDir) -> AppConfig {
             trusted_proxies: Vec::new(),
             contact_reveal_max_per_window: TEST_CONTACT_REVEAL_MAX_PER_WINDOW,
             contact_reveal_window_seconds: TEST_CONTACT_REVEAL_WINDOW_SECONDS,
+            otp_requests_per_ip_per_hour: TEST_OTP_REQUESTS_PER_IP_PER_HOUR,
+            contact_messages_per_ip_per_hour: TEST_CONTACT_MESSAGES_PER_IP_PER_HOUR,
         },
     }
 }
@@ -177,13 +190,15 @@ fn closed_local_port() -> u16 {
 
 fn test_caches(options: &TestAppOptions) -> AppCache {
     let ttl = options.cache_ttl;
-    let is_active_status = if options.real_is_active_cache {
+    let account_status = if options.real_account_status_cache {
         build_cache_provider()
     } else {
         TestCache::new(ttl)
     };
     AppCache::new(
-        is_active_status,
+        account_status,
+        TestCache::new(ttl),
+        TestCache::new(ttl),
         TestCache::new(ttl),
         TestCache::new(ttl),
         TestCache::new(ttl),

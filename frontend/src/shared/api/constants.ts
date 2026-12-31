@@ -5,6 +5,8 @@ export const MAX_PHONE_LENGTH = 30;
 
 // Mirrors `MAX_IMAGE_SIZE_BYTES` in `backend/src/shared/file_validation.rs`.
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+// Largest width or height the server accepts for an uploaded image.
+export const MAX_IMAGE_DIMENSION_PX = 8000;
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // Mirrors `MAX_PHOTOS_PER_LISTING` in `backend/src/modules/media/service.rs`.

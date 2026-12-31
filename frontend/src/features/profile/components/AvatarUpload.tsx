@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { UserRound } from "lucide-react";
 import { Alert, Button, FileDropzone, useToast } from "../../../shared/components";
-import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_SIZE_BYTES } from "../../../shared/api/constants";
+import {
+  ACCEPTED_IMAGE_TYPES,
+  MAX_IMAGE_DIMENSION_PX,
+  MAX_IMAGE_SIZE_BYTES,
+} from "../../../shared/api/constants";
 import { toWholeMegabytes } from "../../../shared/utils/format";
 import { isDisplayableMediaUrl } from "../../../shared/utils/mediaUrl";
 import { preCheck, serverProblem, type AvatarProblem } from "../avatarValidation";
@@ -116,7 +120,9 @@ function AvatarUpload({ avatarUrl, initials }: AvatarUploadProps) {
       )}
 
       {problem && (
-        <Alert variant="error">{t(`avatar.errors.${problem}`, { max: maxMegabytes })}</Alert>
+        <Alert variant="error">
+          {t(`avatar.errors.${problem}`, { max: maxMegabytes, pixels: MAX_IMAGE_DIMENSION_PX })}
+        </Alert>
       )}
     </section>
   );

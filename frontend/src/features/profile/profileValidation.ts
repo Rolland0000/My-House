@@ -1,9 +1,10 @@
 import { MAX_NAME_LENGTH, MAX_PHONE_LENGTH } from "../../shared/api/constants";
+import { isCameroonPhone } from "../../shared/utils/phone";
 
 type ProfileField = "firstName" | "lastName" | "phone";
 
-/** Translated as `common:validation.required` / `common:validation.maxLength`. */
-export type ProfileFieldError = "required" | "tooLong";
+/** Translated under `common:validation`. */
+export type ProfileFieldError = "required" | "tooLong" | "invalidPhone";
 
 export type ProfileFieldErrors = Partial<Record<ProfileField, ProfileFieldError>>;
 
@@ -41,6 +42,6 @@ export function validate(firstName: string, lastName: string, phone: string): Pr
   if (!lastName.trim()) errors.lastName = "required";
   else if (lastName.trim().length > MAX_NAME_LENGTH) errors.lastName = "tooLong";
   if (!phone.trim()) errors.phone = "required";
-  else if (phone.trim().length > MAX_PHONE_LENGTH) errors.phone = "tooLong";
+  else if (!isCameroonPhone(phone)) errors.phone = "invalidPhone";
   return errors;
 }

@@ -5,7 +5,7 @@
   "firstName": "Prénom",
   "lastName": "Nom",
   "email": "E-mail",
-  "emailHint": "Votre adresse e-mail vous sert à vous connecter ; la modifier lance une nouvelle vérification.",
+  "emailHint": "Votre adresse e-mail vous sert à vous connecter. Elle ne peut pas être modifiée ici.",
   "phone": "Téléphone",
   "save": "Enregistrer les modifications",
   "updated": "Profil mis à jour.",
@@ -24,6 +24,7 @@
     "errors": {
       "format": "Format non pris en charge. Choisissez une image JPEG, PNG ou WebP.",
       "size": "Image trop volumineuse. Taille maximale : {{max}} Mo.",
+      "rejected": "Cette image ne peut pas être utilisée. Choisissez une image JPEG, PNG ou WebP valide de {{pixels}} × {{pixels}} pixels maximum.",
       "unreadable": "Fichier illisible. Choisissez une autre image.",
       "generic": "L'envoi a échoué. Veuillez réessayer."
     }

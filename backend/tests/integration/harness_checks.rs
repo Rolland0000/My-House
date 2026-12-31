@@ -72,9 +72,9 @@ async fn token_for_is_accepted_and_suspension_is_enforced(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn the_real_is_active_cache_can_back_the_app(pool: PgPool) {
+async fn the_real_account_status_cache_can_back_the_app(pool: PgPool) {
     let options = TestAppOptions {
-        real_is_active_cache: true,
+        real_account_status_cache: true,
         ..TestAppOptions::default()
     };
     let app = TestApp::with_options(pool, options);

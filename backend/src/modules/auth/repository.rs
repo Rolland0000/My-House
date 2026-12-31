@@ -152,7 +152,7 @@ pub async fn find_user_by_email(
     Ok(row.map(|r| (r.id, r.role, r.is_active)))
 }
 
-/// Admin account matching `email`, with its password hash and lock state.
+/// Admin account matching `email`, with its password hash.
 /// Non-admin accounts are invisible here, so they can never sign in with a password.
 pub async fn find_admin_for_login(
     pool: &PgPool,
@@ -161,14 +161,7 @@ pub async fn find_admin_for_login(
     sqlx::query_as!(
         AdminLoginRow,
         r#"
-        SELECT
-            id,
-            password_hash,
-            is_active,
-            CASE WHEN locked_until > NOW()
-                THEN CEIL(EXTRACT(EPOCH FROM (locked_until - NOW())))::BIGINT
-            END AS "lock_remaining_seconds",
-            (locked_until IS NOT NULL AND locked_until <= NOW()) AS "lock_expired!"
+        SELECT id, password_hash, is_active
         FROM users
         WHERE email = $1 AND role = 'admin'
         "#,
@@ -177,52 +170,6 @@ pub async fn find_admin_for_login(
     .fetch_optional(pool)
     .await
     .map_err(db_err)
-}
-
-/// Counts one wrong password and sets the lock once `max_attempts` is reached.
-/// Increment and lock decision are a single statement, so concurrent
-/// failures can't skip past the threshold.
-pub async fn record_failed_login(
-    pool: &PgPool,
-    user_id: Uuid,
-    max_attempts: i32,
-    lock_minutes: i32,
-) -> Result<(), AppError> {
-    sqlx::query!(
-        r#"
-        UPDATE users
-        SET failed_login_attempts = failed_login_attempts + 1,
-            locked_until = CASE
-                WHEN failed_login_attempts + 1 >= $2
-                    THEN NOW() + make_interval(mins => $3)
-                ELSE locked_until
-            END
-        WHERE id = $1
-        "#,
-        user_id,
-        max_attempts,
-        lock_minutes
-    )
-    .execute(pool)
-    .await
-    .map_err(db_err)?;
-    Ok(())
-}
-
-/// Clears the failure counter and any lock; a no-op write is skipped.
-pub async fn reset_login_failures(pool: &PgPool, user_id: Uuid) -> Result<(), AppError> {
-    sqlx::query!(
-        r#"
-        UPDATE users
-        SET failed_login_attempts = 0, locked_until = NULL
-        WHERE id = $1 AND (failed_login_attempts > 0 OR locked_until IS NOT NULL)
-        "#,
-        user_id
-    )
-    .execute(pool)
-    .await
-    .map_err(db_err)?;
-    Ok(())
 }
 
 /// Creates the account and its first refresh token in one transaction.

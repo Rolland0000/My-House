@@ -1,13 +1,14 @@
 use std::time::Duration;
 
 use axum::extract::State;
-use axum::Json;
+use axum::{Extension, Json};
 use uuid::Uuid;
 
 use crate::app_state::AppState;
 use crate::shared::errors::AppError;
 use crate::shared::extractors::{AppJson, AppPath, AuthUser};
 use crate::shared::rbac::Role;
+use crate::shared::types::ClientIp;
 
 use super::dto::{ContactMessageAck, ContactMessageDto, ContactMessageResponse, ContactResponse};
 use super::service::{self, ContactMessageInput, RevealCap};
@@ -64,17 +65,21 @@ pub async fn get_owner_contact(
     responses(
         (status = 200, description = "Message accepted for delivery", body = ContactMessageResponse),
         (status = 400, description = "Missing or over-long field, invalid email address, or message outside 10-2000 characters"),
-        (status = 429, description = "This address already sent a message recently, or too many requests from this IP"),
+        (status = 429, description = "This address already sent a message recently, or this client reached its message or request cap (`RATE_LIMITED`)"),
     )
 )]
 pub async fn post_message(
     State(state): State<AppState>,
+    Extension(client_ip): Extension<ClientIp>,
     AppJson(payload): AppJson<ContactMessageDto>,
 ) -> Result<Json<ContactMessageResponse>, AppError> {
     service::send_contact_message(
         state.cache().otp_rate_limit().as_ref(),
+        state.cache().email_sends().as_ref(),
         state.mailer(),
         &state.config().admin.notification_email,
+        client_ip,
+        state.config().rate_limit.contact_messages_per_ip_per_hour,
         ContactMessageInput {
             name: &payload.name,
             email: &payload.email,
