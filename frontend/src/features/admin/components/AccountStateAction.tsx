@@ -66,7 +66,7 @@ function AccountStateAction({ user }: AccountStateActionProps) {
           </>
         }
       >
-        <p className="mb-2 font-bold break-words text-ink-900">{user.email}</p>
+        <p className="selectable mb-2 font-bold break-words text-ink-900">{user.email}</p>
         <p className="text-sm text-text">{t("users.suspendText")}</p>
         {stateChange.isError && (
           <Alert variant="error" className="mt-4">

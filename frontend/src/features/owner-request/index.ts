@@ -12,4 +12,5 @@ export {
   type OwnerRequest,
 } from "./api";
 export { ownerRequestStatusView } from "./ownerRequestStatusView";
+export { publishPath } from "./publishPath";
 export type { OwnerRequestStatusView, OwnerRequestViewState } from "./ownerRequestStatusView";

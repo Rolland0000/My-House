@@ -104,7 +104,7 @@ function OtpVerifyForm({ email, onBack, onVerified }: OtpVerifyFormProps) {
             t={t}
             i18nKey="verify.codeSentTo"
             values={{ email }}
-            components={{ strong: <span className="font-semibold text-text" /> }}
+            components={{ strong: <span className="selectable font-semibold text-text" /> }}
           />
         </p>
       </div>

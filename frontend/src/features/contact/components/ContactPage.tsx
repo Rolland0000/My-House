@@ -88,12 +88,15 @@ function ContactPage() {
           <h2 className="mb-4 text-lg font-semibold text-ink-900">{t("page.detailsTitle")}</h2>
           <ul className="flex flex-col gap-4">
             <Detail icon={Mail} label={t("page.email")}>
-              <a href={`mailto:${COMPANY_INFO.email}`} className="underline hover:text-ink-900">
+              <a
+                href={`mailto:${COMPANY_INFO.email}`}
+                className="selectable underline hover:text-ink-900"
+              >
                 {COMPANY_INFO.email}
               </a>
             </Detail>
             <Detail icon={Phone} label={t("page.phone")}>
-              <a href={COMPANY_INFO.phoneHref} className="underline hover:text-ink-900">
+              <a href={COMPANY_INFO.phoneHref} className="selectable underline hover:text-ink-900">
                 {COMPANY_INFO.phoneDisplay}
               </a>
             </Detail>

@@ -96,7 +96,7 @@ function OtpCodeInput({
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
           aria-label={t("verify.digit", { index: index + 1 })}
-          className="h-14 min-w-0 flex-1 rounded-sm border border-border bg-surface text-center text-xl font-bold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-14 min-w-0 flex-1 rounded-sm border border-border bg-surface text-center text-xl! font-bold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
         />
       ))}
     </div>
