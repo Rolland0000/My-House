@@ -165,5 +165,22 @@
     "required": "This field is required.",
     "maxLength": "{{max}} characters maximum.",
     "phone": "Enter a Cameroon number: +237 then 9 digits starting with 2 or 6."
+  },
+  "pwa": {
+    "offline": {
+      "title": "No connection",
+      "text": "My House needs the internet to show you the listings. Check your connection, then try again."
+    },
+    "install": {
+      "action": "Install the app",
+      "iosTitle": "Install My House",
+      "iosStep1": "Tap the Share button of your browser.",
+      "iosStep2": "Choose “Add to Home Screen”.",
+      "iosStep3": "Open My House from its icon. You will sign in once more in the app."
+    },
+    "update": {
+      "available": "A new version of My House is available.",
+      "action": "Update"
+    }
   }
 }

@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
+import { Share, SquarePlus } from "lucide-react";
 import { Badge, buttonClasses, LanguageSwitcher, Modal } from "../../shared/components";
 import type { SiteHeaderUser } from "../../shared/components";
 import { useFooterColumns } from "../../shared/hooks/useFooterColumns";
+import { useInstallPrompt } from "../../shared/hooks/useInstallPrompt";
 import { useLoginPath } from "../../shared/hooks/useLoginPath";
 import { cn } from "../../shared/utils/cn";
 import { COMPANY_INFO } from "../../shared/utils/companyInfo";
@@ -39,84 +42,121 @@ export function AccountSheet({
   const { t } = useTranslation();
   const signInPath = useLoginPath();
   const footerColumns = useFooterColumns();
+  const { mode: installMode, install } = useInstallPrompt();
+  const [isIosStepsOpen, setIsIosStepsOpen] = useState(false);
+
+  function handleInstall() {
+    if (installMode === "prompt") return install();
+    onClose();
+    setIsIosStepsOpen(true);
+  }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t("nav.tabs.account")} placement="bottom">
-      <div className="flex flex-col divide-y divide-border text-ink-900">
-        <section className="flex flex-col items-start pb-3">
-          {user ? (
-            <>
-              <p className="selectable mb-2 flex items-center gap-3 font-semibold">
-                <span className="flex size-10 flex-none items-center justify-center rounded-sm bg-ink-900 text-sm text-white">
-                  {user.initials}
-                </span>
-                {user.name}
-              </p>
-              {isOwnerRequestPending && (
-                <Badge tone="warning">{t("nav.ownerRequestPending")}</Badge>
-              )}
-              {showOwnerRequestCta && (
-                <Link to={OWNER_REQUEST_PATH} className={ROW_CLASS}>
-                  {t("nav.becomeOwner")}
-                </Link>
-              )}
-              <Link to={PROFILE_PATH} className={ROW_CLASS}>
-                {t("nav.myProfile")}
-              </Link>
-              {isAdmin && (
-                <Link to="/admin" className={ROW_CLASS}>
-                  {t("nav.adminDashboard")}
-                </Link>
-              )}
-            </>
-          ) : (
-            <Link to={signInPath} className={cn(buttonClasses(), "mb-2 w-full")}>
-              {t("nav.logIn")}
-            </Link>
-          )}
-          <div className="flex w-full items-center justify-between">
-            <span className="text-base">{t("language.menuLabel")}</span>
-            <LanguageSwitcher />
-          </div>
-        </section>
-
-        {footerColumns.map((column) => (
-          <section key={column.heading} className="py-3">
-            <h3 className={HEADING_CLASS}>{column.heading}</h3>
-            <ul className="grid grid-cols-2 gap-x-4">
-              {column.links.map((link) => (
-                <li key={link.label}>
-                  <Link to={link.to} className={ROW_CLASS}>
-                    {link.label}
+    <>
+      <Modal isOpen={isOpen} onClose={onClose} title={t("nav.tabs.account")} placement="bottom">
+        <div className="flex flex-col divide-y divide-border text-ink-900">
+          <section className="flex flex-col items-start pb-3">
+            {user ? (
+              <>
+                <p className="selectable mb-2 flex items-center gap-3 font-semibold">
+                  <span className="flex size-10 flex-none items-center justify-center rounded-sm bg-ink-900 text-sm text-white">
+                    {user.initials}
+                  </span>
+                  {user.name}
+                </p>
+                {isOwnerRequestPending && (
+                  <Badge tone="warning">{t("nav.ownerRequestPending")}</Badge>
+                )}
+                {showOwnerRequestCta && (
+                  <Link to={OWNER_REQUEST_PATH} className={ROW_CLASS}>
+                    {t("nav.becomeOwner")}
                   </Link>
-                </li>
-              ))}
-            </ul>
+                )}
+                <Link to={PROFILE_PATH} className={ROW_CLASS}>
+                  {t("nav.myProfile")}
+                </Link>
+                {isAdmin && (
+                  <Link to="/admin" className={ROW_CLASS}>
+                    {t("nav.adminDashboard")}
+                  </Link>
+                )}
+              </>
+            ) : (
+              <Link to={signInPath} className={cn(buttonClasses(), "mb-2 w-full")}>
+                {t("nav.logIn")}
+              </Link>
+            )}
+            <div className="flex w-full items-center justify-between">
+              <span className="text-base">{t("language.menuLabel")}</span>
+              <LanguageSwitcher />
+            </div>
+            {installMode && (
+              <button type="button" onClick={handleInstall} className={ROW_CLASS}>
+                {t("pwa.install.action")}
+              </button>
+            )}
           </section>
-        ))}
 
-        <section className="flex flex-col py-3">
-          {!isOwner && (
-            <Link to={BECOME_OWNER_PATH} className={ROW_CLASS}>
-              {t("footer.ownerGuide")}
-            </Link>
+          {footerColumns.map((column) => (
+            <section key={column.heading} className="py-3">
+              <h3 className={HEADING_CLASS}>{column.heading}</h3>
+              <ul className="grid grid-cols-2 gap-x-4">
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <Link to={link.to} className={ROW_CLASS}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+
+          <section className="flex flex-col py-3">
+            {!isOwner && (
+              <Link to={BECOME_OWNER_PATH} className={ROW_CLASS}>
+                {t("footer.ownerGuide")}
+              </Link>
+            )}
+            <a href={`mailto:${COMPANY_INFO.email}`} className={cn(ROW_CLASS, "selectable")}>
+              {COMPANY_INFO.email}
+            </a>
+            <a href={COMPANY_INFO.phoneHref} className={cn(ROW_CLASS, "selectable")}>
+              {COMPANY_INFO.phoneDisplay}
+            </a>
+          </section>
+
+          {user && (
+            <section className="pt-3">
+              <button
+                type="button"
+                onClick={onSignOut}
+                className={cn(ROW_CLASS, "text-error-text")}
+              >
+                {t("nav.signOut")}
+              </button>
+            </section>
           )}
-          <a href={`mailto:${COMPANY_INFO.email}`} className={cn(ROW_CLASS, "selectable")}>
-            {COMPANY_INFO.email}
-          </a>
-          <a href={COMPANY_INFO.phoneHref} className={cn(ROW_CLASS, "selectable")}>
-            {COMPANY_INFO.phoneDisplay}
-          </a>
-        </section>
-
-        {user && (
-          <section className="pt-3">
-            <button type="button" onClick={onSignOut} className={cn(ROW_CLASS, "text-error-text")}>
-              {t("nav.signOut")}
-            </button>
-          </section>
-        )}
-      </div>
-    </Modal>
+        </div>
+      </Modal>
+      <Modal
+        isOpen={isIosStepsOpen}
+        onClose={() => setIsIosStepsOpen(false)}
+        title={t("pwa.install.iosTitle")}
+        size="sm"
+      >
+        <ol className="flex list-decimal flex-col gap-3 pl-5 text-base text-ink-900">
+          <li>
+            {t("pwa.install.iosStep1")}{" "}
+            <Share className="inline size-4 align-text-bottom" aria-hidden="true" />
+          </li>
+          <li>
+            {t("pwa.install.iosStep2")}{" "}
+            <SquarePlus className="inline size-4 align-text-bottom" aria-hidden="true" />
+          </li>
+          <li>{t("pwa.install.iosStep3")}</li>
+        </ol>
+      </Modal>
+    </>
   );
 }
