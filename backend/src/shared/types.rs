@@ -251,7 +251,7 @@ impl AttemptWindow {
     pub fn reserve_attempt(&self) -> u32 {
         let previous = self
             .attempts
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |count| {
                 Some(count.saturating_add(1))
             })
             .unwrap_or_else(|previous| previous);
