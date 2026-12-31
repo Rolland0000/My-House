@@ -2,7 +2,7 @@
 
 /* "Plan & Brass" design tokens — docs/wireframes/DESIGN_TOKENS.md */
 @theme {
-  --font-sans: "Archivo", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Archivo Variable", -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
 
   --text-sm: 0.75rem;

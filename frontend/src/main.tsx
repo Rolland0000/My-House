@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import "./shared/i18n";
 import App from "./App";
 import { blockPageZoom } from "./app/blockPageZoom";
+// Served from our own origin, so the typeface also renders offline.
+import "@fontsource-variable/archivo/wdth.css";
 import "./index.css";
 
 blockPageZoom();

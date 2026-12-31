@@ -35,8 +35,9 @@ previous `prefers-color-scheme: dark` override block has been removed.
 
 ## Typography
 
-Single family: **Archivo** (variable, weights 400/500/600/700/800), loaded via
-Google Fonts in `frontend/index.html`. Picked partly for French diacritics, so no
+Single family: **Archivo** (variable, weights 400/500/600/700/800), self-hosted
+through `@fontsource-variable/archivo/wdth.css` (imported in `frontend/src/main.tsx`, family
+`"Archivo Variable"`). Picked partly for French diacritics, so no
 type change is needed when the app ships French copy.
 
 | Role | Size/weight | Line-height |
