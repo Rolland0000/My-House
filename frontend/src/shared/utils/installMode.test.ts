@@ -16,9 +16,9 @@ describe("installMode", () => {
     expect(installMode({ ...browser, userAgent: MAC, maxTouchPoints: 5 })).toBe("ios");
   });
 
-  it("offers nothing on a desktop Mac or a browser without a prompt", () => {
-    expect(installMode({ ...browser, userAgent: MAC })).toBeNull();
-    expect(installMode({ ...browser, userAgent: ANDROID })).toBeNull();
+  it("falls back to the browser menu steps when there is no prompt", () => {
+    expect(installMode({ ...browser, userAgent: ANDROID })).toBe("manual");
+    expect(installMode({ ...browser, userAgent: MAC })).toBe("manual");
   });
 
   it("offers nothing in the installed app", () => {

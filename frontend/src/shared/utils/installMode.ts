@@ -1,5 +1,5 @@
-/** `prompt`: the browser's own install dialog; `ios`: steps to follow by hand; `null`: nothing to offer. */
-export type InstallMode = "prompt" | "ios" | null;
+/** `prompt`: the browser's own install dialog; `ios`/`manual`: steps to follow by hand; `null`: already installed. */
+export type InstallMode = "prompt" | "ios" | "manual" | null;
 
 interface InstallContext {
   isStandalone: boolean;
@@ -19,5 +19,6 @@ export function installMode({
   // iPadOS Safari presents itself as a Mac; only its touch screen tells them apart.
   const isIos =
     /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-  return isIos ? "ios" : null;
+  // Without a prompt (not offered yet, or dismissed), the browser menu still installs it.
+  return isIos ? "ios" : "manual";
 }

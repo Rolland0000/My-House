@@ -176,7 +176,10 @@
       "iosTitle": "Install My House",
       "iosStep1": "Tap the Share button of your browser.",
       "iosStep2": "Choose “Add to Home Screen”.",
-      "iosStep3": "Open My House from its icon. You will sign in once more in the app."
+      "iosStep3": "Open My House from its icon. You will sign in once more in the app.",
+      "menuStep1": "Open your browser's menu.",
+      "menuStep2": "Choose “Install app” or “Add to Home screen”.",
+      "menuStep3": "Open My House from its icon on your home screen."
     },
     "update": {
       "available": "A new version of My House is available.",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Share, SquarePlus } from "lucide-react";
+import { Download, EllipsisVertical, Share, SquarePlus } from "lucide-react";
 import { Badge, buttonClasses, LanguageSwitcher, Modal } from "../../shared/components";
 import type { SiteHeaderUser } from "../../shared/components";
 import { useFooterColumns } from "../../shared/hooks/useFooterColumns";
@@ -43,12 +43,13 @@ export function AccountSheet({
   const signInPath = useLoginPath();
   const footerColumns = useFooterColumns();
   const { mode: installMode, install } = useInstallPrompt();
-  const [isIosStepsOpen, setIsIosStepsOpen] = useState(false);
+  const [isStepsOpen, setIsStepsOpen] = useState(false);
+  const isIos = installMode === "ios";
 
   function handleInstall() {
     if (installMode === "prompt") return install();
     onClose();
-    setIsIosStepsOpen(true);
+    setIsStepsOpen(true);
   }
 
   return (
@@ -56,6 +57,16 @@ export function AccountSheet({
       <Modal isOpen={isOpen} onClose={onClose} title={t("nav.tabs.account")} placement="bottom">
         <div className="flex flex-col divide-y divide-border text-ink-900">
           <section className="flex flex-col items-start pb-3">
+            {installMode && (
+              <button
+                type="button"
+                onClick={handleInstall}
+                className={cn(buttonClasses("secondary"), "mb-3 w-full")}
+              >
+                <Download className="size-5" aria-hidden="true" />
+                {t("pwa.install.action")}
+              </button>
+            )}
             {user ? (
               <>
                 <p className="selectable mb-2 flex items-center gap-3 font-semibold">
@@ -90,11 +101,6 @@ export function AccountSheet({
               <span className="text-base">{t("language.menuLabel")}</span>
               <LanguageSwitcher />
             </div>
-            {installMode && (
-              <button type="button" onClick={handleInstall} className={ROW_CLASS}>
-                {t("pwa.install.action")}
-              </button>
-            )}
           </section>
 
           {footerColumns.map((column) => (
@@ -140,21 +146,25 @@ export function AccountSheet({
         </div>
       </Modal>
       <Modal
-        isOpen={isIosStepsOpen}
-        onClose={() => setIsIosStepsOpen(false)}
+        isOpen={isStepsOpen}
+        onClose={() => setIsStepsOpen(false)}
         title={t("pwa.install.iosTitle")}
         size="sm"
       >
         <ol className="flex list-decimal flex-col gap-3 pl-5 text-base text-ink-900">
           <li>
-            {t("pwa.install.iosStep1")}{" "}
-            <Share className="inline size-4 align-text-bottom" aria-hidden="true" />
+            {t(isIos ? "pwa.install.iosStep1" : "pwa.install.menuStep1")}{" "}
+            {isIos ? (
+              <Share className="inline size-4 align-text-bottom" aria-hidden="true" />
+            ) : (
+              <EllipsisVertical className="inline size-4 align-text-bottom" aria-hidden="true" />
+            )}
           </li>
           <li>
-            {t("pwa.install.iosStep2")}{" "}
+            {t(isIos ? "pwa.install.iosStep2" : "pwa.install.menuStep2")}{" "}
             <SquarePlus className="inline size-4 align-text-bottom" aria-hidden="true" />
           </li>
-          <li>{t("pwa.install.iosStep3")}</li>
+          <li>{t(isIos ? "pwa.install.iosStep3" : "pwa.install.menuStep3")}</li>
         </ol>
       </Modal>
     </>
