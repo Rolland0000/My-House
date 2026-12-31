@@ -36,14 +36,14 @@ function OwnerBar({ listingId, publishedAt, hasPhoto }: OwnerBarProps) {
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
           <Link
             to={`/owner/listings/${listingId}/edit`}
-            className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
+            className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900 max-lg:min-h-11"
           >
             <Pencil className="size-4" aria-hidden="true" />
             {t("ownerBar.editListing")}
           </Link>
           <Link
             to={`/owner/listings/${listingId}/photos`}
-            className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900"
+            className="flex items-center gap-1 text-sm font-semibold text-ink-500 hover:text-ink-900 max-lg:min-h-11"
           >
             <Images className="size-4" aria-hidden="true" />
             {hasPhoto ? t("ownerBar.managePhotos") : t("ownerBar.addPhotosNext")}

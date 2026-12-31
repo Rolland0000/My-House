@@ -6,6 +6,7 @@ import { Alert, Spinner } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { RETURN_TO_PARAM, safeReturnTo } from "../../../shared/utils/returnTo";
 import { useAuth } from "../hooks/useAuth";
+import { clearPendingOtp, readPendingOtp } from "../pendingOtp";
 import { isSuspendedSignOut } from "../suspendedSignOut";
 import { OtpRequestForm } from "./OtpRequestForm";
 import { OtpVerifyForm } from "./OtpVerifyForm";
@@ -75,6 +76,18 @@ function AuthFlow() {
   const [email, setEmail] = useState("");
   const [registrationTicket, setRegistrationTicket] = useState("");
   const [wasInterrupted, setWasInterrupted] = useState(readInterrupted);
+  const [isResumeChecked, setIsResumeChecked] = useState(false);
+
+  // Reopened while a code sent earlier is still valid: back to its code screen. Checked
+  // once the session is known, so a signed-in visitor is still sent on.
+  if (!isResumeChecked && status === "anonymous") {
+    setIsResumeChecked(true);
+    const pending = readPendingOtp();
+    if (pending) {
+      setEmail(pending.email);
+      setScreen("code");
+    }
+  }
 
   function leaveRegistration() {
     markInterrupted(false);
@@ -121,7 +134,10 @@ function AuthFlow() {
           <AuthStepIndicator screen={screen} />
           <OtpVerifyForm
             email={email}
-            onBack={() => setScreen("email")}
+            onBack={() => {
+              clearPendingOtp();
+              setScreen("email");
+            }}
             onVerified={(ticket) => {
               if (ticket) {
                 markInterrupted(true);

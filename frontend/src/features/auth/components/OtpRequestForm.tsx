@@ -59,6 +59,7 @@ function OtpRequestForm({ initialEmail = "", onRequested }: OtpRequestFormProps)
       <FormField label={t("request.email")} required error={formError}>
         <Input
           type="email"
+          autoComplete="email"
           placeholder={t("request.emailPlaceholder")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}

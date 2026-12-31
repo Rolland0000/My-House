@@ -98,6 +98,7 @@ function RegistrationForm({
       >
         <Input
           type="tel"
+          autoComplete="tel"
           placeholder={PHONE_PLACEHOLDER}
           value={phone}
           maxLength={MAX_PHONE_LENGTH}

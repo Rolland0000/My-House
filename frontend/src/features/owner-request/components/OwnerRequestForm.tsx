@@ -306,6 +306,7 @@ function OwnerRequestForm() {
           >
             <Input
               type="tel"
+              autoComplete="tel"
               placeholder={PHONE_PLACEHOLDER}
               maxLength={MAX_PHONE_LENGTH}
               disabled={disabled}

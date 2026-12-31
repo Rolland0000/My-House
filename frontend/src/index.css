@@ -126,6 +126,13 @@
   }
 }
 
+/* Pinching or double-tapping does not zoom the page; the photo viewer zooms its photo itself. */
+@media (pointer: coarse) {
+  html {
+    touch-action: pan-x pan-y;
+  }
+}
+
 /* iOS zooms into a focused field whose text is under 16px. Unlayered, so it beats the utilities. */
 @media (pointer: coarse) {
   input,

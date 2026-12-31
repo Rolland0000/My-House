@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 import { Alert, Card, Spinner } from "../../../shared/components";
@@ -18,11 +18,15 @@ import { ListingNotFound } from "./ListingNotFound";
 import { ListingPrice } from "./ListingPrice";
 import { OwnerAvatar } from "./OwnerAvatar";
 import { OwnerBar } from "./OwnerBar";
+import { PhotoStrip } from "./PhotoStrip";
+import { PhotoViewer } from "./PhotoViewer";
 
 function ListingDetail() {
   const { t } = useTranslation("listings");
   const labels = useListingLabels();
   const { id } = useParams<{ id: string }>();
+  const routeLocation = useLocation();
+  const navigate = useNavigate();
   const { data, isPending, error } = useListing(id);
   const { status } = useAuth();
   const { data: profile, isError: isProfileError } = useProfile({
@@ -53,6 +57,14 @@ function ListingDetail() {
 
   const listing = data.data;
   const displayableMedia = listing.media.filter((media) => isRemoteMediaUrl(media.url));
+  const photos = displayableMedia.map((media, index) => ({
+    id: media.id,
+    url: media.url,
+    alt: t("detail.photoAlt", { index: index + 1, title: listing.title }),
+  }));
+  // The viewer lives in its own history entry, so the system back action closes it.
+  const viewerIndex: unknown = (routeLocation.state as { photo?: unknown } | null)?.photo;
+  const viewerPhoto = typeof viewerIndex === "number" ? photos[viewerIndex] : undefined;
   const isOwner = status === "authenticated" && profile?.id === listing.owner.id;
   // Hidden until we know the viewer is not the owner, so it never flashes on their own listing.
   const showOwnerListingsLink =
@@ -73,7 +85,7 @@ function ListingDetail() {
     status === "anonymous" || (status === "authenticated" && (!!profile || isProfileError));
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-6">
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-6 max-lg:pb-28">
       <Link
         to={isOwner ? OWNER_LISTINGS_PATH : LISTINGS_PATH}
         className={cn(
@@ -85,17 +97,25 @@ function ListingDetail() {
         {isOwner ? t("detail.backToSpace") : t("detail.back")}
       </Link>
 
-      {displayableMedia.length > 0 ? (
-        <div className="flex gap-2.5 overflow-x-auto">
-          {displayableMedia.map((media, index) => (
-            <img
-              key={media.id}
-              src={media.url}
-              alt={t("detail.photoAlt", { index: index + 1, title: listing.title })}
-              className="h-64 w-96 shrink-0 object-cover"
+      {photos.length > 0 ? (
+        <>
+          <div className="-mx-6 lg:hidden">
+            <PhotoStrip
+              photos={photos}
+              onOpen={(index) => navigate(routeLocation, { state: { photo: index } })}
             />
-          ))}
-        </div>
+          </div>
+          <div className="hidden gap-2.5 overflow-x-auto lg:flex">
+            {photos.map((photo) => (
+              <img
+                key={photo.id}
+                src={photo.url}
+                alt={photo.alt}
+                className="h-64 w-96 shrink-0 object-cover"
+              />
+            ))}
+          </div>
+        </>
       ) : (
         <div className="flex h-64 items-center justify-center bg-primary-soft text-text-muted">
           {t("detail.noPhotos")}
@@ -163,7 +183,7 @@ function ListingDetail() {
                 pathname: "/search",
                 search: `?${new URLSearchParams({ owner_id: listing.owner.id })}`,
               }}
-              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-ink-900 underline-offset-4 max-lg:min-h-11 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {ownerName
                 ? t("detail.otherListings", { name: ownerName })
@@ -174,6 +194,21 @@ function ListingDetail() {
           <ContactReveal listingId={listing.id} access={contactAccess} />
         </Card>
       </div>
+
+      {/* Below lg the price and the contact action stay in view, above the tab bar. */}
+      <div className="fixed inset-x-0 bottom-(--mh-tab-bar-space) z-30 flex items-center justify-between gap-3 border-t border-border bg-surface py-3 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden">
+        <ListingPrice
+          price={listing.price}
+          amenities={listing.amenities}
+          className="min-w-0 text-[17px] font-bold text-ink-900"
+          unitClassName="text-sm font-medium text-ink-500"
+        />
+        <ContactReveal listingId={listing.id} access={contactAccess} compact />
+      </div>
+
+      {viewerPhoto && (
+        <PhotoViewer src={viewerPhoto.url} alt={viewerPhoto.alt} onClose={() => navigate(-1)} />
+      )}
     </div>
   );
 }
