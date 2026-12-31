@@ -1,9 +1,9 @@
 # My House — Software Architecture Document
 
 > **Standard :** arc42 (adapté)
-> **Version :** 1.10
+> **Version :** 1.11
 > **Statut :** Validé
-> **Dernière mise à jour :** Novembre 2026
+> **Dernière mise à jour :** Décembre 2026
 
 ---
 
@@ -70,7 +70,7 @@
 | ------------------ | -------------------------------------------------------------------------------- |
 | MVP d'abord        | Aucune feature V2 (messagerie, carte, push, favoris) dans le périmètre initial |
 | Conformité RGPD   | Différée à la phase pré-production — non bloquante pour le MVP              |
-| Application mobile | Différée à V2 — web uniquement au MVP                                        |
+| Application mobile | Application native différée à V2 ; au MVP, application web installable (ADR-16) |
 
 ---
 
@@ -510,6 +510,8 @@ graph TB
 
 > Le détail de l'infrastructure production (cloud provider, orchestration, CI/CD) est hors périmètre de ce document — défini dans un document Infrastructure dédié.
 
+> **Application installable :** le service worker et l'installation exigent HTTPS, fourni par la terminaison TLS en amont de nginx. nginx sert le manifeste en `application/manifest+json` et le service worker avec `Cache-Control: no-cache`, pour qu'une nouvelle version soit détectée (cf. TECHNICAL_SPEC §7.3).
+
 > **Déploiement compose (MVP) :** nginx (`frontend-prod`) est le seul point d'entrée ; `backend-prod` et la base ne sont pas joignables depuis l'extérieur. TLS est terminé en amont de nginx, obligatoire puisque le cookie `refresh_token` est `Secure` (cf. TECHNICAL_SPEC §7.3). Hors `development`, `TRUSTED_PROXIES` est obligatoire et non vide, sans quoi les limites par IP porteraient sur l'adresse du proxy (cf. TECHNICAL_SPEC §7.4 et §8).
 
 **Vue compose de production (MVP), monitoring compris (ADR-14) :**
@@ -687,6 +689,18 @@ Chaque utilisateur peut donc révéler les numéros de `CONTACT_REVEAL_MAX_PER_W
 
 Le plafond s'applique après la lecture en base, donc un 404 ne compte pas et n'ouvre pas de fenêtre. Il ne freine donc pas le balayage d'ids : c'est accepté, car les ids de biens sont des UUID aléatoires et la limite générique par IP s'applique toujours. Chaque fenêtre garde les ids des biens révélés dans moka, avec un plafond sur le nombre d'entrées, et les appels concurrents d'un même utilisateur partagent la même fenêtre (cf. R-12).
 
+### 8.9 Interface Mobile et Application Installable
+
+| Sujet | Règle |
+| ----- | ----- |
+| Seuil | Sous 1024 px (`lg` de Tailwind), les pages publiques, seeker et owner remplacent header et footer par une barre haute (retour hors des sections principales) et une barre d'onglets : Accueil, Recherche, Publier, Mes biens, Compte. Au-delà, la mise en page desktop ; le back-office garde la sienne |
+| Listes et détail | `/listings` et `/search` partagent un écran à défilement continu, les critères restant dans l'URL. Le détail présente les photos en bande à balayer, une visionneuse plein écran et une barre prix + contact fixe |
+| Photos | Chaque photo de bien est stockée en 2048 px au plus, avec une version carte de 800 px pour les listes (TECHNICAL_SPEC §3.1) |
+| Écran tactile | Pas de sélection ni de menu d'appui long hors des champs et des textes à copier (téléphones, e-mails, descriptions) ; champs en 16 px ; marges des zones sûres ; barre d'onglets masquée pendant la saisie ; cibles d'au moins 44 px ; traduction automatique désactivée |
+| Zoom | Le zoom de page (pincement, double tap) est bloqué sur écran tactile ; seule la visionneuse de photos zoome. Écart assumé au critère WCAG 1.4.4, décision produit |
+| Reprise de connexion | Une application relancée revient à l'écran du code tant que celui-ci est valide. Seuls l'e-mail, l'échéance et la page de retour sont gardés sur l'appareil, jamais le code ni le ticket d'inscription |
+| Hors ligne | Le shell s'ouvre, un écran « Aucune connexion » propose de réessayer. Aucune réponse de l'API n'est mise en cache (ADR-16) |
+
 ---
 
 ## 9. Décisions d'Architecture
@@ -708,6 +722,7 @@ Le plafond s'applique après la lecture en base, donc un 404 ne compte pas et n'
 | ADR-13 | **Routes admin de modération hébergées dans le module qui possède les données** (`/admin/listings*` dans `listings`, `/admin/users*` dans `users`, MH-72 à MH-75) | Module `admin` avec ses propres requêtes sur `listings` et `users` ; module `admin` déléguant aux services de ces modules | Même raisonnement que ADR-12 : la liste admin réutilise les filtres et le fragment SQL de visibilité du feed, la suppression d'un bien réutilise le verrou et le nettoyage du storage, la suppression d'un compte celui de `users`. Un module `admin` séparé aurait dû dupliquer ces règles, au risque de les voir diverger, ou importer les modules concernés, ce qui aurait étendu l'écart suivi en R-11. Conséquences : le préfixe `/admin/*` ne désigne pas un module, le contrôle du rôle reste dans chaque handler (`require_role`), le tag OpenAPI `admin` regroupe les routes, et le module `admin` ne porte plus que les demandes owner |
 | ADR-14 | **Monitoring auto-hébergé : `metrics` + `metrics-exporter-prometheus`, Prometheus, node_exporter et Grafana dans le compose de production** (MH-87) | Service SaaS (Grafana Cloud, Datadog) ; métriques déduites des logs ; OpenTelemetry avec un collecteur | Aucune donnée ne quitte le serveur et le coût reste nul sur un seul serveur. La façade `metrics` garde l'instrumentation indépendante de l'exporter. `/metrics` écoute sur un port à part, jamais proxifié par nginx. Les labels de route sont des modèles bornés (`unmatched`, `OTHER`), sans identifiant. Conséquence : le monitoring tombe avec le serveur qu'il surveille (R-15) |
 | ADR-15 | **Alertes évaluées par Grafana et envoyées sur Telegram** (MH-88) | Alertmanager avec des règles Prometheus ; email | Pas de service de plus sur un serveur unique, et Grafana signale aussi l'arrêt de Prometheus, ce qu'une règle Prometheus ne peut pas faire. L'email passerait par le relais SMTP dont la panne est justement une alerte. Seuls le nom de l'alerte, sa valeur et un lien local sortent du serveur. Conséquence : si Grafana ou le serveur tombe, aucune alerte ne part (R-15) |
+| ADR-16 | **Application web installable (PWA) plutôt qu'une application native au MVP** (EP-15, MH-91 à MH-94). `vite-plugin-pwa` (`generateSW`) : manifeste et service worker générés au build | Application native iOS/Android ; site responsive sans installation | Contexte : l'usage visé est surtout mobile, l'équipe compte deux personnes et le natif est prévu en V2. La PWA réutilise le frontend existant, sans second code ni publication sur les stores. Cache : le service worker précache le shell (repli de navigation sur `index.html`, `/api/` exclu) et ne garde à l'exécution que les photos de biens (`CacheFirst`, nombre et âge bornés, purge si le quota est atteint). L'API n'est jamais mise en cache : ni session, ni numéro de téléphone, ni pièce d'identité ne restent sur l'appareil. Mise à jour : `registerType: "prompt"`, une application ouverte propose la nouvelle version et ne se recharge jamais seule, pour ne pas perdre une saisie. Conséquences : HTTPS obligatoire (§7.2) ; sous iOS, l'application installée ne partage pas la session de Safari, il faut se reconnecter ; hors ligne, aucune donnée n'est consultable ; l'application native et les notifications push restent en V2 |
 
 ---
 
@@ -765,7 +780,7 @@ La CI mesure les deux niveaux ensemble et échoue sous 90 % de lignes couvertes.
 | R-02 | **Full-text PostgreSQL insuffisant** pour recherche avancée (floue, multilingue)                                                                                                                          | Moyenne                        | Moyen                                            | Extraire la requête de recherche de `listings::repository` derrière un trait, puis brancher Meilisearch (cf. ADR-12)          |
 | R-03 | **Délivrabilité email OTP** (spam, délai)                                                                                                                                                               | Moyenne                        | Élevé                                          | Dès la production, passer par un relais SMTP réputé, authentifié et chiffré (STARTTLS/TLS), pris en charge au MVP via `SMTP_USERNAME`/`SMTP_PASSWORD`/`SMTP_SECURITY` (MH-113). Le relais se change par variables d'environnement, sans code propre à un fournisseur. SDK et API transactionnelles HTTP (SES, Postmark) restent hors scope MVP (cf. TECHNICAL_SPEC §3bis.3) |
 | R-04 | **Validation owner manuelle** non scalable                                                                                                                                                                 | Faible (MVP)                   | Moyen                                            | Back-office admin V2 avec workflow de validation automatisé                                                                        |
-| R-05 | **Charge pics sur le feed** (images lourdes)                                                                                                                                                               | Faible                         | Moyen                                            | CDN devant S3 en V2, lazy loading côté frontend dès le MVP                                                                       |
+| R-05 | **Charge pics sur le feed** (images lourdes)                                                                                                                                                               | Faible                         | Moyen                                            | CDN devant S3 en V2 ; dès le MVP, lazy loading et version carte de 800 px pour les listes                                       |
 | R-06 | **Storage filesystem non partagé** entre instances backend (volume local au conteneur)                                                                                                                    | Faible (MVP mono-instance)     | Élevé si scaling horizontal                    | Migration vers S3-compatible via le trait`StorageProvider` — changement localisé à `infra/storage/`, déjà prévu en V2     |
 | R-07 | **Absence d'index sur `listings.price`** alors que `price_min`/`price_max` sont des filtres actifs                                                                                                   | Faible au volume MVP           | Faible                                           | Ajouter un index B-tree sur`price` si le volume de listings augmente significativement                                            |
 | R-08 | **Trigger `fn_update_listing_search_vector` exécute un `SELECT` sur `users` par ligne** modifiée — un changement de nom d'owner avec N listings déclenche N requêtes dans le trigger de cascade | Faible au volume MVP           | Faible                                           | Acceptable au MVP ; à revisiter (dénormalisation ou recalcul batch) si le volume de listings par owner augmente significativement |
@@ -795,6 +810,7 @@ La CI mesure les deux niveaux ensemble et échoue sous 90 % de lignes couvertes.
 | **moka**             | Bibliothèque Rust de cache in-memory avec support TTL natif. Utilisée pour les OTP.                                                                                                                                                        |
 | **search_vector**    | Colonne PostgreSQL de type`tsvector` utilisée pour la recherche full-text sur les listings.                                                                                                                                               |
 | **ADR**              | Architecture Decision Record — document court capturant une décision architecturale et sa justification.                                                                                                                                   |
+| **PWA**              | Progressive Web App — application web installable sur l'écran d'accueil, dont un service worker met en cache le shell.                                                                                                                       |
 | **Modular Monolith** | Pattern architectural : un seul binaire déployé, structuré en modules aux frontières strictes.                                                                                                                                           |
 
 ---
@@ -812,3 +828,4 @@ La CI mesure les deux niveaux ensemble et échoue sous 90 % de lignes couvertes.
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §10.2 : tests unitaires et d'intégration, seuil de couverture à 90 % des lignes. §10.3 : stratégie de tests ajoutée (pas de repository mocké, une base par test d'intégration, seuil appliqué en CI) |
 | 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §7.2 : vue compose de production avec Prometheus, node_exporter et Grafana, ports publiés. §9 : ADR-14 (monitoring auto-hébergé). §11 : R-15 (pas de sonde externe) ajouté |
 | 1.10    | Décembre 2026 | MH-88, alertes. §7.2 : Grafana écrit au groupe Telegram de l'équipe. §8.7 : `GET /health` borné à 2 s. §9 : ADR-15 (alertes évaluées par Grafana) |
+| 1.11    | Décembre 2026 | MH-94, EP-15 (mobile et application installable). §2.2 : application web installable, natif en V2. §7.2 : HTTPS et en-têtes du manifeste et du service worker. §8.9 : interface mobile, écran tactile, zoom, reprise de connexion, hors ligne. §9 : ADR-16 (PWA). §11 : R-05. §12 : PWA |
