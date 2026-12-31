@@ -4,16 +4,16 @@ use bytes::Bytes;
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::infra::storage::StorageProvider;
+use crate::infra::storage::{delete_storage_objects, StorageProvider};
 use crate::shared::errors::AppError;
 use crate::shared::file_validation::{validate_image, MAX_IMAGE_SIZE_BYTES};
-use crate::shared::image_processing::reencode_public_image;
+use crate::shared::image_processing::{reencode_listing_photo, ReencodedImage};
 use crate::shared::media_order::display_order_key;
-use crate::shared::storage_key::listing_media_key;
+use crate::shared::storage_key::listing_media_keys;
 use crate::shared::types::ListingId;
 use crate::shared::validation::FieldErrors;
 
-use super::model::{MediaForDeletion, MediaRow, OrderedMediaRow};
+use super::model::{MediaForDeletion, MediaRow, OrderedMediaRow, StoredFile};
 use super::repository;
 
 const MAX_PHOTOS_PER_LISTING: i64 = 5;
@@ -78,24 +78,35 @@ pub async fn upload(
     precheck_tx.rollback().await.map_err(db_err)?;
 
     // After the ownership and quota checks, so a refused upload costs no decode.
-    let image = reencode_public_image(bytes, &validated).await?;
-    let key = listing_media_key(ListingId::new(listing_id), image.extension);
+    let (photo_image, card_image) = reencode_listing_photo(bytes, &validated).await?;
+    let (photo_key, card_key) =
+        listing_media_keys(ListingId::new(listing_id), photo_image.extension);
+    let photo = store(storage, photo_key, photo_image).await?;
+    let card = match store(storage, card_key.clone(), card_image).await {
+        Ok(card) => card,
+        Err(error) => {
+            // A failed write may still leave a partial card file.
+            delete_storage_objects(storage, &[photo.key, card_key]).await;
+            return Err(error);
+        }
+    };
+
+    let persisted = persist_media(pool, listing_id, caller_id, &photo, &card).await;
+    if persisted.is_err() {
+        delete_storage_objects(storage, &[photo.key, card.key]).await;
+    }
+    persisted
+}
+
+async fn store(
+    storage: &dyn StorageProvider,
+    key: String,
+    image: ReencodedImage,
+) -> Result<StoredFile, AppError> {
     let url = storage
         .upload(&key, image.bytes, image.content_type)
         .await?;
-
-    match persist_media(pool, listing_id, caller_id, &key, &url).await {
-        Ok(row) => Ok(row),
-        Err(error) => {
-            if let Err(delete_error) = storage.delete(&key).await {
-                tracing::warn!(
-                    %listing_id, key, error = %delete_error,
-                    "failed to delete orphaned listing photo; leaving as orphan"
-                );
-            }
-            Err(error)
-        }
-    }
+    Ok(StoredFile { key, url })
 }
 
 /// Locks the listing row, then checks ownership and the photo quota. The lock
@@ -118,18 +129,17 @@ async fn persist_media(
     pool: &PgPool,
     listing_id: Uuid,
     caller_id: Uuid,
-    key: &str,
-    url: &str,
+    photo: &StoredFile,
+    card: &StoredFile,
 ) -> Result<MediaRow, AppError> {
     let mut tx = pool.begin().await.map_err(db_err)?;
     let decision = check_upload_slot(&mut tx, listing_id, caller_id).await?;
 
     let row = repository::insert_media(
         &mut *tx,
-        Uuid::new_v4(),
         listing_id,
-        key,
-        url,
+        photo,
+        card,
         decision.is_cover,
         decision.position,
     )
@@ -178,12 +188,10 @@ pub async fn delete(
     repository::delete_media(&mut *tx, media_id).await?;
     tx.commit().await.map_err(db_err)?;
 
-    if let Err(delete_error) = storage.delete(&media.storage_key).await {
-        tracing::warn!(
-            %media_id, key = media.storage_key, error = %delete_error,
-            "failed to delete listing photo from storage; leaving as orphan"
-        );
-    }
+    let keys: Vec<String> = std::iter::once(media.storage_key)
+        .chain(media.card_storage_key)
+        .collect();
+    delete_storage_objects(storage, &keys).await;
     Ok(())
 }
 
@@ -306,6 +314,7 @@ mod tests {
         MediaRow {
             id: Uuid::new_v4(),
             url: "https://media.example/listings/photo.jpg".to_string(),
+            card_url: None,
             is_cover,
             position,
         }
@@ -315,6 +324,7 @@ mod tests {
         OrderedMediaRow {
             id: Uuid::new_v4(),
             url: "https://media.example/listings/photo.jpg".to_string(),
+            card_url: None,
             is_cover,
             position,
             created_at_micros: 0,
@@ -333,6 +343,7 @@ mod tests {
             listing_id: Uuid::new_v4(),
             owner_id,
             storage_key: "listings/some-listing/photo.jpg".to_string(),
+            card_storage_key: None,
             is_cover: false,
         }
     }

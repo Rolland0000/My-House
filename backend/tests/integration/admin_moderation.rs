@@ -25,6 +25,8 @@ const UPLOAD_URI: &str = "/api/v1/media/upload";
 const AVATAR_URI: &str = "/api/v1/users/me/avatar";
 const REFRESH_URI: &str = "/api/v1/auth/refresh";
 const PHOTO_SIDE: u32 = 16;
+/// Each upload stores the photo and its card version.
+const FILES_PER_PHOTO: usize = 2;
 const OWNER_PHONE: &str = "+237690000003";
 const PDF_BYTES: &[u8] = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
 const IDENTITY_DATA: &str =
@@ -475,7 +477,8 @@ async fn admin_deletion_of_a_listing_removes_its_rows_and_its_files(pool: PgPool
         );
     }
     let listing_prefix = format!("listings/{listing}");
-    assert_eq!(file_count(&app, &listing_prefix), 3);
+    // The fixture cover has no card version.
+    assert_eq!(file_count(&app, &listing_prefix), 1 + 2 * FILES_PER_PHOTO);
 
     let deleted = app
         .send(
@@ -582,7 +585,7 @@ async fn account_deletion_removes_every_file_then_the_rows(pool: PgPool, deleter
         format!("owner-requests/{request_id}"),
     ];
     let before: Vec<usize> = prefixes.iter().map(|p| file_count(&app, p)).collect();
-    assert_eq!(before, vec![1, 2, 1]);
+    assert_eq!(before, vec![1, 2 * FILES_PER_PHOTO, 1]);
 
     match deleter {
         Deleter::Admin => {

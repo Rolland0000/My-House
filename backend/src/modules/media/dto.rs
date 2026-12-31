@@ -8,6 +8,8 @@ use super::model::{MediaRow, OrderedMediaRow};
 pub struct MediaDto {
     pub id: Uuid,
     pub url: String,
+    /// At most 800 px on its longest side; `null` on older photos, which show `url`.
+    pub card_url: Option<String>,
     pub is_cover: bool,
     pub position: i16,
 }
@@ -17,6 +19,7 @@ impl From<MediaRow> for MediaDto {
         Self {
             id: row.id,
             url: row.url,
+            card_url: row.card_url,
             is_cover: row.is_cover,
             position: row.position,
         }
@@ -28,6 +31,7 @@ impl From<OrderedMediaRow> for MediaDto {
         Self {
             id: row.id,
             url: row.url,
+            card_url: row.card_url,
             is_cover: row.is_cover,
             position: row.position,
         }

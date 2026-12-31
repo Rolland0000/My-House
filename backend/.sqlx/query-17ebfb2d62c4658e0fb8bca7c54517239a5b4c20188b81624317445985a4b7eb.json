@@ -1,38 +1,38 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT m.listing_id, l.owner_id, m.storage_key, m.is_cover\n        FROM listing_media m\n        JOIN listings l ON l.id = m.listing_id\n        WHERE m.id = $1\n        FOR UPDATE OF l, m\n        ",
+  "query": "\n        UPDATE listing_media SET is_cover = TRUE\n        WHERE id = $1\n        RETURNING id, url, card_url, is_cover, position\n        ",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "listing_id",
+        "name": "id",
         "type_info": "Uuid",
         "origin": {
           "Table": {
             "table": "listing_media",
-            "name": "listing_id"
+            "name": "id"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "owner_id",
-        "type_info": "Uuid",
+        "name": "url",
+        "type_info": "Varchar",
         "origin": {
           "Table": {
-            "table": "listings",
-            "name": "owner_id"
+            "table": "listing_media",
+            "name": "url"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "storage_key",
-        "type_info": "Varchar",
+        "name": "card_url",
+        "type_info": "Text",
         "origin": {
           "Table": {
             "table": "listing_media",
-            "name": "storage_key"
+            "name": "card_url"
           }
         }
       },
@@ -46,6 +46,17 @@
             "name": "is_cover"
           }
         }
+      },
+      {
+        "ordinal": 4,
+        "name": "position",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "position"
+          }
+        }
       }
     ],
     "parameters": {
@@ -56,9 +67,10 @@
     "nullable": [
       false,
       false,
+      true,
       false,
       false
     ]
   },
-  "hash": "0a635599d7ae4b892d8b6c0e6ccf7087ef2509d109e574dc6a8f4768796d9ebb"
+  "hash": "17ebfb2d62c4658e0fb8bca7c54517239a5b4c20188b81624317445985a4b7eb"
 }
