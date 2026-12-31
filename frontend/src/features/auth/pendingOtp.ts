@@ -3,13 +3,15 @@ const PENDING_OTP_KEY = "mh.pendingOtp";
 /** The backend's OTP_TTL_SECONDS default: the request response carries no expiry. */
 export const OTP_TTL_MS = 10 * 60 * 1000;
 
-// Only the address and its expiry are kept: never the code, never the registration ticket.
-interface PendingOtp {
+// Never the code, never the registration ticket.
+export interface PendingOtp {
   email: string;
   expiresAt: number;
+  /** Where to go once signed in. */
+  redirect: string;
 }
 
-// Blocked storage (private browsing) only loses the resume.
+// Blocked site data makes even reading `localStorage` throw: the resume is just lost.
 function attempt<T>(action: () => T): T | null {
   try {
     return action();
@@ -18,26 +20,35 @@ function attempt<T>(action: () => T): T | null {
   }
 }
 
-export function savePendingOtp(email: string, now = Date.now(), storage = localStorage): void {
-  const entry: PendingOtp = { email, expiresAt: now + OTP_TTL_MS };
-  attempt(() => storage.setItem(PENDING_OTP_KEY, JSON.stringify(entry)));
+export function savePendingOtp(
+  email: string,
+  redirect: string,
+  now = Date.now(),
+  storage?: Storage
+): void {
+  const entry: PendingOtp = { email, expiresAt: now + OTP_TTL_MS, redirect };
+  attempt(() => (storage ?? localStorage).setItem(PENDING_OTP_KEY, JSON.stringify(entry)));
 }
 
-export function clearPendingOtp(storage = localStorage): void {
-  attempt(() => storage.removeItem(PENDING_OTP_KEY));
+export function clearPendingOtp(storage?: Storage): void {
+  attempt(() => (storage ?? localStorage).removeItem(PENDING_OTP_KEY));
 }
 
-/** The address a still-valid code was sent to; an expired or malformed entry is erased. */
-export function readPendingOtp(now = Date.now(), storage = localStorage): string | null {
+/** The sign-in a still-valid code was sent for; an expired or malformed entry is erased. */
+export function readPendingOtp(now = Date.now(), storage?: Storage): PendingOtp | null {
   const entry = attempt(
-    () => JSON.parse(storage.getItem(PENDING_OTP_KEY) ?? "null") as Partial<PendingOtp> | null
+    () =>
+      JSON.parse(
+        (storage ?? localStorage).getItem(PENDING_OTP_KEY) ?? "null"
+      ) as Partial<PendingOtp> | null
   );
   if (
     typeof entry?.email === "string" &&
+    typeof entry.redirect === "string" &&
     typeof entry.expiresAt === "number" &&
     entry.expiresAt > now
   ) {
-    return entry.email;
+    return { email: entry.email, expiresAt: entry.expiresAt, redirect: entry.redirect };
   }
   clearPendingOtp(storage);
   return null;

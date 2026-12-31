@@ -61,7 +61,7 @@ function MoveButton({ label, control, canMove, isLocked, onMove, children }: Mov
     <Button
       variant="ghost"
       size="sm"
-      className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 max-lg:min-w-11"
       onClick={isLocked ? undefined : onMove}
       disabled={!canMove}
       aria-disabled={canMove && isLocked ? true : undefined}
@@ -140,6 +140,7 @@ function PhotoTile({
             size="sm"
             onClick={onDelete}
             disabled={actionsDisabled || isDeleteBlocked}
+            className="max-lg:min-w-11"
             aria-label={t("photos.deleteLabel", { alt })}
             aria-describedby={isDeleteBlocked ? hintId : undefined}
           >

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Phone } from "lucide-react";
-import { Alert, Button, buttonClasses } from "../../../shared/components";
+import { Alert, Button, buttonClasses, useToast } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
 import { useLoginPath } from "../../../shared/hooks/useLoginPath";
 import { contactErrorKind } from "../contactError";
@@ -51,6 +51,7 @@ function OwnerContact({ listingId, compact }: { listingId: string; compact: bool
   const { data: contact, error, isFetching, refetch } = useListingContact(listingId);
   const revealedRef = useRef<HTMLDivElement>(null);
   const focusOnReveal = useRef(false);
+  const { showToast } = useToast();
 
   // The button disappears on reveal, so focus moves to the numbers.
   useEffect(() => {
@@ -60,9 +61,14 @@ function OwnerContact({ listingId, compact }: { listingId: string; compact: bool
     }
   }, [contact]);
 
-  function reveal() {
+  async function reveal() {
     focusOnReveal.current = true;
-    void refetch();
+    const result = await refetch();
+    // The bar has no room for the card's messages.
+    const kind = compact && result.error ? contactErrorKind(result.error) : null;
+    if (kind === "not-found") showToast(t("reveal.notFound"), { variant: "info" });
+    else if (kind === "rate-limited") showToast(t("reveal.rateLimited"), { variant: "warning" });
+    else if (kind === "other") showToast(t("reveal.loadFailed"), { variant: "error" });
   }
 
   if (contact) {
@@ -96,7 +102,6 @@ function OwnerContact({ listingId, compact }: { listingId: string; compact: bool
   }
 
   const errorKind = error ? contactErrorKind(error) : null;
-  // In the bar, the card below explains the error and the button retries.
   if (errorKind === "not-found") {
     return compact ? null : <Alert variant="info">{t("reveal.notFound")}</Alert>;
   }

@@ -18,24 +18,29 @@ function memoryStorage(): Storage {
 const NOW = 1_000_000;
 
 describe("pendingOtp", () => {
-  it("returns the address while the code is valid", () => {
+  it("returns the address and target while the code is valid", () => {
     const storage = memoryStorage();
-    savePendingOtp("a@example.cm", NOW, storage);
-    expect(readPendingOtp(NOW + OTP_TTL_MS - 1, storage)).toBe("a@example.cm");
+    savePendingOtp("a@example.cm", "/profile", NOW, storage);
+    expect(readPendingOtp(NOW + OTP_TTL_MS - 1, storage)).toEqual({
+      email: "a@example.cm",
+      expiresAt: NOW + OTP_TTL_MS,
+      redirect: "/profile",
+    });
   });
 
-  it("stores only the address and its expiry", () => {
+  it("stores only the address, its expiry and the target", () => {
     const storage = memoryStorage();
-    savePendingOtp("a@example.cm", NOW, storage);
+    savePendingOtp("a@example.cm", "/profile", NOW, storage);
     expect(JSON.parse(storage.getItem(storage.key(0)!)!)).toEqual({
       email: "a@example.cm",
       expiresAt: NOW + OTP_TTL_MS,
+      redirect: "/profile",
     });
   });
 
   it("erases the entry once the code has expired", () => {
     const storage = memoryStorage();
-    savePendingOtp("a@example.cm", NOW, storage);
+    savePendingOtp("a@example.cm", "/profile", NOW, storage);
     expect(readPendingOtp(NOW + OTP_TTL_MS, storage)).toBeNull();
     expect(storage.length).toBe(0);
   });
@@ -49,7 +54,7 @@ describe("pendingOtp", () => {
 
   it("clears the entry", () => {
     const storage = memoryStorage();
-    savePendingOtp("a@example.cm", NOW, storage);
+    savePendingOtp("a@example.cm", "/profile", NOW, storage);
     clearPendingOtp(storage);
     expect(readPendingOtp(NOW, storage)).toBeNull();
   });
@@ -64,7 +69,25 @@ describe("pendingOtp", () => {
         throw new Error("blocked");
       },
     };
-    expect(() => savePendingOtp("a@example.cm", NOW, blocked)).not.toThrow();
+    expect(() => savePendingOtp("a@example.cm", "/profile", NOW, blocked)).not.toThrow();
     expect(readPendingOtp(NOW, blocked)).toBeNull();
+  });
+
+  it("survives a localStorage getter that throws", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    try {
+      expect(() => savePendingOtp("a@example.cm", "/")).not.toThrow();
+      expect(readPendingOtp()).toBeNull();
+      expect(() => clearPendingOtp()).not.toThrow();
+    } finally {
+      if (descriptor) Object.defineProperty(globalThis, "localStorage", descriptor);
+      else delete (globalThis as { localStorage?: Storage }).localStorage;
+    }
   });
 });

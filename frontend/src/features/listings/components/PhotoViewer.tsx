@@ -20,9 +20,21 @@ function PhotoViewer({ src, alt, onClose }: PhotoViewerProps) {
   // Touch events can outrun rendering: a new gesture starts from the latest view, not the rendered one.
   const latestView = useRef(UNZOOMED);
   const gesture = useRef<{ view: ZoomView; points: Point[] } | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
+  // Focus moves to the close button and returns to the photo tapped once the viewer closes.
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => previouslyFocused?.focus();
+  }, []);
+
+  // Close is the only control, so Tab stays on it.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "Tab") event.preventDefault();
+    };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
@@ -63,8 +75,8 @@ function PhotoViewer({ src, alt, onClose }: PhotoViewerProps) {
         className="size-full object-contain"
       />
       <button
+        ref={closeRef}
         type="button"
-        autoFocus
         onClick={onClose}
         aria-label={t("actions.close")}
         className="absolute top-[calc(0.5rem+env(safe-area-inset-top))] right-[calc(0.5rem+env(safe-area-inset-right))] flex size-11 items-center justify-center rounded-full bg-black/60 text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"

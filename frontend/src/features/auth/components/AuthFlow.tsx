@@ -82,9 +82,9 @@ function AuthFlow() {
   // once the session is known, so a signed-in visitor is still sent on.
   if (!isResumeChecked && status === "anonymous") {
     setIsResumeChecked(true);
-    const pendingEmail = readPendingOtp();
-    if (pendingEmail) {
-      setEmail(pendingEmail);
+    const pending = readPendingOtp();
+    if (pending) {
+      setEmail(pending.email);
       setScreen("code");
     }
   }
