@@ -58,7 +58,7 @@ function DeleteUserAction({ user }: DeleteUserActionProps) {
           </>
         }
       >
-        <p className="mb-2 font-bold break-words text-ink-900">{user.email}</p>
+        <p className="selectable mb-2 font-bold break-words text-ink-900">{user.email}</p>
         <p className="text-sm text-text">{t("users.deleteText")}</p>
         {deletion.isError && (
           <Alert variant="error" className="mt-4">

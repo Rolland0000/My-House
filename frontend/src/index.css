@@ -105,11 +105,65 @@
   }
 }
 
+/* Room the mobile tab bar takes at the bottom of the screen, 0 wherever it isn't shown. */
+:root {
+  --mh-tab-bar-space: 0px;
+  scroll-padding-bottom: var(--mh-tab-bar-space);
+}
+@media (width < 64rem) {
+  :root:has(.mh-tab-bar) {
+    --mh-tab-bar-space: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* The keyboard is up: the bar would sit on top of the field being typed in. */
+@media (width < 64rem) and (pointer: coarse) {
+  body:has(
+      :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, [contenteditable]):focus
+    )
+    .mh-tab-bar {
+    display: none;
+  }
+}
+
+/* iOS zooms into a focused field whose text is under 16px. Unlayered, so it beats the utilities. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 @layer base {
   body {
     @apply bg-bg text-text font-sans;
     /* Inherited: an unbreakable email, URL or ID wraps instead of overflowing its card. */
     overflow-wrap: break-word;
+    /* Landscape phones: keeps content clear of the notch. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* On touch screens a long press selects nothing and opens no callout, as in a native app.
+     Fields and the `selectable` texts (phone numbers, emails, descriptions) stay selectable. */
+  @media (pointer: coarse) {
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    img {
+      -webkit-user-drag: none;
+    }
+    input,
+    textarea,
+    [contenteditable],
+    .selectable {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
   }
 
   /* The one orchestrated animation in the product (OTP success stamp) still

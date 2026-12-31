@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
@@ -22,6 +22,7 @@ import {
   MAX_PHONE_LENGTH,
 } from "../../../shared/api/constants";
 import { useFormatters } from "../../../shared/hooks/useFormatters";
+import { OWNER_REQUEST_PATH } from "../../../shared/utils/siteLinks";
 import { formatMegabytes, toWholeMegabytes } from "../../../shared/utils/format";
 import {
   isCameroonPhone,
@@ -30,7 +31,9 @@ import {
   PHONE_PLACEHOLDER,
 } from "../../../shared/utils/phone";
 import { useProfile } from "../../profile/hooks/useProfile";
+import { useOwnerRequestStatus } from "../hooks/useOwnerRequestStatus";
 import { useSubmitOwnerRequest } from "../hooks/useSubmitOwnerRequest";
+import { publishPath } from "../publishPath";
 import {
   preCheckImage,
   preCheckPdf,
@@ -177,6 +180,10 @@ function OwnerRequestForm() {
   const { t } = useTranslation(["ownerRequest", "common"]);
   const navigate = useNavigate();
   const { data: profile, isPending: profileLoading } = useProfile();
+  const isSeeker = profile?.role === "seeker";
+  const { data: request, isPending: requestLoading } = useOwnerRequestStatus({
+    enabled: isSeeker,
+  });
   const submit = useSubmitOwnerRequest();
 
   const {
@@ -261,13 +268,18 @@ function OwnerRequestForm() {
     });
   }
 
-  if (profileLoading) {
+  if (profileLoading || (isSeeker && requestLoading)) {
     return (
       <div className="flex justify-center py-16">
         <Spinner size="lg" />
       </div>
     );
   }
+
+  // An owner, or a seeker already waiting on a request, may land here after signing in.
+  // Once this form submits, its own success handler opens the status page.
+  const target = publishPath(profile?.role === "owner", request?.status === "pending");
+  if (target !== OWNER_REQUEST_PATH && submit.isIdle) return <Navigate to={target} replace />;
 
   const disabled = submit.isPending;
 

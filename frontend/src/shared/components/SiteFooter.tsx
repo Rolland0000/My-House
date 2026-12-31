@@ -4,14 +4,8 @@ import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { COMPANY_INFO } from "../utils/companyInfo";
 import { cn } from "../utils/cn";
 import { PRICE_CURRENCY } from "../utils/format";
-import { LISTINGS_PATH, searchPath } from "../utils/searchPath";
-import {
-  ABOUT_PATH,
-  BECOME_OWNER_PATH,
-  CONTACT_PATH,
-  FEATURED_CITIES,
-  FEATURED_TYPES,
-} from "../utils/siteLinks";
+import { useFooterColumns } from "../hooks/useFooterColumns";
+import { BECOME_OWNER_PATH } from "../utils/siteLinks";
 
 type SiteFooterVariant = "public" | "none";
 
@@ -19,42 +13,6 @@ interface SiteFooterProps {
   variant?: SiteFooterVariant;
   /** Hides the invitation to become an owner. */
   isOwner?: boolean;
-}
-
-interface FooterColumn {
-  heading: string;
-  links: { label: string; to: string }[];
-}
-
-function useFooterColumns(): FooterColumn[] {
-  const { t } = useTranslation(["common", "listings"]);
-  return [
-    {
-      heading: t("footer.rent"),
-      links: [
-        { label: t("nav.allListings"), to: LISTINGS_PATH },
-        ...FEATURED_TYPES.map((type) => ({
-          label: t(`listings:type.${type}`),
-          to: searchPath({ type }),
-        })),
-      ],
-    },
-    {
-      heading: t("footer.cities"),
-      links: FEATURED_CITIES.map(({ name }) => ({
-        label: t("footer.rentIn", { city: name }),
-        to: searchPath({ city: name }),
-      })),
-    },
-    {
-      heading: t("footer.company"),
-      links: [
-        { label: t("nav.about"), to: ABOUT_PATH },
-        { label: t("nav.contact"), to: CONTACT_PATH },
-        { label: t("footer.reportListing"), to: CONTACT_PATH },
-      ],
-    },
-  ];
 }
 
 const COPYRIGHT_YEAR = 2026;
@@ -80,7 +38,7 @@ function SiteFooter({ variant = "public", isOwner = false }: SiteFooterProps) {
               <span className="size-2 bg-primary" aria-hidden="true" />
             </Link>
             <p className="mt-4 text-base text-[#B8C0CE]">{t("footer.tagline")}</p>
-            <address className="mt-5 flex flex-col items-start not-italic">
+            <address className="selectable mt-5 flex flex-col items-start not-italic">
               <a href={`mailto:${COMPANY_INFO.email}`} className={cn(LINK_CLASS, "gap-2.5")}>
                 <Mail className="size-4 text-primary" aria-hidden="true" />
                 {COMPANY_INFO.email}

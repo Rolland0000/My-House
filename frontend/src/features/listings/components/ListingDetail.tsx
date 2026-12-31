@@ -138,7 +138,9 @@ function ListingDetail() {
             <h2 id="listing-more" className="mb-2 text-[17px] font-bold text-ink-900">
               {t("detail.moreDetails")}
             </h2>
-            <p className="leading-relaxed whitespace-pre-line text-text">{listing.description}</p>
+            <p className="selectable leading-relaxed whitespace-pre-line text-text">
+              {listing.description}
+            </p>
           </section>
         </Card>
 

@@ -42,7 +42,7 @@ function PhoneNumber({ label, phone }: PhoneNumberProps) {
     <div className="flex flex-col gap-2">
       <div>
         <p className="text-sm text-text-muted">{label}</p>
-        <p className="select-all text-lg font-semibold text-ink-900">{phone}</p>
+        <p className="selectable select-all text-lg font-semibold text-ink-900">{phone}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <a

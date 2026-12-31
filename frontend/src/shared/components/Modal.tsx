@@ -13,6 +13,8 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: ModalSize;
+  /** `bottom` opens it as a sheet from the bottom edge of the screen. */
+  placement?: "center" | "bottom";
 }
 
 const sizeClasses: Record<ModalSize, string> = {
@@ -24,7 +26,15 @@ const sizeClasses: Record<ModalSize, string> = {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalProps) {
+function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  footer,
+  size = "md",
+  placement = "center",
+}: ModalProps) {
   const { t } = useTranslation();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -34,8 +44,9 @@ function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalP
     if (!isOpen) return;
 
     function handleKeyDown(event: KeyboardEvent) {
+      // A menu inside the dialog that handled Escape itself keeps the dialog open.
       if (event.key === "Escape") {
-        onClose();
+        if (!event.defaultPrevented) onClose();
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) return;
@@ -73,7 +84,10 @@ function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalP
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className={cn(
+        "fixed inset-0 z-50 flex justify-center bg-black/50",
+        placement === "center" ? "items-center p-4" : "items-end"
+      )}
       onClick={onClose}
     >
       <div
@@ -84,7 +98,9 @@ function Modal({ isOpen, onClose, title, children, footer, size = "md" }: ModalP
         tabIndex={-1}
         className={cn(
           "w-full rounded-lg border border-border bg-surface p-6 shadow-elevated focus-visible:outline-none",
-          sizeClasses[size]
+          sizeClasses[size],
+          placement === "bottom" &&
+            "max-h-[85dvh] overflow-y-auto rounded-b-none pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         )}
         onClick={(event) => event.stopPropagation()}
       >
