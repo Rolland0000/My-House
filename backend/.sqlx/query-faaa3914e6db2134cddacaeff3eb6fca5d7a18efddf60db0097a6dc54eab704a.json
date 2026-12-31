@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT m.listing_id, l.owner_id, m.storage_key, m.card_storage_key, m.is_cover\n        FROM listing_media m\n        JOIN listings l ON l.id = m.listing_id\n        WHERE m.id = $1\n        FOR UPDATE OF l, m\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "listing_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "listing_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owner_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "listings",
+            "name": "owner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "storage_key",
+        "type_info": "Varchar",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "card_storage_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "card_storage_key"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_cover",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "listing_media",
+            "name": "is_cover"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "faaa3914e6db2134cddacaeff3eb6fca5d7a18efddf60db0097a6dc54eab704a"
+}

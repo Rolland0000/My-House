@@ -6,18 +6,13 @@ import { RequireAuth } from "./RequireAuth";
 import { RequireAdmin } from "./RequireAdmin";
 import { RequireOwner } from "./RequireOwner";
 import { RootLayout } from "./layout/RootLayout";
+import { ListingScreen } from "./ListingScreen";
 import { AdminLayout } from "./layout/AdminLayout";
 import { Spinner } from "../shared/components";
 import { ADMIN_LOGIN_PATH, LOGIN_PATH } from "../shared/utils/returnTo";
 
 const HomePage = lazy(() =>
   import("../features/home/components/HomePage").then((m) => ({ default: m.HomePage }))
-);
-const ListingFeed = lazy(() =>
-  import("../features/listings/components/ListingFeed").then((m) => ({ default: m.ListingFeed }))
-);
-const SearchPage = lazy(() =>
-  import("../features/search/components/SearchPage").then((m) => ({ default: m.SearchPage }))
 );
 const ListingDetail = lazy(() =>
   import("../features/listings/components/ListingDetail").then((m) => ({
@@ -117,8 +112,8 @@ export const router = createBrowserRouter([
     Component: RootLayout,
     children: [
       { index: true, element: withSuspense(HomePage) },
-      { path: "listings", element: withSuspense(ListingFeed) },
-      { path: "search", element: withSuspense(SearchPage) },
+      { path: "listings", element: withSuspense(ListingScreen) },
+      { path: "search", element: withSuspense(ListingScreen) },
       { path: "listings/:id", element: withSuspense(ListingDetail) },
       { path: "about", element: withSuspense(AboutPage) },
       { path: "become-owner", element: withSuspense(BecomeOwnerPage) },

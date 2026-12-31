@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT key AS \"key!\"\n        FROM listing_media lm\n        JOIN listings l ON l.id = lm.listing_id\n        CROSS JOIN unnest(ARRAY[lm.storage_key, lm.card_storage_key]) AS key\n        WHERE l.owner_id = $1 AND key IS NOT NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Varchar",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f5e2c9a86a49077f7b2c7753437e1875c6a3a1e7ea370076c9ea56048660aa1a"
+}

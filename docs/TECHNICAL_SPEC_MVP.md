@@ -570,6 +570,8 @@ CREATE TABLE listing_media (
     listing_id  UUID        NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
     storage_key VARCHAR(500) NOT NULL,    -- Chemin interne au storage (filesystem MVP / S3 V2)
     url         VARCHAR(1000) NOT NULL,   -- URL publique permanente, jamais pré-signée/expirante
+    card_storage_key TEXT,                -- Version carte (800 px max) ; NULL sur une photo antérieure
+    card_url    TEXT,                     -- NULL : le client affiche `url`
     is_cover    BOOLEAN     NOT NULL DEFAULT FALSE,
     position    SMALLINT    NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -722,13 +724,13 @@ owner-requests/{request_id}/{uuid}.{ext}  — privé, jamais exposé en statique
 
 | Upload | Service | Validation | Clé |
 | ------ | ------- | ---------- | --- |
-| Photo de listing (`POST /media/upload`) | `media::service::upload` | `validate_image`, 5 MB, puis ré-encodage | `listing_media_key` |
+| Photo de listing (`POST /media/upload`) | `media::service::upload` | `validate_image`, 5 MB, puis ré-encodage | `listing_media_keys` |
 | Avatar (`POST /users/me/avatar`) | `users::service::replace_avatar` | `validate_image`, 5 MB, puis ré-encodage | `avatar_key` |
 | Pièces d'identité (`POST /owner-requests`) | `owner_requests::service::submit` | Un PDF (`validate_pdf`, 3 MB) ou deux images recto/verso (`validate_image`, 5 MB chacune, dimensions contrôlées) | `owner_request_document_key` |
 
 `shared::file_validation` contrôle les magic bytes (crate `infer`) et la taille. `shared::storage_key` est le seul endroit qui construit une clé : il impose le préfixe public ou privé et génère le nom de fichier (UUID). `media::service` ne gère que les photos de listing, et reste le seul module qui écrit dans `listing_media`.
 
-Les photos de biens et les avatars passent ensuite par `shared::image_processing`, qui les décode puis les ré-encode avant l'envoi au storage. Le fichier stocké ne contient que les pixels : aucune métadonnée (la position GPS de l'EXIF comprise) ni contenu ajouté à l'image. La rotation EXIF est appliquée aux pixels. JPEG reste JPEG (qualité 85) et PNG reste PNG ; WebP devient JPEG, ou PNG s'il a de la transparence. Un avatar dont un côté dépasse 512 px est réduit pour tenir dans 512×512, proportions conservées ; une image plus petite n'est pas agrandie. Une image de plus de 8000 px de côté, ou dont le décodage demanderait plus de 256 MiB, reçoit `422 INVALID_FILE`. Deux ré-encodages tournent au plus en même temps. Les pièces d'identité gardent leurs octets d'origine : seules les dimensions lues dans l'en-tête sont contrôlées.
+Les photos de biens et les avatars passent ensuite par `shared::image_processing`, qui les décode puis les ré-encode avant l'envoi au storage. Le fichier stocké ne contient que les pixels : aucune métadonnée (la position GPS de l'EXIF comprise) ni contenu ajouté à l'image. La rotation EXIF est appliquée aux pixels. JPEG reste JPEG (qualité 85) et PNG reste PNG ; WebP devient JPEG, ou PNG s'il a de la transparence. Un avatar dont un côté dépasse 512 px est réduit pour tenir dans 512×512, proportions conservées ; une image plus petite n'est pas agrandie. Une photo de bien est stockée à 2048 px au plus sur son grand côté, avec une version carte de 800 px au plus (`{uuid}_card.{ext}` dans le même dossier), produites par un seul décodage. Une image de plus de 8000 px de côté, ou dont le décodage demanderait plus de 256 MiB, reçoit `422 INVALID_FILE`. Deux ré-encodages tournent au plus en même temps. Les pièces d'identité gardent leurs octets d'origine : seules les dimensions lues dans l'en-tête sont contrôlées.
 
 Après la suppression d'un fichier, `LocalFsStorage` retire les répertoires devenus vides, sans jamais retirer la racine du storage.
 
@@ -1121,6 +1123,7 @@ Le feed est trié du plus récent au plus ancien (`created_at` décroissant, pui
       "bedrooms": 1,
       "amenities": ["furnished"],
       "cover_photo_url": "https://...",
+      "cover_card_url": "https://...",
       "published_at": "2025-06-02T09:00:00Z",
       "owner": { "id": "uuid", "first_name": "Moussa", "last_name": "Diallo" }
     }
@@ -1181,8 +1184,8 @@ Tous les biens de l'appelant, sans règle de visibilité publique : brouillons e
     "kitchens": 1,
     "amenities": ["furnished", "fence"],
     "media": [
-      { "id": "uuid", "url": "https://...", "is_cover": true, "position": 0 },
-      { "id": "uuid", "url": "https://...", "is_cover": false, "position": 1 }
+      { "id": "uuid", "url": "https://...", "card_url": "https://...", "is_cover": true, "position": 0 },
+      { "id": "uuid", "url": "https://...", "card_url": null, "is_cover": false, "position": 1 }
     ],
     "owner": {
       "id": "uuid",
@@ -1445,7 +1448,7 @@ Content-Type: multipart/form-data
 Body: { listing_id: uuid, file: <binary> }
 ```
 
-Contraintes : formats JPEG / PNG / WebP validés par **magic bytes** (crate `infer`, pas par extension ni `Content-Type` déclaré), taille max 5 MB, max 5 photos par listing. Le nom de fichier stocké est toujours généré côté serveur (UUID) — jamais dérivé du nom fourni par le client. La photo est ré-encodée avant stockage (cf. §3.1) : l'extension de l'URL renvoyée suit le format ré-encodé (`jpg` ou `png`), et une image de plus de 8000 px de côté reçoit `422 INVALID_FILE`.
+Contraintes : formats JPEG / PNG / WebP validés par **magic bytes** (crate `infer`, pas par extension ni `Content-Type` déclaré), taille max 5 MB, max 5 photos par listing. Le nom de fichier stocké est toujours généré côté serveur (UUID) — jamais dérivé du nom fourni par le client. La photo est ré-encodée avant stockage (cf. §3.1) : l'extension de l'URL renvoyée suit le format ré-encodé (`jpg` ou `png`), et une image de plus de 8000 px de côté reçoit `422 INVALID_FILE`. `url` pointe la photo (2048 px max) et `card_url` sa version carte (800 px max), à charger dans les cartes du feed (`cover_card_url`). `card_url` vaut `null` sur une photo antérieure à cette version : le client affiche alors `url`. Supprimer une photo, un bien ou un compte supprime les deux fichiers ; un upload qui échoue n'en laisse aucun.
 
 **Sélection automatique de la cover :** la première photo uploadée sur un listing (`listing_media` vide pour ce `listing_id`) est automatiquement marquée `is_cover = true`. Les uploads suivants sont `is_cover = false` par défaut. L'owner peut ensuite désigner une autre photo existante comme cover via `PATCH /listings/:id/cover` (§4.3) — aucune action manuelle n'est requise pour qu'un listing ait une cover dès sa première photo.
 La cover ne peut pas être supprimée sans en avoir désigné une autre au préalable.
@@ -1454,10 +1457,10 @@ La cover ne peut pas être supprimée sans en avoir désigné une autre au préa
 
 ```json
 // Response 201 — première photo du listing (cover automatique)
-{ "data": { "id": "uuid", "url": "https://...", "is_cover": true, "position": 0 } }
+{ "data": { "id": "uuid", "url": "https://...", "card_url": "https://...", "is_cover": true, "position": 0 } }
 
 // Response 201 — photo suivante
-{ "data": { "id": "uuid", "url": "https://...", "is_cover": false, "position": 2 } }
+{ "data": { "id": "uuid", "url": "https://...", "card_url": "https://...", "is_cover": false, "position": 2 } }
 ```
 
 ---

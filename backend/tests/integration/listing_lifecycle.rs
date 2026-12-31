@@ -17,6 +17,8 @@ use crate::harness::{images, MultipartPart, TestApp, TestRequest};
 const LISTINGS_URI: &str = "/api/v1/listings";
 const UPLOAD_URI: &str = "/api/v1/media/upload";
 const MAX_PHOTOS: usize = 5;
+/// Each upload stores the photo and its card version.
+const FILES_PER_PHOTO: usize = 2;
 const PHOTO_SIDE: u32 = 16;
 const EXIF_ORIENTATION: u16 = 6;
 /// Each round replays the publish/delete race; the scheduler picks the winner.
@@ -286,7 +288,10 @@ async fn the_first_upload_is_the_cover_and_a_sixth_is_refused(pool: PgPool) {
     assert_eq!(sixth.status, StatusCode::CONFLICT);
     assert_eq!(error_code(&sixth), "MEDIA_QUOTA_EXCEEDED");
     assert_eq!(media_rows(&app.pool, listing.id).await.len(), MAX_PHOTOS);
-    assert_eq!(listing_files(&app, listing.id).len(), MAX_PHOTOS);
+    assert_eq!(
+        listing_files(&app, listing.id).len(),
+        MAX_PHOTOS * FILES_PER_PHOTO
+    );
 }
 
 #[sqlx::test]
@@ -324,7 +329,10 @@ async fn six_concurrent_uploads_end_with_five_photos_and_one_cover(pool: PgPool)
     let positions: HashSet<i16> = rows.iter().map(|(_, _, position)| *position).collect();
     assert_eq!(positions.len(), MAX_PHOTOS);
     // The refused upload deletes the file it wrote before losing the locked recheck.
-    assert_eq!(listing_files(&app, listing.id).len(), MAX_PHOTOS);
+    assert_eq!(
+        listing_files(&app, listing.id).len(),
+        MAX_PHOTOS * FILES_PER_PHOTO
+    );
 }
 
 #[sqlx::test]
@@ -359,11 +367,13 @@ async fn an_uploaded_jpeg_is_stored_without_exif_and_still_decodes(pool: PgPool)
     assert_eq!(uploaded.status, StatusCode::CREATED);
 
     let files = listing_files(&app, listing.id);
-    assert_eq!(files.len(), 1);
-    let stored = std::fs::read(&files[0]).expect("read the stored photo");
-    assert!(!stored.windows(4).any(|window| window == b"Exif"));
-    assert!(!stored.windows(11).any(|window| window == b"GPSLatitude"));
-    image::load_from_memory(&stored).expect("the stored photo decodes");
+    assert_eq!(files.len(), FILES_PER_PHOTO);
+    for file in files {
+        let stored = std::fs::read(&file).expect("read the stored photo");
+        assert!(!stored.windows(4).any(|window| window == b"Exif"));
+        assert!(!stored.windows(11).any(|window| window == b"GPSLatitude"));
+        image::load_from_memory(&stored).expect("the stored photo decodes");
+    }
 }
 
 #[sqlx::test]
@@ -379,7 +389,7 @@ async fn the_cover_cannot_be_deleted_while_others_remain_and_moves_with_patch(po
     assert_eq!(refused.status, StatusCode::CONFLICT);
     assert_eq!(error_code(&refused), "COVER_PHOTO_REQUIRED");
     assert_eq!(media_rows(&app.pool, listing.id).await.len(), 3);
-    assert_eq!(listing_files(&app, listing.id).len(), 3);
+    assert_eq!(listing_files(&app, listing.id).len(), 3 * FILES_PER_PHOTO);
 
     let promoted = app
         .send(
@@ -404,7 +414,7 @@ async fn the_cover_cannot_be_deleted_while_others_remain_and_moves_with_patch(po
 
     let deleted = delete_media(&app, &token, old_cover).await;
     assert_eq!(deleted.status, StatusCode::NO_CONTENT);
-    assert_eq!(listing_files(&app, listing.id).len(), 2);
+    assert_eq!(listing_files(&app, listing.id).len(), 2 * FILES_PER_PHOTO);
 }
 
 #[sqlx::test]
@@ -507,7 +517,7 @@ async fn deleting_a_listing_removes_its_rows_and_its_files(pool: PgPool) {
     assert_eq!(created.status, StatusCode::CREATED);
     let listing_id = data_id(&created);
     upload_photos(&app, &token, listing_id, 3).await;
-    assert_eq!(listing_files(&app, listing_id).len(), 3);
+    assert_eq!(listing_files(&app, listing_id).len(), 3 * FILES_PER_PHOTO);
 
     let deleted = app
         .send(

@@ -97,5 +97,9 @@
     "text": "Post your home and take the calls yourself, without a middleman.",
     "cta": "Post a property",
     "photoAlt": "A hand holding out house keys in front of an open door"
+  },
+  "mobile": {
+    "searchEntry": "Search a city, a neighborhood…",
+    "links": "Learn more"
   }
 }

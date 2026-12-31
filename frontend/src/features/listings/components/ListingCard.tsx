@@ -3,7 +3,7 @@ import { ImageOff, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../../shared/components";
 import { cn } from "../../../shared/utils/cn";
-import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
+import { cardImageUrl } from "../../../shared/utils/mediaUrl";
 import { useListingLabels } from "../labels";
 import type { ListingSummary } from "../api";
 import { ListingPrice } from "./ListingPrice";
@@ -24,10 +24,7 @@ function ListingCard({ listing }: ListingCardProps) {
     .filter(Boolean)
     .join(" · ");
 
-  const coverPhotoUrl =
-    listing.cover_photo_url && isRemoteMediaUrl(listing.cover_photo_url)
-      ? listing.cover_photo_url
-      : null;
+  const coverPhotoUrl = cardImageUrl(listing.cover_card_url, listing.cover_photo_url);
 
   return (
     <Link

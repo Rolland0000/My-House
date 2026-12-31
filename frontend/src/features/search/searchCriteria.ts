@@ -137,3 +137,9 @@ export function toSearchRequest(criteria: SearchCriteria): SearchParams {
 export function hasSearchCriteria(criteria: SearchCriteria): boolean {
   return toUrlSearchParams({ ...criteria, page: 1 }).size > 0;
 }
+
+/** Filter groups in use, keyword and owner aside: the count shown on the mobile "Filters" chip. */
+export function countActiveFilters(criteria: SearchCriteria): number {
+  const { types, rate, statuses, city, neighborhood } = criteria;
+  return [types.length > 0, rate, statuses.length > 0, city || neighborhood].filter(Boolean).length;
+}

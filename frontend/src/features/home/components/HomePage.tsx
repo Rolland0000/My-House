@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useIsDesktop } from "../../../shared/hooks/useIsDesktop";
 import { CitiesSection } from "./CitiesSection";
 import { HeroSection } from "./HeroSection";
 import { HowItWorksSection } from "./HowItWorksSection";
 import { LatestListingsSection } from "./LatestListingsSection";
+import { MobileHomePage } from "./MobileHomePage";
 import { OwnerCallSection } from "./OwnerCallSection";
 import { TrustStrip } from "./TrustStrip";
 import { UpcomingSection } from "./UpcomingSection";
@@ -21,6 +23,8 @@ function useHomeMeta() {
 
 function HomePage() {
   useHomeMeta();
+  const isDesktop = useIsDesktop();
+  if (!isDesktop) return <MobileHomePage />;
   return (
     <>
       <HeroSection />
