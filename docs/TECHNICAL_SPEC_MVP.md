@@ -2,7 +2,7 @@
 
 > **Version :** 1.11
 > **Statut :** En validation
-> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.11 — validé
+> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.11 — en validation
 > **Scope :** Spécifications d'implémentation complètes pour le périmètre MVP
 
 ---
@@ -219,6 +219,8 @@ frontend/
     │       ├── MobileTopBar.tsx       # Sous lg : logo et retour (repli sur / ou /owner/listings)
     │       ├── MobileTabBar.tsx       # Sous lg : Accueil, Recherche, Publier, Mes biens, Compte
     │       ├── AccountSheet.tsx       # Panneau Compte : session, langue, liens du footer, installation
+    │       ├── OfflineScreen.tsx      # Recouvre l'application hors ligne (monté dans App.tsx)
+    │       ├── UpdatePrompt.tsx       # Bannière « nouvelle version » (monté dans App.tsx)
     │       ├── mobileNav.ts           # Onglet actif, sections principales, repli du retour
     │       ├── useScrollToTop.ts
     │       ├── useTouchContextMenuGuard.ts  # Pas de menu d'appui long au toucher
@@ -409,6 +411,7 @@ frontend/
         │   ├── useDebouncedUrlDraft.ts # Brouillon d'un texte porté par l'URL, validé après une pause de frappe
         │   ├── useDebouncedValue.ts   # + TEXT_FILTER_DEBOUNCE_MS, partagé par le feed et la recherche
         │   ├── useFooterColumns.ts    # Liens du footer, repris dans le panneau Compte
+        │   ├── useInstallPrompt.ts    # Invite d'installation du navigateur
         │   ├── useIsDesktop.ts        # Seuil lg (64rem)
         │   ├── useOnline.ts           # État de la connexion, pour l'écran hors ligne
         │   ├── useLoginPath.ts        # Lien de connexion qui ramène à la page courante (MH-70)
@@ -422,6 +425,7 @@ frontend/
             ├── cn.ts
             ├── format.ts
             ├── imageFileCheck.ts
+            ├── installMode.ts         # Invite, étapes iOS ou rien
             ├── mediaUrl.ts
             ├── ownerFilter.ts
             ├── pageParam.ts
@@ -442,13 +446,13 @@ Sous `lg` (1024 px), `useIsDesktop` choisit l'écran mobile : seul celui-ci est 
 
 | Élément | Règle |
 | ------- | ----- |
-| Service worker | `generateSW`, `registerType: "prompt"` : l'application propose la mise à jour et ne se recharge jamais seule |
-| Manifeste | Nom « My House », `standalone`, couleur `#16233d`, icônes 192, 512 et maskable ; `apple-touch-icon` et balises iOS dans `index.html` |
-| Précache | Shell de l'application seulement ; `navigateFallback` sur `index.html`, `/api/` exclu |
-| Cache à l'exécution | Photos de biens uniquement : `CacheFirst`, nombre d'entrées et âge bornés, purge si le quota est atteint. Aucune réponse de l'API |
-| Hors ligne | Écran « Aucune connexion » avec « Réessayer », dans la langue choisie |
-| Police | Archivo auto-hébergée (`@fontsource-variable/archivo`), aucune requête vers Google Fonts |
-| Installation | Proposée dans le panneau Compte, masquée en mode `standalone` : invite `beforeinstallprompt` sur Android, étapes à suivre sur iOS |
+| Service worker | `generateSW`, `registerType: "prompt"`, enregistré par `useRegisterSW` (`UpdatePrompt`) : bannière « nouvelle version » qu'on peut fermer, rechargement seulement si l'utilisateur accepte. Une nouvelle version est recherchée à chaque retour sur l'application |
+| Manifeste | Nom « My House », `standalone`, `theme_color` `#16233d`, `background_color` `#f4f5f2`, icônes 192, 512 et maskable 512 ; `apple-touch-icon` et balises iOS dans `index.html`, barre d'état `default` (le texte blanc de `black-translucent` serait illisible sur la barre haute blanche) |
+| Précache | Shell seulement (`js`, `css`, `html`, `svg`, `woff2`) ; `navigateFallback` sur `index.html`, sauf `/api/`, `/media/` et `/health` |
+| Cache à l'exécution | `/media/listings/*` de la même origine uniquement : `CacheFirst`, cache `listing-photos`, 150 entrées et 30 jours au plus, `purgeOnQuotaError`, statut `200` seul. Aucune réponse de l'API |
+| Hors ligne | `OfflineScreen`, monté dans `App.tsx` pour tous les layouts (back-office compris) : « Aucune connexion » et « Réessayer » par-dessus la page, qui reste montée, donc la saisie est conservée. Réessayer recharge si l'application a démarré hors ligne, sinon relance les requêtes actives. Limite : `navigator.onLine` reste vrai sur un Wi-Fi sans accès à Internet |
+| Police | Archivo auto-hébergée (`@fontsource-variable/archivo/wdth.css`, famille `Archivo Variable`), aucune requête vers Google Fonts |
+| Installation | Entrée du panneau Compte (`installMode`), masquée en mode `standalone` : invite du navigateur quand il émet `beforeinstallprompt`, sinon sur iOS et iPadOS les étapes à suivre, sinon rien |
 
 **Zoom et écran tactile** : `index.html` pose `maximum-scale=1, user-scalable=no, viewport-fit=cover` et `translate="no"` ; `index.css` pose `touch-action: pan-x pan-y`, les champs en 16 px et la sélection limitée aux champs et à `.selectable` (`pointer: coarse`).
 
@@ -458,7 +462,7 @@ Sous `lg` (1024 px), `useIsDesktop` choisit l'écran mobile : seul celui-ci est 
 { "email": "…", "expiresAt": 1767225600000, "redirect": "/listings/…" }
 ```
 
-Écrite à chaque demande de code (échéance : 10 min, la durée par défaut de l'OTP). Jamais le code ni le ticket d'inscription. Au premier chargement, une entrée valide ramène un visiteur anonyme à l'écran du code, quel que soit le point d'entrée hors back-office. Effacée à la connexion, au changement d'adresse ou à l'échéance. Un stockage bloqué fait seulement perdre la reprise.
+Écrite à chaque demande de code. Échéance : 10 min, constante du frontend (`OTP_TTL_MS`) qui reprend la valeur par défaut de `OTP_TTL_SECONDS` côté backend et ne suit pas une valeur modifiée. Jamais le code ni le ticket d'inscription. Au premier chargement, une entrée valide ramène un visiteur anonyme à l'écran du code, quel que soit le point d'entrée hors back-office. Effacée à la connexion, au changement d'adresse ou à l'échéance. Un stockage bloqué fait seulement perdre la reprise.
 
 ---
 
@@ -1898,7 +1902,7 @@ En production, nginx est le seul point d'entrée. Il sert le build du frontend, 
 | Version | `server_tokens off` |
 | Cache | Pages en `no-cache`, donc revalidées à chaque visite : un `index.html` périmé pointerait vers des fichiers supprimés par le déploiement suivant. `/assets/` en cache un an, car Vite met un hash du contenu dans les noms ; un fichier absent y répond `404`, jamais `index.html` |
 | En-têtes | Déclarés au niveau `server` avec `always`, donc présents aussi sur les erreurs : `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000`. Une `location` qui déclare son propre `add_header` les perd tous |
-| PWA | `.webmanifest` servi en `application/manifest+json` ; service worker en `Cache-Control: no-cache` |
+| PWA | `location = /manifest.webmanifest` : `default_type application/manifest+json` et `expires -1`. `sw.js` reçoit `Cache-Control: no-cache` de `location /`. Aucun `add_header` dans ces `location` : les en-têtes de sécurité restent hérités |
 | CSP | `default-src 'self'`, sans aucun domaine tiers : la police est servie par l'application. Images `'self' data: blob:` pour les aperçus d'upload. `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'` |
 
 TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer en amont s'en charge. La production l'exige, car le cookie `refresh_token` est `Secure`. Le navigateur ignore un en-tête HSTS reçu en HTTP ; il prend effet dès que le site est servi en HTTPS. `includeSubDomains` n'est pas posé tant que les sous-domaines ne sont pas connus.
