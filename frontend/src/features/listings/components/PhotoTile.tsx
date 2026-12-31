@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Spinner } from "../../../shared/components";
 import type { ListingMedia } from "../api";
+import { cardImageUrl } from "../../../shared/utils/mediaUrl";
 import { moveControl } from "../photoOrder";
 
 interface TileFrameProps {
@@ -92,7 +93,7 @@ function PhotoTile({
 
   return (
     <TileFrame
-      imageUrl={photo.url}
+      imageUrl={cardImageUrl(photo.card_url, photo.url) ?? photo.url}
       alt={alt}
       actions={
         <>

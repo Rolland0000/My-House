@@ -97,5 +97,9 @@
     "text": "Publiez votre logement et recevez les appels directement, sans intermédiaire.",
     "cta": "Publier un bien",
     "photoAlt": "Une main tend un trousseau de clés devant une porte ouverte"
+  },
+  "mobile": {
+    "searchEntry": "Rechercher une ville, un quartier…",
+    "links": "En savoir plus"
   }
 }

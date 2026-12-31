@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ImageOff, Pencil } from "lucide-react";
 import { Badge } from "../../../shared/components";
-import { isRemoteMediaUrl } from "../../../shared/utils/mediaUrl";
+import { cardImageUrl } from "../../../shared/utils/mediaUrl";
 import { useListingLabels, VISIBILITY_BADGE_TONE } from "../labels";
 import { listingVisibility } from "../listingVisibility";
 import type { ListingSummary } from "../api";
@@ -16,10 +16,7 @@ interface OwnerListingRowProps {
 
 function OwnerListingRow({ listing }: OwnerListingRowProps) {
   const location = [listing.city, listing.neighborhood].filter(Boolean).join(" · ");
-  const coverPhotoUrl =
-    listing.cover_photo_url && isRemoteMediaUrl(listing.cover_photo_url)
-      ? listing.cover_photo_url
-      : null;
+  const coverPhotoUrl = cardImageUrl(listing.cover_card_url, listing.cover_photo_url);
   const { t } = useTranslation("listings");
   const labels = useListingLabels();
   const visibility = listingVisibility({

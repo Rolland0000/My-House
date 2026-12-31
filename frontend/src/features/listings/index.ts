@@ -1,5 +1,6 @@
 export { ListingCard } from "./components/ListingCard";
 export type { ListingCardProps } from "./components/ListingCard";
+export { CompactListingCard } from "./components/CompactListingCard";
 
 export { ListingFeed } from "./components/ListingFeed";
 export { ListingDetail } from "./components/ListingDetail";
