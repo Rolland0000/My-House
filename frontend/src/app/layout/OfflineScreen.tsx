@@ -4,10 +4,13 @@ import { WifiOff } from "lucide-react";
 import { Button } from "../../shared/components";
 import { useOnline } from "../../shared/hooks/useOnline";
 
-// An app opened offline has no data to show yet: a reload is the cleanest retry.
+// Opened offline, the app has neither session nor data: it starts over once the network is back.
 const startedOffline = !navigator.onLine;
+if (startedOffline)
+  window.addEventListener("online", () => window.location.reload(), { once: true });
 
-/** Covers the app while offline, keeping the page under it (and anything typed) intact. */
+/** Covers the app while offline, keeping the page under it (and anything typed) intact.
+ *  A modal `<dialog>` takes focus and makes that page inert, so keys never reach it. */
 export function OfflineScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -20,11 +23,17 @@ export function OfflineScreen() {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={(dialog) => {
+        if (dialog && !dialog.open) dialog.showModal();
+      }}
+      onCancel={(event) => event.preventDefault()}
+      // Chrome lets a repeated Escape close it anyway: it opens again while still offline.
+      onClose={(event) => {
+        if (event.currentTarget.isConnected) event.currentTarget.showModal();
+      }}
       aria-labelledby="offline-title"
-      className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-bg px-6 text-center"
+      className="m-0 flex size-full max-h-none max-w-none flex-col items-center justify-center gap-3 bg-bg px-6 text-center"
     >
       <WifiOff className="mb-2 size-10 text-ink-600" aria-hidden="true" />
       <h1 id="offline-title" className="text-lg font-extrabold text-ink-900">
@@ -34,6 +43,6 @@ export function OfflineScreen() {
       <Button className="mt-3" onClick={retry}>
         {t("actions.retry")}
       </Button>
-    </div>
+    </dialog>
   );
 }
