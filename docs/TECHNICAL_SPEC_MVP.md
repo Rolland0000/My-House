@@ -1,8 +1,8 @@
 # My House — Technical Specification MVP
 
-> **Version :** 1.10
+> **Version :** 1.11
 > **Statut :** En validation
-> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.10 — validé
+> **Prérequis :** [`ARCHITECTURE.md`](./ARCHITECTURE.md) v1.11 — validé
 > **Scope :** Spécifications d'implémentation complètes pour le périmètre MVP
 
 ---
@@ -43,7 +43,10 @@ backend/
 │   ├── 20261024053122_search_vector_english_type_labels.sql
 │   ├── 20261115090000_admin_password_login.sql
 │   ├── 20261115114340_users_email_canonical.sql
-│   └── 20261115130252_refresh_tokens_retention.sql
+│   ├── 20261115130252_refresh_tokens_retention.sql
+│   ├── 20261220180000_listing_features.sql
+│   ├── 20261227120000_drop_admin_login_lock_columns.sql
+│   └── 20261231120000_listing_media_card_version.sql  # card_storage_key, card_url
 ├── seed/
 │   └── seed_listings.sql
 └── src/
@@ -207,10 +210,18 @@ frontend/
     │   ├── RequireAuth.tsx            # Exige une session (refresh silencieux d'abord)
     │   ├── RequireOwner.tsx           # Rôle owner, imbriqué dans RequireAuth
     │   ├── RequireAdmin.tsx           # Rôle admin, imbriqué dans RequireAuth
+    │   ├── ListingScreen.tsx          # /listings et /search : monte l'écran desktop ou mobile selon la largeur
+    │   ├── blockPageZoom.ts           # iOS : annule le pincement de page (ignore user-scalable=no)
     │   └── layout/
     │       ├── RootLayout.tsx
     │       ├── AuthLayout.tsx
     │       ├── AdminLayout.tsx
+    │       ├── MobileTopBar.tsx       # Sous lg : logo et retour (repli sur / ou /owner/listings)
+    │       ├── MobileTabBar.tsx       # Sous lg : Accueil, Recherche, Publier, Mes biens, Compte
+    │       ├── AccountSheet.tsx       # Panneau Compte : session, langue, liens du footer, installation
+    │       ├── mobileNav.ts           # Onglet actif, sections principales, repli du retour
+    │       ├── useScrollToTop.ts
+    │       ├── useTouchContextMenuGuard.ts  # Pas de menu d'appui long au toucher
     │       └── useSuspendedRedirect.ts # Compte suspendu : purge des caches, retour à la connexion
     │
     ├── features/                      # Logique pure dans des .ts testés par un *.test.ts voisin (vitest)
@@ -222,7 +233,8 @@ frontend/
     │   │   │   ├── OtpCodeInput.tsx
     │   │   │   ├── RegistrationForm.tsx       # Affiché si is_new_user = true
     │   │   │   └── OwnerActivationModal.tsx
-    │   │   ├── hooks/                 # useAuth, useOtpRequest, useOtpVerify, useRegister
+    │   │   ├── hooks/                 # useAuth, useOtpRequest, useOtpVerify, useRegister, useResumePendingSignIn
+    │   │   ├── pendingOtp.ts          # Connexion en attente dans localStorage (§1.3)
     │   │   ├── AuthContext.tsx
     │   │   ├── tokenRole.ts
     │   │   ├── suspendedSignOut.ts    # État de navigation lu par AuthFlow après une suspension
@@ -234,6 +246,7 @@ frontend/
     │   │   ├── assets/                    # Photos WebP, empaquetées par Vite
     │   │   ├── components/
     │   │   │   ├── HomePage.tsx               # Assemble les sections, titre et description de la page
+    │   │   │   ├── MobileHomePage.tsx         # Accueil sous lg : recherche, villes, derniers biens
     │   │   │   ├── HeroSection.tsx
     │   │   │   ├── TrustStrip.tsx
     │   │   │   ├── LatestListingsSection.tsx  # Carrousel des 8 derniers biens disponibles
@@ -248,6 +261,9 @@ frontend/
     │   │   ├── components/
     │   │   │   ├── ListingFeed.tsx            # Page /listings, feed public : grille de covers + filtres (ville, quartier, type, statut)
     │   │   │   ├── ListingCard.tsx
+    │   │   │   ├── CompactListingCard.tsx     # Carte de la grille mobile
+    │   │   │   ├── PhotoStrip.tsx             # Détail sous lg : photos à balayer, position
+    │   │   │   ├── PhotoViewer.tsx            # Plein écran, zoom au pincement ; entrée d'historique, retour le ferme
     │   │   │   ├── ListingPrice.tsx
     │   │   │   ├── ListingDetail.tsx          # Détail public, ou vue owner avec OwnerBar
     │   │   │   ├── ListingNotFound.tsx
@@ -279,6 +295,7 @@ frontend/
     │   │   ├── listingDeletion.ts
     │   │   ├── listingPhotos.ts
     │   │   ├── photoOrder.ts
+    │   │   ├── photoZoom.ts               # Échelle et déplacement de la visionneuse
     │   │   ├── ownerListingsCache.ts
     │   │   ├── removeOwnerScopedQueries.ts
     │   │   ├── invalidatePublicListingQueries.ts
@@ -288,6 +305,7 @@ frontend/
     │   ├── search/                    # Page /search (MH-64-FE, MH-65, MH-67)
     │   │   ├── components/
     │   │   │   ├── SearchPage.tsx             # Mot-clé, filtres et résultats, tout l'état dans l'URL
+    │   │   │   ├── MobileListingScreen.tsx    # Feed et recherche sous lg : puces, panneau de filtres, défilement continu
     │   │   │   ├── SearchBar.tsx
     │   │   │   ├── FilterPanel.tsx            # Cases à cocher type et statut, ville, quartier, prix
     │   │   │   └── PriceRangeFilter.tsx       # Curseur double et champs min/max, en XAF
@@ -317,6 +335,7 @@ frontend/
     │   │   │   └── OwnerRequestStatus.tsx
     │   │   ├── hooks/                 # useSubmitOwnerRequest, useOwnerRequestStatus
     │   │   ├── ownerRequestValidation.ts
+    │   │   ├── publishPath.ts             # Destination de « Publier »
     │   │   ├── ownerRequestStatusView.ts
     │   │   ├── api.ts
     │   │   └── index.ts
@@ -389,6 +408,9 @@ frontend/
         │   ├── useCountdown.ts
         │   ├── useDebouncedUrlDraft.ts # Brouillon d'un texte porté par l'URL, validé après une pause de frappe
         │   ├── useDebouncedValue.ts   # + TEXT_FILTER_DEBOUNCE_MS, partagé par le feed et la recherche
+        │   ├── useFooterColumns.ts    # Liens du footer, repris dans le panneau Compte
+        │   ├── useIsDesktop.ts        # Seuil lg (64rem)
+        │   ├── useOnline.ts           # État de la connexion, pour l'écran hors ligne
         │   ├── useLoginPath.ts        # Lien de connexion qui ramène à la page courante (MH-70)
         │   ├── usePagination.ts
         │   └── useUrlDraft.ts         # Brouillon éditable d'une valeur portée par l'URL
@@ -411,6 +433,32 @@ frontend/
             ├── returnTo.ts            # Paramètre ?redirect= de /login, limité aux chemins internes (MH-70)
             └── uuid.ts
 ```
+
+### 1.3 Application installable et interface mobile
+
+Sous `lg` (1024 px), `useIsDesktop` choisit l'écran mobile : seul celui-ci est monté, l'autre ne charge rien. Une liste filtrée ouvre `/search?…`, donc un lien partagé fonctionne à toute largeur. Les cartes chargent `cover_card_url`, à défaut `cover_photo_url` (`cardImageUrl`).
+
+**PWA (`vite-plugin-pwa`, `vite.config.ts`)**
+
+| Élément | Règle |
+| ------- | ----- |
+| Service worker | `generateSW`, `registerType: "prompt"` : l'application propose la mise à jour et ne se recharge jamais seule |
+| Manifeste | Nom « My House », `standalone`, couleur `#16233d`, icônes 192, 512 et maskable ; `apple-touch-icon` et balises iOS dans `index.html` |
+| Précache | Shell de l'application seulement ; `navigateFallback` sur `index.html`, `/api/` exclu |
+| Cache à l'exécution | Photos de biens uniquement : `CacheFirst`, nombre d'entrées et âge bornés, purge si le quota est atteint. Aucune réponse de l'API |
+| Hors ligne | Écran « Aucune connexion » avec « Réessayer », dans la langue choisie |
+| Police | Archivo auto-hébergée (`@fontsource-variable/archivo`), aucune requête vers Google Fonts |
+| Installation | Proposée dans le panneau Compte, masquée en mode `standalone` : invite `beforeinstallprompt` sur Android, étapes à suivre sur iOS |
+
+**Zoom et écran tactile** : `index.html` pose `maximum-scale=1, user-scalable=no, viewport-fit=cover` et `translate="no"` ; `index.css` pose `touch-action: pan-x pan-y`, les champs en 16 px et la sélection limitée aux champs et à `.selectable` (`pointer: coarse`).
+
+**Connexion en attente** (`localStorage`, clé `mh.pendingOtp`)
+
+```json
+{ "email": "…", "expiresAt": 1767225600000, "redirect": "/listings/…" }
+```
+
+Écrite à chaque demande de code (échéance : 10 min, la durée par défaut de l'OTP). Jamais le code ni le ticket d'inscription. Au premier chargement, une entrée valide ramène un visiteur anonyme à l'écran du code, quel que soit le point d'entrée hors back-office. Effacée à la connexion, au changement d'adresse ou à l'échéance. Un stockage bloqué fait seulement perdre la reprise.
 
 ---
 
@@ -1850,7 +1898,8 @@ En production, nginx est le seul point d'entrée. Il sert le build du frontend, 
 | Version | `server_tokens off` |
 | Cache | Pages en `no-cache`, donc revalidées à chaque visite : un `index.html` périmé pointerait vers des fichiers supprimés par le déploiement suivant. `/assets/` en cache un an, car Vite met un hash du contenu dans les noms ; un fichier absent y répond `404`, jamais `index.html` |
 | En-têtes | Déclarés au niveau `server` avec `always`, donc présents aussi sur les erreurs : `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000`. Une `location` qui déclare son propre `add_header` les perd tous |
-| CSP | `default-src 'self'`. Google Fonts est autorisé (`fonts.googleapis.com` pour la feuille de style, `fonts.gstatic.com` pour les polices). Images `'self' data: blob:` pour les aperçus d'upload. `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'` |
+| PWA | `.webmanifest` servi en `application/manifest+json` ; service worker en `Cache-Control: no-cache` |
+| CSP | `default-src 'self'`, sans aucun domaine tiers : la police est servie par l'application. Images `'self' data: blob:` pour les aperçus d'upload. `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'` |
 
 TLS n'est pas terminé dans le conteneur : un reverse proxy ou un load balancer en amont s'en charge. La production l'exige, car le cookie `refresh_token` est `Secure`. Le navigateur ignore un en-tête HSTS reçu en HTTP ; il prend effet dès que le site est servi en HTTPS. `includeSubDomains` n'est pas posé tant que les sous-domaines ne sont pas connus.
 
@@ -2059,3 +2108,4 @@ La CORS autorise les méthodes `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, les en-t
 | 1.8     | Novembre 2026 | MH-85, stratégie de tests alignée sur la suite livrée par l'EP-14. §6.1 : tests unitaires sans repository mocké, tests d'intégration derrière la feature `integration` avec une base par test, fichier de test par ticket de flux. §6.2 : lignes « repository mocké via trait » et `axum::test` remplacées, seuil de couverture à 90 % de lignes. §6.3 : chaque cas critique renvoie à son fichier de test. §6.4 : lancer la suite en local |
 | 1.9     | Décembre 2026 | MH-87, métriques et monitoring. §1.1 : `middleware/metrics.rs` et `infra/metrics.rs`. §7.4 : services `prometheus`, `node-exporter` et `grafana` du profil `prod`, ports publiés, métriques exposées, rétention, rotation des logs. §8 : `METRICS_ADDR` et identifiants Grafana |
 | 1.10    | Décembre 2026 | MH-88, alertes Telegram et tableau de bord. §7.3 : nginx relit l'adresse du backend. §7.4 : neuf règles d'alerte, regroupement, rappel, métriques `http_responses_total` et `db_up`, `GET /health` borné à 2 s. §8 : `GF_SECURITY_SECRET_KEY`, `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` |
+| 1.11    | Décembre 2026 | MH-94, EP-15 (mobile et application installable). §1.1 : migrations manquantes, dont la version carte des photos. §1.2 : fichiers de l'interface mobile. §1.3 : PWA, zoom et écran tactile, stockage `mh.pendingOtp`. §7.3 : en-têtes du manifeste et du service worker, CSP sans Google Fonts |
