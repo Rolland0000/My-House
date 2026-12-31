@@ -24,8 +24,9 @@ export function AdminLayout() {
     }
   }
 
+  // The back office keeps text selection on touch screens: its data is meant to be copied.
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="selectable flex min-h-screen flex-col">
       <SiteHeader
         role="admin"
         adminEmail={profile?.email}

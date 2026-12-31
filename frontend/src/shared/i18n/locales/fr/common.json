@@ -66,7 +66,14 @@
       "text": "Ces espaces arrivent. En attendant, parlez-nous de votre activité.",
       "link": "Nous écrire"
     },
-    "mySpace": "Mon espace"
+    "mySpace": "Mon espace",
+    "tabs": {
+      "home": "Accueil",
+      "search": "Rechercher",
+      "publish": "Publier",
+      "myProperties": "Mes biens",
+      "account": "Compte"
+    }
   },
   "upcoming": {
     "badge": "Bientôt",
